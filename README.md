@@ -6,8 +6,7 @@ A handwriting-first note app for Android tablets and phones. No account, no subs
 
 ```sh
 bun install
-bun run apk            # dist/RuneNote-<version>.apk, for sharing
-bun run apk --arm64    # faster, for testing on recent devices
+bun run apk    # dist/RuneNote-<version>.apk, for 64-bit devices
 ```
 
 Needs JDK 17 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`).
