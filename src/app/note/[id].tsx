@@ -1,0 +1,414 @@
+import * as Clipboard from "expo-clipboard";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { shareAsync } from "expo-sharing";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BackHandler, Pressable, useColorScheme, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AddPageMenu } from "@/components/editor/AddPageMenu";
+import { MoreMenu } from "@/components/editor/MoreMenu";
+import { NoteSearch } from "@/components/editor/NoteSearch";
+import { PagesOverview } from "@/components/editor/PagesOverview";
+import { SelectionMenu } from "@/components/editor/SelectionMenu";
+import { ShareMenu } from "@/components/editor/ShareMenu";
+import { TabStrip } from "@/components/editor/TabStrip";
+import { ToolBar } from "@/components/editor/ToolBar";
+import { TopBar } from "@/components/editor/TopBar";
+import { ZoomWindowBar } from "@/components/editor/ZoomWindowBar";
+import { ItemMenu } from "@/components/library/ItemMenu";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import type { Anchor } from "@/components/ui/Popover";
+import { TextField } from "@/components/ui/TextField";
+import { usePageTextSearch } from "@/hooks/usePageTextSearch";
+import { toArgb } from "@/lib/color";
+import { THEME_COLORS } from "@/lib/design-tokens";
+import { nextPage } from "@/lib/next-page";
+import { pageSpec } from "@/lib/page-spec";
+import { matchPage } from "@/lib/search";
+import {
+	type ImportedPicture,
+	type RuneInkRef,
+	RuneInkView,
+	type SelectionEvent,
+	type TextEditingEvent,
+} from "@/modules/rune-ink";
+import { pickPictures, takePhoto } from "@/services/files";
+import { pageEdited } from "@/services/indexer";
+import {
+	getDocument,
+	insertPages,
+	setLastPage,
+	touchDocument,
+	updatePages,
+	useLibraryStore,
+} from "@/stores/library-store";
+import { attempt, notify } from "@/stores/notice-store";
+import { bumpPage } from "@/stores/page-revs-store";
+import {
+	closeTab,
+	openTab,
+	updateSettings,
+	useSettingsStore,
+} from "@/stores/settings-store";
+import { selectTool, toolSpec, updateTool, useToolStore } from "@/stores/tool-store";
+import type { NoteDocument } from "@/types/library";
+
+const hexOf = (argb: number) => `#${(argb & 0xffffff).toString(16).padStart(6, "0")}`;
+
+const NoteScreen = () => {
+	const { id } = useLocalSearchParams<{ id: string }>();
+	const document = useLibraryStore((state) => state.items[id]);
+	if (document?.kind !== "document" || document.trashedAt !== null)
+		return <Redirect href="/" />;
+	return <Editor document={document} />;
+};
+
+const Editor = ({ document }: { document: NoteDocument }) => {
+	const router = useRouter();
+	const insets = useSafeAreaInsets();
+	const params = useLocalSearchParams<{ page?: string; q?: string }>();
+	const { id, pages } = document;
+	const ink = useRef<RuneInkRef>(null);
+
+	const { vertical, fingerMode, stylusSeen, language, openTabs } = useSettingsStore();
+	const toolState = useToolStore();
+	const [reading, setReading] = useState(false);
+	const [zoomWindow, setZoomWindow] = useState(false);
+	const [overview, setOverview] = useState(false);
+	const [query, setQuery] = useState<string | null>(params.q ?? null);
+	const [current, setCurrent] = useState(document.lastPage);
+	const [history, setHistory] = useState({ canUndo: false, canRedo: false });
+	const [selection, setSelection] = useState<SelectionEvent>({ active: false });
+	const [pasteAt, setPasteAt] = useState<{ x: number; y: number } | null>(null);
+	const [converted, setConverted] = useState<string | null>(null);
+	const [titleAnchor, setTitleAnchor] = useState<Anchor | null>(null);
+	const [canvas, setCanvas] = useState({ width: 0, height: 0 });
+
+	const accent = toArgb(
+		THEME_COLORS[useColorScheme() === "dark" ? "dark" : "light"].accent,
+	);
+	const fingerDraws = fingerMode === "draw" || (fingerMode === "auto" && !stylusSeen);
+	const specs = useMemo(() => pages.map(pageSpec), [pages]);
+	const tool = useMemo(
+		() => (reading ? ({ type: "hand" } as const) : toolSpec(toolState)),
+		[reading, toolState],
+	);
+	const requested = params.page ? pages.findIndex((page) => page.id === params.page) : -1;
+	const [initialPage] = useState(requested >= 0 ? requested : document.lastPage);
+	const found = usePageTextSearch(query ?? "");
+	const matches = useMemo(() => {
+		const lines = new Map(found.rows.map((row) => [row.pageId, row.lines]));
+		return pages.flatMap(
+			(page) => matchPage(page.id, lines.get(page.id) ?? [], found.query) ?? [],
+		);
+	}, [found.query, found.rows, pages]);
+	const highlights = useMemo(
+		() => matches.flatMap((match) => match.highlights),
+		[matches],
+	);
+	const matchIndex = Math.max(
+		0,
+		matches.findIndex((match) => match.pageId === pages[current]?.id),
+	);
+
+	const items = useLibraryStore((state) => state.items);
+	const tabs = openTabs.flatMap((tab) => {
+		const item = items[tab];
+		return item?.kind === "document" && item.trashedAt === null ? [item] : [];
+	});
+
+	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- records the open note in persisted settings
+	useEffect(() => openTab(id), [id]);
+	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- Android's back button is outside React
+	useEffect(() => {
+		if (!overview) return;
+		const handler = BackHandler.addEventListener("hardwareBackPress", () => {
+			setOverview(false);
+			return true;
+		});
+		return () => handler.remove();
+	}, [overview]);
+
+	const goTo = (index: number) => {
+		setOverview(false);
+		void ink.current?.goToPage(index, true);
+	};
+	// New pages reach the native view on the next render, so wait a beat before going there.
+	const goToNew = (index: number) => setTimeout(() => goTo(index), 80);
+	const stepMatch = (direction: 1 | -1) => {
+		const onMatch = matches[matchIndex]?.pageId === pages[current]?.id;
+		const next = onMatch
+			? (matchIndex + direction + matches.length) % matches.length
+			: matchIndex;
+		const index = pages.findIndex((page) => page.id === matches[next]?.pageId);
+		if (index >= 0) goTo(index);
+	};
+	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- scrolls the native view to the first match of a new search
+	useEffect(() => {
+		if (matches.length === 0) return;
+		if (matches.some((match) => match.pageId === pages[current]?.id)) return;
+		const index = pages.findIndex((page) => page.id === matches[0]?.pageId);
+		if (index >= 0) void ink.current?.goToPage(index, true);
+		// oxlint-disable-next-line react-hooks/exhaustive-deps -- only a new result may move the page
+	}, [found.rows]);
+	const toggleBookmark = () => {
+		const page = pages[current];
+		if (page) updatePages(id, [page.id], { bookmarked: !page.bookmarked });
+	};
+	const switchTo = (tab: string) => {
+		if (tab !== id) router.replace({ pathname: "/note/[id]", params: { id: tab } });
+	};
+	const handleCloseTab = (tab: string) => {
+		const others = tabs.filter((other) => other.id !== tab);
+		if (tab === id) {
+			const next = others.at(-1);
+			if (next) switchTo(next.id);
+			else router.back();
+		}
+		closeTab(tab);
+	};
+	const placePicture = async (picture: ImportedPicture | null | undefined) => {
+		if (!picture) return;
+		selectTool("picture");
+		await ink.current?.insertPicture(picture.file, picture.width, picture.height);
+	};
+	const handleTextEditing = (event: TextEditingEvent) => {
+		// Opening an existing box loads its style into the toolbar.
+		if (!event.active) return;
+		updateTool("text", {
+			color: hexOf(event.color),
+			size: event.fontSize,
+			font: event.font,
+			bold: event.bold,
+			italic: event.italic,
+			align: event.align,
+			background: event.background === 0 ? null : hexOf(event.background),
+		});
+	};
+	const handleConvert = () =>
+		void attempt(async () => {
+			const text = await ink.current?.readSelection(language);
+			if (text) setConverted(text);
+			else notify("No handwriting could be read here");
+		});
+
+	return (
+		<View className="flex-1 bg-nav" style={{ paddingTop: insets.top }}>
+			<StatusBar style={overview ? "auto" : "light"} />
+			<TopBar
+				title={document.title}
+				position={`${current + 1} of ${pages.length}`}
+				bookmarked={pages[current]?.bookmarked ?? false}
+				reading={reading}
+				canUndo={history.canUndo}
+				canRedo={history.canRedo}
+				onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+				onOverview={() => setOverview(true)}
+				onSearch={() => setQuery(query === null ? "" : null)}
+				onBookmark={toggleBookmark}
+				onTitle={setTitleAnchor}
+				onUndo={() => void ink.current?.undo()}
+				onRedo={() => void ink.current?.redo()}
+				onReading={() => {
+					setReading(!reading);
+					setZoomWindow(false);
+				}}
+				shareMenu={<ShareMenu document={document} current={current} />}
+				addMenu={<AddPageMenu document={document} current={current} onAdded={goToNew} />}
+				moreMenu={
+					<MoreMenu
+						document={document}
+						current={current}
+						fingerDraws={fingerDraws}
+						onGoTo={goTo}
+						onClearPage={() => void ink.current?.clearPage(false)}
+						onSearch={() => setQuery("")}
+						onBookmark={toggleBookmark}
+					/>
+				}
+			/>
+			{tabs.length > 1 && !reading && (
+				<TabStrip
+					documents={tabs}
+					activeId={id}
+					onSelect={switchTo}
+					onClose={handleCloseTab}
+				/>
+			)}
+			{!reading && (
+				<ToolBar
+					zoomWindow={zoomWindow}
+					onZoomWindow={() => setZoomWindow(!zoomWindow)}
+					onPicture={() =>
+						void attempt(async () => placePicture((await pickPictures(false))[0]))
+					}
+					onCamera={() => void attempt(async () => placePicture(await takePhoto()))}
+					onClearPage={() => void ink.current?.clearPage(false)}
+					onElement={(element) => void ink.current?.insertElement(element)}
+				/>
+			)}
+			{query !== null && (
+				<NoteSearch
+					query={query}
+					total={matches.length}
+					position={matchIndex}
+					onChange={setQuery}
+					onStep={stepMatch}
+					onClose={() => setQuery(null)}
+				/>
+			)}
+			<View
+				className="flex-1 overflow-hidden border-t border-border bg-canvas"
+				onLayout={({ nativeEvent: { layout } }) =>
+					setCanvas({ width: layout.width, height: layout.height })
+				}
+			>
+				<RuneInkView
+					ref={ink}
+					style={{ flex: 1 }}
+					documentId={id}
+					initialPage={initialPage}
+					pages={specs}
+					vertical={vertical}
+					tool={tool}
+					fingerDraws={fingerDraws}
+					zoomWindow={zoomWindow}
+					highlights={highlights}
+					accent={accent}
+					onHistoryChange={(event) => setHistory(event.nativeEvent)}
+					onPageChange={({ nativeEvent: { index } }) => {
+						setCurrent(index);
+						setLastPage(id, index);
+					}}
+					onPageSaved={({ nativeEvent }) => {
+						bumpPage(nativeEvent.id);
+						pageEdited(nativeEvent.id);
+						touchDocument(id);
+					}}
+					onSelectionChange={({ nativeEvent }) => {
+						setSelection(nativeEvent);
+						setPasteAt(null);
+					}}
+					onEmptyTap={({ nativeEvent: { x, y, canPaste } }) =>
+						setPasteAt(canPaste && !pasteAt ? { x, y } : null)
+					}
+					onPullPastEnd={() => {
+						const latest = getDocument(id);
+						if (!latest) return;
+						const end = latest.pages.length;
+						insertPages(id, end, [nextPage(latest, end - 1)]);
+						goToNew(end);
+					}}
+					onToolFinished={() => {
+						const { eraser, active, previous } = useToolStore.getState();
+						if (active === "eraser" && eraser.returnToPen) selectTool(previous);
+					}}
+					onTextEditing={({ nativeEvent }) => handleTextEditing(nativeEvent)}
+					onEraserToggle={() => {
+						const { active, previous } = useToolStore.getState();
+						selectTool(active === "eraser" ? previous : "eraser");
+					}}
+					onStylus={() => {
+						if (!stylusSeen) updateSettings({ stylusSeen: true });
+					}}
+				/>
+				{selection.active && (
+					<SelectionMenu
+						selection={selection}
+						canvas={canvas}
+						onAction={(action, color) =>
+							void ink.current?.selectionAction(action, color ?? null)
+						}
+						onConvert={handleConvert}
+						onShare={() =>
+							void attempt(async () => {
+								const uri = await ink.current?.shareSelection();
+								if (uri) await shareAsync(uri, { mimeType: "image/png" });
+							})
+						}
+						onSaveElement={() =>
+							void attempt(async () => {
+								await ink.current?.saveSelectionAsElement();
+								notify("Saved to Elements");
+							})
+						}
+					/>
+				)}
+				{pasteAt && (
+					<Pressable
+						accessibilityRole="button"
+						onPress={() => {
+							void ink.current?.paste(pasteAt.x, pasteAt.y);
+							setPasteAt(null);
+						}}
+						className="absolute h-11 justify-center rounded-xl bg-foreground px-4 shadow-xl"
+						style={{
+							left: Math.min(Math.max(8, pasteAt.x - 36), canvas.width - 84),
+							top: Math.max(8, pasteAt.y - 56),
+						}}
+					>
+						<AppText variant="callout" className="font-sans-medium text-screen">
+							Paste
+						</AppText>
+					</Pressable>
+				)}
+				{zoomWindow && (
+					<ZoomWindowBar
+						canvasHeight={canvas.height}
+						onStep={(direction) => void ink.current?.zoomWindowStep(direction)}
+						onClose={() => setZoomWindow(false)}
+					/>
+				)}
+			</View>
+			{overview && (
+				<PagesOverview
+					document={document}
+					current={current}
+					onOpen={goTo}
+					onClose={() => setOverview(false)}
+				/>
+			)}
+			{titleAnchor && (
+				<ItemMenu
+					item={document}
+					anchor={titleAnchor}
+					onClose={() => setTitleAnchor(null)}
+				/>
+			)}
+			{converted !== null && (
+				<Dialog title="Handwriting to text" onClose={() => setConverted(null)}>
+					<TextField
+						multiline
+						value={converted}
+						onChangeText={setConverted}
+						className="max-h-72 min-h-28"
+						accessibilityLabel="Converted text"
+					/>
+					<View className="flex-row justify-end gap-2">
+						<Button
+							label="Copy"
+							onPress={() => {
+								void Clipboard.setStringAsync(converted);
+								setConverted(null);
+								notify("Copied");
+							}}
+						/>
+						<Button
+							label="Add to page"
+							tone="primary"
+							onPress={() => {
+								void ink.current?.insertText(converted);
+								setConverted(null);
+							}}
+						/>
+					</View>
+				</Dialog>
+			)}
+		</View>
+	);
+};
+
+export default NoteScreen;

@@ -1,0 +1,37 @@
+{
+	"editor.formatOnSave": true,
+	"editor.defaultFormatter": "oxc.oxc-vscode",
+	"editor.codeActionsOnSave": {
+		"source.fixAll": "explicit",
+		"source.organizeImports": "explicit",
+		"source.sortMembers": "explicit",
+		"source.fixAll.oxc": "always"
+	},
+	"oxc.unusedDisableDirectives": "warn",
+	"tailwindCSS.experimental.configFile": "src/global.css",
+	"tailwindCSS.classAttributes": [
+		"class",
+		"className",
+		"contentContainerClassName",
+		"colorClassName",
+		"tintColorClassName",
+		"placeholderTextColorClassName",
+		"selectionColorClassName",
+		"cursorColorClassName",
+		"thumbColorClassName",
+		"trackColorOnClassName",
+		"trackColorOffClassName",
+		"ios_backgroundColorClassName"
+	],
+	"tailwindCSS.classFunctions": ["cn"],
+	"projectColors.mainColor": "#e76f51",
+	"window.title": "${activeEditorShort}${separator}${rootName}${separator}${folderLocation}${separator}${profileName}",
+	"workbench.colorCustomizations": {
+		"statusBar.debugging.background": "#151D25",
+		"statusBar.debugging.foreground": "#B6BEC6",
+		"statusBar.debugging.border": "#28323C",
+		"statusBar.noFolder.background": "#151D25",
+		"statusBar.noFolder.foreground": "#B6BEC6",
+		"statusBar.noFolder.border": "#28323C"
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"extends": "expo/tsconfig.base",
+	"compilerOptions": {
+		"strict": true,
+		"paths": {
+			"@/modules/*": ["./modules/*"],
+			"@/assets/*": ["./assets/*"],
+			"@/*": ["./src/*"]
+		}
+	},
+	"include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+	"exclude": ["node_modules", "oxlint-plugin-rune", "scripts", "src/**/*.test.ts"]
+}

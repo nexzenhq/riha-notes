@@ -1,0 +1,74 @@
+{
+	"expo": {
+		"name": "Rune Note",
+		"slug": "rune-note",
+		"version": "1.0.2",
+		"orientation": "default",
+		"icon": "./assets/images/icon.png",
+		"scheme": "runenote",
+		"userInterfaceStyle": "automatic",
+		"platforms": ["android"],
+		"android": {
+			"package": "com.nexzen.runenote",
+			"versionCode": 3,
+			"adaptiveIcon": {
+				"backgroundColor": "#D9573F",
+				"foregroundImage": "./assets/images/android-icon-foreground.png"
+			},
+			"softwareKeyboardLayoutMode": "pan",
+			"predictiveBackGestureEnabled": false,
+			"blockedPermissions": ["android.permission.RECORD_AUDIO"],
+			"intentFilters": [
+				{
+					"action": "VIEW",
+					"category": ["DEFAULT", "BROWSABLE"],
+					"data": [
+						{ "scheme": "content", "mimeType": "application/pdf" },
+						{ "scheme": "file", "mimeType": "application/pdf" }
+					]
+				}
+			]
+		},
+		"plugins": [
+			"expo-router",
+			"expo-font",
+			"expo-image",
+			"expo-sharing",
+			"expo-sqlite",
+			"expo-status-bar",
+			[
+				"expo-image-picker",
+				{
+					"cameraPermission": "Allow Rune Note to take photos for your notes.",
+					"microphonePermission": false
+				}
+			],
+			[
+				"expo-splash-screen",
+				{
+					"backgroundColor": "#F6F2EC",
+					"image": "./assets/images/splash-icon.png",
+					"imageWidth": 120,
+					"dark": {
+						"backgroundColor": "#1B1A1E",
+						"image": "./assets/images/splash-icon.png"
+					}
+				}
+			],
+			[
+				"expo-build-properties",
+				{
+					"android": {
+						"minSdkVersion": 29,
+						"buildArchs": ["arm64-v8a"],
+						"enableMinifyInReleaseBuilds": false
+					}
+				}
+			]
+		],
+		"experiments": {
+			"typedRoutes": true,
+			"reactCompiler": true
+		}
+	}
+}

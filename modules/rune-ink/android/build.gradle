@@ -1,0 +1,33 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.nexzen.runeink'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.runeink"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
+  }
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+  implementation "androidx.core:core-ktx:1.17.0"
+  implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+  // Draws a few ms ahead of the pen so ink feels attached to the tip.
+  implementation "androidx.input:input-motionprediction:1.0.1"
+  // On-device handwriting recognition (one ~20 MB model download per language).
+  implementation "com.google.mlkit:digital-ink-recognition:19.0.0"
+  // On-device OCR for PDFs, photos and scans. Bundled, works offline.
+  implementation "com.google.mlkit:text-recognition:16.0.1"
+  // Reads PDF text and outlines, and writes ink onto the original PDF pages when exporting.
+  implementation "com.tom-roush:pdfbox-android:2.0.27.0"
+  testImplementation "junit:junit:4.13.2"
+}

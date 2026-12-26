@@ -1,0 +1,93 @@
+import { useRouter } from "expo-router";
+import {
+	ArchiveRestore,
+	ChevronLeft,
+	FileText,
+	Folder,
+	Trash2,
+} from "lucide-react-native";
+import { useState } from "react";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { IconButton } from "@/components/ui/IconButton";
+import { Icon } from "@/components/ui/styled";
+import { deleteForever, restoreItem, useLibraryStore } from "@/stores/library-store";
+
+const TrashScreen = () => {
+	const router = useRouter();
+	const insets = useSafeAreaInsets();
+	const items = useLibraryStore((state) => state.items);
+	const [doomed, setDoomed] = useState<string[] | null>(null);
+	const trashed = Object.values(items)
+		.filter((item) => item.trashedAt !== null)
+		.sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0));
+	return (
+		<View className="flex-1 bg-screen" style={{ paddingTop: insets.top }}>
+			<View className="flex-row items-center border-b border-border px-2 pb-1">
+				<IconButton
+					icon={ChevronLeft}
+					label="Back"
+					tone="accent"
+					onPress={() => router.back()}
+				/>
+				<AppText variant="headline" className="flex-1 px-2">
+					Trash
+				</AppText>
+				{trashed.length > 0 && (
+					<Button
+						label="Empty"
+						tone="danger"
+						className="mr-2"
+						onPress={() => setDoomed(trashed.map((item) => item.id))}
+					/>
+				)}
+			</View>
+			<ScrollView contentContainerClassName="w-full max-w-2xl self-center p-4">
+				{trashed.length === 0 && (
+					<AppText tone="muted" className="py-20 text-center">
+						Nothing here. Deleted notes wait in the trash until you empty it.
+					</AppText>
+				)}
+				{trashed.map((item) => (
+					<View
+						key={item.id}
+						className="min-h-14 flex-row items-center gap-3 border-b border-border"
+					>
+						<Icon
+							icon={item.kind === "folder" ? Folder : FileText}
+							colorClassName="accent-muted"
+						/>
+						<AppText numberOfLines={1} className="flex-1">
+							{item.title}
+						</AppText>
+						<IconButton
+							icon={ArchiveRestore}
+							label={`Restore ${item.title}`}
+							onPress={() => restoreItem(item.id)}
+						/>
+						<IconButton
+							icon={Trash2}
+							label={`Delete ${item.title} forever`}
+							onPress={() => setDoomed([item.id])}
+						/>
+					</View>
+				))}
+			</ScrollView>
+			{doomed && (
+				<ConfirmDialog
+					title="Delete forever?"
+					message="This cannot be undone."
+					action="Delete"
+					onConfirm={() => deleteForever(doomed)}
+					onClose={() => setDoomed(null)}
+				/>
+			)}
+		</View>
+	);
+};
+
+export default TrashScreen;

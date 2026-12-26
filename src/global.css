@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "uniwind";
+
+/*
+ * Design tokens: warm paper, ink navy and coral. Light and dark follow the device.
+ * JS-side copies (canvas, navigation theme) live in src/lib/design-tokens.ts.
+ */
+@layer theme {
+	:root {
+		@variant light {
+			--color-screen: #f6f2ec;
+			--color-card: #ffffff;
+			--color-raised: #ede6dc;
+			--color-bar: #fffdfa;
+			--color-canvas: #e6dfd5;
+			--color-nav: #2b2a3d;
+			--color-nav-soft: #ffffff2b;
+			--color-nav-foreground: #fffdfa;
+			--color-border: #2b2a3d1a;
+			--color-foreground: #2b2a3d;
+			--color-muted: #77738a;
+			--color-accent: #d9573f;
+			--color-accent-soft: #d9573f22;
+			--color-accent-foreground: #ffffff;
+			--color-danger: #c22f3d;
+			--color-scrim: #1b1a1e59;
+		}
+		@variant dark {
+			--color-screen: #1b1a1e;
+			--color-card: #27262c;
+			--color-raised: #36343d;
+			--color-bar: #232227;
+			--color-canvas: #131216;
+			--color-nav: #34323f;
+			--color-nav-soft: #ffffff24;
+			--color-nav-foreground: #f3efe8;
+			--color-border: #ffffff1c;
+			--color-foreground: #f3efe8;
+			--color-muted: #a19dab;
+			--color-accent: #ec7a62;
+			--color-accent-soft: #ec7a6233;
+			--color-accent-foreground: #1b1a1e;
+			--color-danger: #ff7b86;
+			--color-scrim: #00000080;
+		}
+	}
+}
+
+@theme {
+	/* Inter, loaded with useFonts in app/_layout.tsx. One family per weight (RN has no fallbacks). */
+	--font-sans: "Inter_400Regular";
+	--font-sans-medium: "Inter_500Medium";
+	--font-sans-semibold: "Inter_600SemiBold";
+	--font-sans-bold: "Inter_700Bold";
+}

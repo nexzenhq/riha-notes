@@ -1,0 +1,5 @@
+{
+	"name": "oxlint-plugin-rune",
+	"private": true,
+	"type": "module"
+}

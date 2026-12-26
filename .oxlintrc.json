@@ -1,0 +1,44 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc", "react", "import"],
+	"jsPlugins": ["./oxlint-plugin-rune/index.ts"],
+	"categories": {
+		"correctness": "error"
+	},
+	"rules": {
+		"typescript/no-explicit-any": "error",
+		"react/react-in-jsx-scope": "off",
+		"react/rules-of-hooks": "error",
+		"react/exhaustive-deps": "error",
+		"react/no-deriving-state-in-effects": "error",
+		"rune/no-unreasoned-state-sync": "error",
+		"rune/require-suppression-reason": "error",
+		"rune/no-style-escape-hatches": "error"
+	},
+	"overrides": [
+		{
+			"files": ["src/lib/design-tokens.ts", "src/**/*.test.ts", "oxlint-plugin-rune/**"],
+			"rules": {
+				"rune/no-style-escape-hatches": "off"
+			}
+		}
+	],
+	"env": {
+		"builtin": true,
+		"browser": true
+	},
+	"globals": {
+		"__DEV__": "readonly"
+	},
+	"ignorePatterns": [
+		".agents/**",
+		".expo/**",
+		"dist/**",
+		"web-build/**",
+		"ios/**",
+		"android/**",
+		"assets/**",
+		"modules/*/android/**",
+		"src/uniwind-types.d.ts"
+	]
+}
