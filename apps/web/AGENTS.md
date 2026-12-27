@@ -16,4 +16,4 @@ The static Astro site at runenote.nexzen.sh: a home page and the app's privacy p
 
 ## Deploy
 
-`bun run deploy` builds here and uploads only the finished pages to the Vercel project `rune-note`. The app's source is never sent.
+Vercel is connected to the GitHub repo (project `rune-note`, root directory `apps/web`). A push to `main` that changes the site publishes it, and other branches get a preview. The repo has to stay public: Vercel's free plan does not connect private organization repos.

@@ -1,6 +1,6 @@
 # Rune Note
 
-Rune Note is a private Android note app for writing by hand. The writing feel comes first; everything else serves it.
+Rune Note is a free, open source Android note app for writing by hand. The repo is public, so never commit keys or personal details. The writing feel comes first; everything else serves it.
 
 ## What makes it special?
 

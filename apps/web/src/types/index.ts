@@ -1,6 +1,6 @@
 import type icons from "~/lib/data/icons.json";
 
-/** A Solar icon from src/lib/data/icons.json, rendered by Icon.astro. */
+/** An icon from src/lib/data/icons.json, rendered by Icon.astro. */
 export type TIconName = keyof typeof icons;
 
 export type TLink = {
@@ -23,6 +23,7 @@ export type TSiteData = {
 	shortName: string;
 	publisher: string;
 	baseUrl: string;
+	repo: string;
 	description: string;
 	ogImage: {
 		src: string;

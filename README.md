@@ -1,6 +1,6 @@
 # Rune Note
 
-A handwriting-first note app for Android tablets and phones. No account, no subscription, no server: everything stays on the device, unless you turn on the daily backup to your own Google Drive.
+A free, open source handwriting app for Android tablets and phones. No account, no subscription, no server: everything stays on the device, unless you turn on the daily backup to your own Google Drive.
 
 ## Build the APK
 
@@ -35,3 +35,7 @@ Expo Go does not work, because the drawing surface is native code.
 | Ink                                                       | One small binary file per page, `PageStore.kt` |
 
 See `AGENTS.md` for the details.
+
+## License
+
+GPL-3.0

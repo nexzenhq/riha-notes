@@ -15,8 +15,7 @@
 		"format": "oxfmt",
 		"format:check": "oxfmt --check",
 		"verify": "bun run format:check && bun run lint && bun run check && bun run check:unused",
-		"generate:icons": "bun scripts/generate-icons.ts",
-		"deploy": "vercel build --prod && vercel deploy --prebuilt --prod"
+		"generate:icons": "bun scripts/generate-icons.ts"
 	},
 	"dependencies": {
 		"@astrojs/sitemap": "3.7.8",

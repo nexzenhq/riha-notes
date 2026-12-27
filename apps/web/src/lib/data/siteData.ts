@@ -2,12 +2,13 @@ import type { TSiteData, TtwitterMetaData, TMetadataIcons, TLink } from "~/types
 
 // Edit public/site.webmanifest to change the install name, icons and colours.
 export const siteData: TSiteData = {
-	name: "Rune Note - Free handwritten notes for Android tablets",
+	name: "Rune Note - Free, open source handwritten notes for Android tablets",
 	shortName: "Rune Note",
 	publisher: "runenote.nexzen.sh",
 	baseUrl: import.meta.env.SITE, // set in astro.config.mjs
+	repo: "https://github.com/nexzenhq/rune-note",
 	description:
-		"Rune Note is a handwriting app for Android tablets. Write by hand, draw clean shapes, mark up PDFs and search your handwriting. Completely free, and coming soon.",
+		"Rune Note is a handwriting app for Android tablets. Write by hand, draw clean shapes, mark up PDFs and search your handwriting. Completely free, open source and coming soon.",
 	ogImage: {
 		src: "/ogImage.webp",
 		alt: "A page in Rune Note with hearts, stars and arrows drawn by hand.",
@@ -23,6 +24,7 @@ export const siteData: TSiteData = {
 		"stylus",
 		"PDF annotation",
 		"handwriting search",
+		"open source",
 	],
 	robotsDefault: { index: true, follow: true },
 };
@@ -50,6 +52,7 @@ export const twitterMetaData: TtwitterMetaData = {
 
 export const navLinks: TLink[] = [
 	{ label: "Free", href: "/#free" },
+	{ label: "Open source", href: "/#open-source" },
 	{ label: "Features", href: "/#features" },
 	{ label: "Google Drive", href: "/#drive" },
 	{ label: "Privacy", href: "/privacy" },

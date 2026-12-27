@@ -10,7 +10,6 @@
 		"apk": "bun run --cwd apps/mobile apk",
 		"dev:web": "bun run --cwd apps/web dev",
 		"build:web": "bun run --cwd apps/web build",
-		"deploy:web": "bun run --cwd apps/web deploy",
 		"verify": "bun run --filter './apps/*' verify"
 	},
 	"packageManager": "bun@1.5.0"
