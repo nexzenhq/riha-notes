@@ -1,0 +1,82 @@
+---
+import { inviteForm } from "~/lib/data/siteData";
+
+interface Props {
+	/** Keeps the label and message ids unique, as the page shows this form twice. */
+	id: string;
+}
+const { id } = Astro.props;
+---
+
+{/* Without scripts, this opens Google's own confirmation page. */}
+<form
+	action={`${inviteForm.url}/formResponse`}
+	method="post"
+	class="w-full max-w-md"
+	data-invite
+	data-form-url={`${inviteForm.url}/viewform`}
+>
+	<div
+		class="flex gap-2 rounded-full border border-white/25 bg-black/30 p-1.5 backdrop-blur-md focus-within:border-white/60"
+		data-invite-fields
+	>
+		<label for={`${id}-email`} class="sr-only">
+			Email address
+		</label>
+		<input
+			id={`${id}-email`}
+			type="email"
+			name={inviteForm.field}
+			required
+			autocomplete="email"
+			placeholder="you@example.com"
+			pattern=".+@.+\..+"
+			title="An email address like you@example.com"
+			class="h-11 flex-1 rounded-full bg-transparent px-4 text-base outline-none placeholder:text-white/60"
+		/>
+		<button class="h-11 flex-none rounded-full bg-white px-5 text-sm font-medium text-black transition-transform hover:scale-[1.03] active:scale-100 disabled:opacity-60">
+			Get invited
+		</button>
+	</div>
+	<p class="mt-3 text-center text-sm text-white/90" role="status" data-invite-message>
+		We’ll only email you about early testing.{" "}
+		<a href="/privacy#invite" class="underline underline-offset-4">
+			Privacy
+		</a>
+	</p>
+</form>
+
+<script>
+	const handleSubmit = async (event: SubmitEvent) => {
+		event.preventDefault();
+		const form = event.currentTarget as HTMLFormElement;
+		const message = form.querySelector<HTMLElement>("[data-invite-message]")!;
+		const email = form.querySelector("input")!;
+		const button = form.querySelector("button")!;
+		button.disabled = true;
+		try {
+			// Google Forms sends no CORS headers, so the answer cannot be read. Only a failed
+			// connection shows up here. The browser has already checked the address.
+			await fetch(form.action, {
+				method: "POST",
+				mode: "no-cors",
+				credentials: "omit",
+				body: new URLSearchParams({ [email.name]: email.value }),
+			});
+			form.querySelector<HTMLElement>("[data-invite-fields]")!.hidden = true;
+			message.className = "text-center text-lg font-medium";
+			message.textContent = "Thanks! We’ll email you when early testing starts.";
+		} catch {
+			button.disabled = false;
+			const link = document.createElement("a");
+			link.href = form.dataset.formUrl!;
+			link.textContent = "use this form";
+			link.className = "underline underline-offset-4";
+			message.replaceChildren("That didn’t go through. Try again, or ", link, ".");
+		}
+	};
+	document.addEventListener("astro:page-load", () => {
+		for (const form of document.querySelectorAll<HTMLFormElement>("[data-invite]"))
+			form.addEventListener("submit", handleSubmit);
+	});
+</script>

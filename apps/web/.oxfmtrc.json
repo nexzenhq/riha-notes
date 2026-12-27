@@ -1,0 +1,10 @@
+{
+	"$schema": "../../node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"printWidth": 90,
+	"sortTailwindcss": {
+		"stylesheet": "./src/styles/global.css",
+		"functions": ["cn"]
+	},
+	"ignorePatterns": [".astro/**", ".vercel/**", "dist/**", "AGENTS.md"]
+}

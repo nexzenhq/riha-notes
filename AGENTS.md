@@ -1,12 +1,21 @@
 # Rune Note
 
-Rune Note is a private Android note app for writing by hand. The writing feel comes first; everything else serves it.
+Rune Note is a free, open source Android note app for writing by hand. The repo is public, so never commit keys or personal details. The writing feel comes first; everything else serves it.
 
 ## What makes it special?
 
 1. **Ink never waits.** Touch, drawing and saving happen in Kotlin. JavaScript sends settings and receives events, and is never in the path of a stroke.
 2. **Notes are never lost.** Pages save themselves within a second of each change and when the app leaves the screen. Deleting goes through the trash.
-3. **Offline.** The only download is the handwriting model, once per language.
+3. **Offline.** The only download is the handwriting model, once per language. The only upload is the optional backup to the user's own Google Drive.
+
+## Monorepo
+
+A Bun workspace with two apps and no shared package until something is actually shared:
+
+- `apps/mobile` is the Expo app. Everything below is about it, with paths relative to it, unless it says otherwise.
+- `apps/web` is the Astro site at runenote.nexzen.sh. It has its own `AGENTS.md`; read it before working there.
+
+Run `bun install` at the root. Root scripts call into the apps (`bun run apk`, `bun run dev:web`, `bun run verify`), or use `bun run --cwd apps/<app> <script>`. The signing key stays at the root in `.keys/`.
 
 ## Expo has changed, do not trust your training data
 
@@ -16,24 +25,26 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 
 1. **Hermes is behind TypeScript.** `toSorted`, `toSpliced` and `Array.with` pass the type check and crash on the device. Use `src/lib/arrays.ts`.
 2. **Changing the ink file format.** `PageStore.kt` writes a version number. Old files must keep opening.
-3. **Changing the signing key.** Updates stop installing, and removing the app deletes the notes. Never regenerate `.keys/`.
+3. **Changing the signing key.** Updates stop installing, and removing the app deletes the notes. Never regenerate `.keys/`. The Google Drive login (Cloud project `rune-note`) is tied to this key and the package name too.
 4. **Hand-editing `android/`.** It is generated. Use `app.json`, or `modules/rune-ink` for native code.
 5. **Drifting tokens.** Colours live in `src/global.css` with JS copies in `src/lib/design-tokens.ts`. Change both.
 6. **Prop order.** `InkEditorView` collects props and applies them together in `applyProps()`. Do not apply one in its setter.
 
 ## Verifying
 
-- `bun run verify`, plus `./gradlew :rune-ink:testDebugUnitTest` in `android/` after Kotlin changes.
-- Try ink changes on a device with a finger and, if possible, a stylus.
-- Install packages with `bunx expo install <package>`.
+- `bun run verify` at the root, plus `./gradlew :rune-ink:testDebugUnitTest` in `android/` after Kotlin changes.
+- Debug and test the app only on the phone connected to T3 Code. Do not install or start an emulator, or use another device. If the phone is not connected, ask the user to connect it and wait.
+- Try ink changes there with a finger and, if possible, a stylus.
+- Install packages with `bunx expo install <package>` inside `apps/mobile`.
+- When permissions, network use or backups change, update the privacy policy in `apps/web` too.
 
 ## Where code lives
 
 - `src/app/`: Expo Router screens only.
 - `src/components/ui/`: base kit. `library/` and `editor/` hold the two halves of the app.
 - `src/stores/`: Zustand. `library-store` owns notebooks and folders, `tool-store` the pens, `settings-store` the rest.
-- `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup).
-- `modules/rune-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting and picture text.
+- `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup).
+- `modules/rune-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting and picture text, `Backup` the zip, `DriveBackup` its daily upload.
 - Page units are PDF points (1/72 inch), everywhere.
 
 ## Taste

@@ -1,12 +1,12 @@
 # Rune Note
 
-A handwriting-first note app for Android tablets and phones. No account, no subscription, no server: everything stays on the device.
+A free, open source handwriting app for Android tablets and phones. No account, no subscription, no server: everything stays on the device, unless you turn on the daily backup to your own Google Drive.
 
 ## Build the APK
 
 ```sh
 bun install
-bun run apk    # dist/RuneNote-<version>.apk, for 64-bit devices
+bun run apk    # apps/mobile/dist/RuneNote-<version>.apk, for 64-bit devices
 ```
 
 Needs JDK 17 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`).
@@ -18,7 +18,8 @@ The first build creates the signing key in `.keys/`. **Back that folder up.** An
 ```sh
 bun run android   # development build on a connected device
 bun run verify    # format, lint, types, unused code, tests
-cd android && ./gradlew :rune-ink:testDebugUnitTest   # ink maths
+bun run dev:web   # the website, runenote.nexzen.sh
+cd apps/mobile/android && ./gradlew :rune-ink:testDebugUnitTest   # ink maths
 ```
 
 Expo Go does not work, because the drawing surface is native code.
@@ -27,9 +28,14 @@ Expo Go does not work, because the drawing surface is native code.
 
 | Part                                                      | Where                                          |
 | --------------------------------------------------------- | ---------------------------------------------- |
-| Drawing, zooming, selection, saving ink, recognition, PDF | `modules/rune-ink` (Kotlin)                    |
-| Library, toolbar, menus, settings                         | `src` (React Native)                           |
-| Notebooks, folders, search index                          | SQLite, `src/services/db.ts`                   |
+| Drawing, zooming, selection, saving ink, recognition, PDF | `apps/mobile/modules/rune-ink` (Kotlin)        |
+| Library, toolbar, menus, settings                         | `apps/mobile/src` (React Native)               |
+| Website and privacy policy                                | `apps/web` (Astro)                             |
+| Notebooks, folders, search index                          | SQLite, `apps/mobile/src/services/db.ts`       |
 | Ink                                                       | One small binary file per page, `PageStore.kt` |
 
 See `AGENTS.md` for the details.
+
+## License
+
+GPL-3.0

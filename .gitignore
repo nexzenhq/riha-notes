@@ -64,17 +64,18 @@ coverage/
 .claude/settings.local.json
 
 # generated native folders
-/ios
-/android
+apps/mobile/ios/
+apps/mobile/android/
 
-# screenshots from `bun run screenshots`
-.shots/
+# website
+.astro/
+.vercel/
 
 # reference repos cloned for agents (see AGENTS.md)
 .ref/
 
 # signing key for release APKs (back this up!)
-/.keys/
+.keys/
 
 # local module build output
-modules/*/android/build/
+apps/mobile/modules/*/android/build/
