@@ -70,7 +70,9 @@ const run = async () => {
 					? RuneInk.readPrinted(pageSpec(page))
 					: RuneInk.readHandwriting(page.id, lang)
 			).catch(() => []);
-			if (edited.has(page.id)) continue;
+			// The page or the choice of languages may have changed while it was read.
+			const wanted = [PRINTED, ...useSettingsStore.getState().languages].includes(lang);
+			if (edited.has(page.id) || !wanted) continue;
 			await savePageText(page.id, lang, lines);
 			for (const listener of listeners) listener();
 			await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));

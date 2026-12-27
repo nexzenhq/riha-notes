@@ -194,7 +194,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const handleConvert = (language = languages[0] ?? "en-US") =>
 		void attempt(async () => {
 			const text = await ink.current?.readSelection(language);
-			if (text || converted !== null) setConverted(text ?? "");
+			// Even without a result, so another language can be tried.
+			if (text || languages.length > 1) setConverted(text ?? "");
 			else notify("No handwriting could be read here");
 		});
 
@@ -402,6 +403,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						value={converted}
 						onChangeText={setConverted}
 						className="max-h-72 min-h-28"
+						placeholder="No handwriting could be read"
 						accessibilityLabel="Converted text"
 					/>
 					<View className="flex-row justify-end gap-2">
