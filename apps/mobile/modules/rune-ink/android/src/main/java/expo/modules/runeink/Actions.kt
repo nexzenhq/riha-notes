@@ -29,6 +29,9 @@ class InkAction(editor: InkEditorView, viewport: Viewport, private val tool: Too
   private val pen = tool.penSpec
   private val builder = StrokeBuilder(pen, hasPressure)
   private val renderer = PageRenderer()
+  private val livePath = InkPath(hasCore = pen.pen == Pen.PENCIL)
+  /** See [Stroke.nib]. */
+  private val nib = if (pen.pen == Pen.PENCIL) pen.width else 0f
   private val isShapeTool = tool.type == "shape"
   private val straight = pen.pen == Pen.HIGHLIGHTER && tool.straight
   private var snapped: Shape? = null
@@ -102,7 +105,8 @@ class InkAction(editor: InkEditorView, viewport: Viewport, private val tool: Too
       when (it % STRIDE) { 0 -> shape.points[it / STRIDE * 2]; 1 -> shape.points[it / STRIDE * 2 + 1]; 2 -> pen.width; else -> 0f }
     }
     val fill = if (isShapeTool && tool.fillShapes && shape.closed) Color.argb(64, Color.red(pen.color), Color.green(pen.color), Color.blue(pen.color)) else 0
-    return Stroke(if (pen.pen == Pen.HIGHLIGHTER) Pen.HIGHLIGHTER else Pen.BALL, pen.color, pts, shape = true, fill = fill)
+    val kind = if (pen.pen == Pen.HIGHLIGHTER || pen.pen == Pen.PENCIL) pen.pen else Pen.BALL
+    return Stroke(kind, pen.color, pts, shape = true, fill = fill, nib = nib)
   }
 
   override fun end() {
@@ -113,7 +117,7 @@ class InkAction(editor: InkEditorView, viewport: Viewport, private val tool: Too
       straight && hypot(endX - startX, endY - startY) > 2f -> ShapeRecognizer.line(startX, startY, endX, endY)
       else -> null
     }
-    val stroke = if (shape != null) shapeStroke(shape) else Stroke(pen.pen, pen.color, builder.points(finished = true))
+    val stroke = if (shape != null) shapeStroke(shape) else Stroke(pen.pen, pen.color, builder.points(finished = true), nib = nib)
     editor.edit(spec.id, PageStore.load(spec.id) + stroke)
     editor.strokeAdded(viewport, stroke)
   }
@@ -133,7 +137,8 @@ class InkAction(editor: InkEditorView, viewport: Viewport, private val tool: Too
     val tip = editor.predictedTip(viewport, builder.lastX, builder.lastY)
     val pts = builder.points(false, tip?.first, tip?.second)
     val constant = pen.pen == Pen.BALL || pen.pen == Pen.HIGHLIGHTER
-    renderer.drawInk(c, StrokeGeometry.path(pts, pts.size / STRIDE, constant, false), pen.color, constant, pen.width)
+    StrokeGeometry.path(pts, pts.size / STRIDE, constant, false, nib, livePath)
+    renderer.drawInk(c, pen.pen, livePath, pen.color, constant, pen.width)
   }
 
   private companion object { const val HOLD_MS = 480L }
@@ -177,7 +182,7 @@ class EraseAction(editor: InkEditorView, viewport: Viewport, private val tool: T
     if (cx + radius < b.left || cx - radius > b.right || cy + radius < b.top || cy - radius > b.bottom) return null
     if (tool.eraser == "stroke") return if (Eraser.touches(item.pts, cx, cy, radius)) emptyList() else null
     val minFragment = if (tool.eraser == "precision") 0.4f else radius * 1.2f
-    return Eraser.cut(item.pts, cx, cy, radius, minFragment)?.map { Stroke(item.pen, item.color, it, item.shape) }
+    return Eraser.cut(item.pts, cx, cy, radius, minFragment)?.map { Stroke(item.pen, item.color, it, item.shape, nib = item.nib) }
   }
 
   override fun end() {

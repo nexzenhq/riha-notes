@@ -18,7 +18,8 @@ import java.util.concurrent.TimeUnit
  */
 object PageStore {
   private const val MAGIC = 0x52554E45 // "RUNE"
-  private const val VERSION = 1
+  /** Version 2 added the pencil. Pages without one are still written as 1, so older apps can open them. */
+  private const val VERSION = 2
   private const val SAVE_DELAY_MS = 1000L
 
   private lateinit var root: File
@@ -113,11 +114,12 @@ object PageStore {
   }
 
   fun encode(items: List<Item>, out: DataOutputStream) = with(out) {
-    writeInt(MAGIC); writeInt(VERSION); writeInt(items.size)
+    writeInt(MAGIC); writeInt(if (items.any { it is Stroke && it.pen == Pen.PENCIL }) 2 else 1); writeInt(items.size)
     for (item in items) when (item) {
       is Stroke -> {
         writeByte(0); writeByte(item.pen.ordinal); writeInt(item.color); writeBoolean(item.shape); writeInt(item.fill)
         writeInt(item.pts.size); write(ByteBuffer.allocate(item.pts.size * 4).also { it.asFloatBuffer().put(item.pts) }.array())
+        if (item.pen == Pen.PENCIL) writeFloat(item.nib)
       }
       is Picture -> { writeByte(1); writeUTF(item.file); writeFloat(item.aspect); matrix(item.matrix) }
       is TextBox -> {
@@ -142,7 +144,7 @@ object PageStore {
           val color = readInt(); val shape = readBoolean(); val fill = readInt()
           val pts = FloatArray(readInt())
           ByteBuffer.wrap(ByteArray(pts.size * 4).also(::readFully)).asFloatBuffer().get(pts)
-          Stroke(pen, color, pts, shape, fill)
+          Stroke(pen, color, pts, shape, fill, nib = if (pen == Pen.PENCIL) readFloat() else 0f)
         }
         1 -> Picture(readUTF(), readFloat(), matrix())
         2 -> {

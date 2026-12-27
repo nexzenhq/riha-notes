@@ -1,7 +1,6 @@
 package expo.modules.runeink
 
 import android.graphics.Matrix
-import android.graphics.Path
 import android.graphics.RectF
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.max
@@ -13,7 +12,8 @@ const val PT_PER_MM = 72f / 25.4f
 /** Numbers per ink point: x, y, width, milliseconds since the stroke began. */
 const val STRIDE = 4
 
-enum class Pen { FOUNTAIN, BALL, BRUSH, HIGHLIGHTER }
+/** Page files store the position in this list, so only ever add to the end. */
+enum class Pen { FOUNTAIN, BALL, BRUSH, HIGHLIGHTER, PENCIL }
 
 private val ids = AtomicLong(1)
 
@@ -37,6 +37,8 @@ class Stroke(
   val shape: Boolean = false,
   /** Fill colour for closed shapes, 0 for none. */
   val fill: Int = 0,
+  /** Chosen width of a pencil, 0 for other pens. Point widths are compared with it to tell how dark they are. */
+  val nib: Float = 0f,
 ) : Item() {
   val count get() = pts.size / STRIDE
 
@@ -53,7 +55,7 @@ class Stroke(
   }
 
   /** Built once per stroke; Path is safe to draw from several threads once built. */
-  val path: Path by lazy { StrokeGeometry.path(this) }
+  val path: InkPath by lazy { StrokeGeometry.path(this) }
 
   val constantWidth get() = shape || pen == Pen.BALL || pen == Pen.HIGHLIGHTER
 
@@ -67,12 +69,12 @@ class Stroke(
       out[i] = xy[0]; out[i + 1] = xy[1]
       out[i + 2] *= scale
     }
-    return Stroke(pen, color, out, shape, fill)
+    return Stroke(pen, color, out, shape, fill, nib * scale)
   }
 
   fun recolored(c: Int): Stroke =
     Stroke(pen, if (pen == Pen.HIGHLIGHTER) (c and 0xFFFFFF) or (color and -0x1000000) else c, pts, shape,
-      if (fill == 0) 0 else (c and 0xFFFFFF) or (fill and -0x1000000))
+      if (fill == 0) 0 else (c and 0xFFFFFF) or (fill and -0x1000000), nib)
 }
 
 /** A picture placed on the page. [matrix] maps the unit square onto the page. */

@@ -3,6 +3,7 @@ package expo.modules.runeink
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
@@ -85,10 +86,19 @@ object Pdfs {
   }
 }
 
-/** Draws page contents. Canvas units are page points; callers set the transform first. */
-class PageRenderer {
+/**
+ * Draws page contents. Canvas units are page points; callers set the transform first.
+ * Without [grain] pencil is plain see-through graphite, for PDFs, where textures are not dependable.
+ */
+class PageRenderer(private val grain: Boolean = true) {
   private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
     strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+  }
+  private val graphite by lazy {
+    Paint(ink).apply {
+      isFilterBitmap = true
+      if (grain) shader = Pencil.shader
+    }
   }
   private val image = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
@@ -104,9 +114,9 @@ class PageRenderer {
       is Stroke -> {
         if (item.fill != 0) {
           ink.style = Paint.Style.FILL; ink.color = item.fill
-          c.drawPath(item.path, ink)
+          c.drawPath(item.path.line, ink)
         }
-        drawInk(c, item.path, item.color, item.constantWidth, if (item.count > 0) item.pts[2] else 0f)
+        drawInk(c, item.pen, item.path, item.color, item.constantWidth, if (item.count > 0) item.pts[2] else 0f)
       }
       is Picture -> Pictures.get(item.file)?.let { bitmap ->
         c.save(); c.concat(item.matrix)
@@ -126,11 +136,20 @@ class PageRenderer {
     }
   }
 
-  fun drawInk(c: Canvas, path: android.graphics.Path, color: Int, constantWidth: Boolean, width: Float) {
+  /** Finished and live strokes both come through here, so ink never changes when the pen lifts. */
+  fun drawInk(c: Canvas, pen: Pen, path: InkPath, color: Int, constantWidth: Boolean, width: Float) {
     if (color == 0) return
-    ink.color = color
-    if (constantWidth) { ink.style = Paint.Style.STROKE; ink.strokeWidth = width } else ink.style = Paint.Style.FILL
-    c.drawPath(path, ink)
+    val paint = if (pen == Pen.PENCIL) graphite else ink
+    paint.color = color
+    if (constantWidth) { paint.style = Paint.Style.STROKE; paint.strokeWidth = width } else paint.style = Paint.Style.FILL
+    if (pen != Pen.PENCIL) return c.drawPath(path.line, paint)
+    val alpha = Color.alpha(color) * if (grain) 1f else Pencil.flat
+    paint.alpha = (alpha * Pencil.LINE_ALPHA).toInt()
+    c.drawPath(path.line, paint)
+    paint.alpha = (alpha * Pencil.CORE_ALPHA).toInt()
+    // Shapes have an even width, so their core is the same line drawn thinner.
+    if (constantWidth) paint.strokeWidth = width * Pencil.core(1f)
+    c.drawPath(path.core ?: path.line, paint)
   }
 
   /** Paper, PDF or picture under the ink. */

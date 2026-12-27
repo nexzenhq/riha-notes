@@ -7,7 +7,7 @@ import expo.modules.kotlin.records.Record
 class ToolSpec : Record {
   /** pen, highlighter, eraser, shape, lasso, picture, text, laser or hand. */
   @Field val type: String = "hand"
-  /** fountain, ball or brush. */
+  /** fountain, ball, brush or pencil. */
   @Field val pen: String = "ball"
   @Field val color: Int = -0x1000000
   /** Points. */
@@ -42,6 +42,7 @@ class ToolSpec : Record {
       type == "highlighter" -> Pen.HIGHLIGHTER
       type == "shape" || pen == "ball" -> Pen.BALL
       pen == "brush" -> Pen.BRUSH
+      pen == "pencil" -> Pen.PENCIL
       else -> Pen.FOUNTAIN
     },
     color = color, width = width, stabilization = stabilization, pressureSensitivity = pressure, tipSharpness = tip,

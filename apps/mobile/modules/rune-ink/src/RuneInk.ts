@@ -25,7 +25,7 @@ export type ToolType =
 	| "text"
 	| "laser"
 	| "hand";
-export type PenStyle = "fountain" | "ball" | "brush";
+export type PenStyle = "fountain" | "ball" | "brush" | "pencil";
 export type EraserMode = "precision" | "standard" | "stroke";
 
 /** Mirrors `ToolSpec.kt`. Anything left out keeps its native default. */

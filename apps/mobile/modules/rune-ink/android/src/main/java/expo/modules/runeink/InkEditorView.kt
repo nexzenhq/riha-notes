@@ -24,6 +24,7 @@ import com.facebook.react.uimanager.events.NativeGestureUtil
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot
@@ -150,6 +151,8 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
 
   private fun setTool(next: ToolSpec) {
     val changed = next.type != tool.type
+    // Made ahead of time, so the first stroke does not wait for it.
+    if (next.penSpec.pen == Pen.PENCIL) thread { Pencil.shader }
     tool = next
     if (changed) {
       if (next.type != "text") text.commit()

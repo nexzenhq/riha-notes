@@ -17,6 +17,7 @@ const PENS: { value: PenStyle; label: string }[] = [
 	{ value: "fountain", label: "Fountain" },
 	{ value: "ball", label: "Ball" },
 	{ value: "brush", label: "Brush" },
+	{ value: "pencil", label: "Pencil" },
 ];
 
 const PenSettings = () => {

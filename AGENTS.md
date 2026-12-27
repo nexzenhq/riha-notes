@@ -52,7 +52,7 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 - `src/components/ui/`: base kit. `library/` and `editor/` hold the two halves of the app.
 - `src/stores/`: Zustand. `library-store` owns notebooks and folders, `tool-store` the pens, `settings-store` the rest.
 - `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup), `updates` (new versions from GitHub).
-- `modules/rune-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting (one language model in memory at a time) and picture text, `Backup` the zip and the snapshot format, `DriveBackup` the daily upload of what changed, `Updates` installs new versions.
+- `modules/rune-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `Pencil` the graphite look, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting (one language model in memory at a time) and picture text, `Backup` the zip and the snapshot format, `DriveBackup` the daily upload of what changed, `Updates` installs new versions.
 - Page units are PDF points (1/72 inch), everywhere.
 
 ## Taste

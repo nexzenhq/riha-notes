@@ -30,7 +30,7 @@ export const Segmented = <T extends string>({
 					accessibilityState={{ checked: selected }}
 					onPress={() => onChange(option.value)}
 					className={cn(
-						"min-h-9 flex-1 items-center justify-center rounded-lg px-3",
+						"min-h-9 flex-1 items-center justify-center rounded-lg px-1",
 						selected && "bg-card",
 					)}
 				>

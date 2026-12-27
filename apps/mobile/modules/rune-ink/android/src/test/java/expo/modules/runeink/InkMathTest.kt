@@ -162,6 +162,30 @@ class InkMathTest {
     assertTrue(again.contentEquals(file))
   }
 
+  @Test fun pencilPagesKeepTheirDarknessAndAskForANewerApp() {
+    assertEquals(4, Pen.PENCIL.ordinal)
+    val drawn = Stroke(Pen.PENCIL, -1, floatArrayOf(1f, 2f, 1.1f, 0f, 9f, 2f, 1.3f, 8f), nib = 1.2f)
+    val file = ByteArrayOutputStream().also { PageStore.encode(listOf(drawn, drawn), DataOutputStream(it)) }.toByteArray()
+    assertEquals(2, file[7].toInt())
+    for (item in PageStore.decode(DataInputStream(ByteArrayInputStream(file)))) {
+      val stroke = item as Stroke
+      assertEquals(Pen.PENCIL, stroke.pen)
+      assertTrue(stroke.pts.contentEquals(drawn.pts))
+      assertEquals(1.2f, stroke.nib, 0f)
+      assertEquals(1.2f, stroke.recolored(-7).nib, 0f)
+    }
+  }
+
+  @Test fun pressingAPencilDarkensItMoreThanItWidens() {
+    fun width(pen: Pen, pressure: Float) = StrokeBuilder.widthFor(PenSpec(pen, 0, 2f), pressure)
+    val soft = width(Pen.PENCIL, 0.15f); val firm = width(Pen.PENCIL, 0.85f)
+    assertTrue(firm > soft && firm / soft < 1.3f)
+    assertTrue(firm / soft < width(Pen.BRUSH, 0.85f) / width(Pen.BRUSH, 0.15f))
+    assertTrue(Pencil.core(firm / 2f) > 3 * Pencil.core(soft / 2f))
+    // Fingers land around the middle, which must leave room to go both fainter and darker.
+    assertEquals(0.6f, Pencil.core(width(Pen.PENCIL, 0.5f) / 2f), 0.1f)
+  }
+
   @Test fun cleaningUpKeepsTheNewestBackupOfEachDay() {
     val hour = 3_600_000L; val noon = 1_800_000_000_000L / (24 * hour) * (24 * hour) + 12 * hour
     fun at(day: Int, hours: Int) = DriveBackup.Saved("$day/$hours", noon - day * 24 * hour + hours * hour, 1, 1, true)
