@@ -33,11 +33,11 @@ import { pageSpec } from "@/lib/page-spec";
 import { matchPage } from "@/lib/search";
 import {
 	type ImportedPicture,
-	type RuneInkRef,
-	RuneInkView,
+	type RihaInkRef,
+	RihaInkView,
 	type SelectionEvent,
 	type TextEditingEvent,
-} from "@/modules/rune-ink";
+} from "@/modules/riha-ink";
 import { pickPictures, takePhoto } from "@/services/files";
 import { pageEdited } from "@/services/indexer";
 import {
@@ -74,7 +74,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const insets = useSafeAreaInsets();
 	const params = useLocalSearchParams<{ page?: string; q?: string }>();
 	const { id, pages } = document;
-	const ink = useRef<RuneInkRef>(null);
+	const ink = useRef<RihaInkRef>(null);
 
 	const { vertical, fingerMode, stylusSeen, languages, openTabs } = useSettingsStore();
 	const toolState = useToolStore();
@@ -125,9 +125,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 		return item?.kind === "document" && item.trashedAt === null ? [item] : [];
 	});
 
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- records the open note in persisted settings
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- records the open note in persisted settings
 	useEffect(() => openTab(id), [id]);
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- Android's back button is outside React
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- Android's back button is outside React
 	useEffect(() => {
 		if (!overview && !fullScreen) return;
 		const handler = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -152,7 +152,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 		const index = pages.findIndex((page) => page.id === matches[next]?.pageId);
 		if (index >= 0) goTo(index);
 	};
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- scrolls the native view to the first match of a new search
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- scrolls the native view to the first match of a new search
 	useEffect(() => {
 		if (matches.length === 0) return;
 		if (matches.some((match) => match.pageId === pages[current]?.id)) return;
@@ -283,7 +283,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					setCanvas({ width: layout.width, height: layout.height })
 				}
 			>
-				<RuneInkView
+				<RihaInkView
 					ref={ink}
 					style={{ flex: 1 }}
 					documentId={id}

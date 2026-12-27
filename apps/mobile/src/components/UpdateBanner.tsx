@@ -16,7 +16,7 @@ export const UpdateBanner = () => {
 		<View className="mx-4 mt-3 flex-row items-center gap-2 rounded-2xl bg-card py-2 pr-2 pl-4">
 			<View className="flex-1">
 				<AppText className="font-sans-semibold">
-					Rune Note {release.version} is out
+					Riha Notes {release.version} is out
 				</AppText>
 				<AppText variant="caption" tone="muted">
 					{updateStatus(release, step, done)}

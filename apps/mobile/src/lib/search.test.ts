@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import type { FoundText } from "@/modules/rune-ink/src/RuneInk";
+import type { FoundText } from "@/modules/riha-ink/src/RihaInk";
 
 import { matchPage } from "./search";
 

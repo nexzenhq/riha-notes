@@ -2,23 +2,23 @@ import type { TSiteData, TtwitterMetaData, TMetadataIcons, TLink } from "~/types
 
 // Edit public/site.webmanifest to change the install name, icons and colours.
 export const siteData: TSiteData = {
-	name: "Rune Note - Free, open source handwritten notes for Android tablets",
-	shortName: "Rune Note",
-	publisher: "runenote.nexzen.sh",
+	name: "Riha Notes - Free, open source handwritten notes for Android tablets",
+	shortName: "Riha Notes",
+	publisher: "rihanotes.nexzen.sh",
 	baseUrl: import.meta.env.SITE, // set in astro.config.mjs
-	repo: "https://github.com/nexzenhq/rune-note",
+	repo: "https://github.com/nexzenhq/riha-notes",
 	description:
-		"Rune Note is a handwriting app for Android tablets. Write by hand, draw clean shapes, mark up PDFs and search your handwriting. Completely free, open source and coming soon.",
+		"Riha Notes is a handwriting app for Android tablets. Write by hand, draw clean shapes, mark up PDFs and search your handwriting. Completely free, open source and coming soon.",
 	ogImage: {
 		src: "/ogImage.webp",
-		alt: "A page in Rune Note with hearts, stars and arrows drawn by hand.",
+		alt: "A page in Riha Notes with hearts, stars and arrows drawn by hand.",
 		width: 1200,
 		height: 630,
 	},
 	metadata_color: { light: "#141216", dark: "#141216" },
 	author: { name: "Ardzero", url: "https://ardzero.com" },
 	keywords: [
-		"Rune Note",
+		"Riha Notes",
 		"handwriting app",
 		"Android tablet notes",
 		"stylus",

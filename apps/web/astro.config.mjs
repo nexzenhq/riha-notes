@@ -4,7 +4,7 @@ import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-	site: "https://runenote.nexzen.sh",
+	site: "https://rihanotes.nexzen.sh",
 	integrations: [sitemap()],
 	// Every page keeps one URL with no trailing slash.
 	trailingSlash: "never",

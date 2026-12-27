@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useState } from "react";
 
 import { searchPageText } from "@/services/db";
 import { indexNow, onPageIndexed } from "@/services/indexer";
-import type { FoundText } from "@/modules/rune-ink";
+import type { FoundText } from "@/modules/riha-ink";
 
 type Rows = { pageId: string; lines: FoundText[] }[];
 
@@ -13,11 +13,11 @@ export const usePageTextSearch = (text: string) => {
 	const query = useDeferredValue(text.trim());
 	const [result, setResult] = useState({ query: "", rows: NONE });
 	const searching = query !== "";
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- starts the background indexer when a search begins
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- starts the background indexer when a search begins
 	useEffect(() => {
 		if (searching) indexNow();
 	}, [searching]);
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- queries the SQLite text index as the user types, and again as pages are read
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- queries the SQLite text index as the user types, and again as pages are read
 	useEffect(() => {
 		if (!query) return;
 		let current = true;

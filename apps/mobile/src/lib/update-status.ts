@@ -1,4 +1,4 @@
-import type { Release } from "@/modules/rune-ink";
+import type { Release } from "@/modules/riha-ink";
 
 /** One line about an update, before and while it installs. */
 export const updateStatus = (

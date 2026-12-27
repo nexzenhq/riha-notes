@@ -9,5 +9,5 @@
 		}
 	},
 	"include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-	"exclude": ["node_modules", "oxlint-plugin-rune", "scripts", "src/**/*.test.ts"]
+	"exclude": ["node_modules", "oxlint-plugin-riha", "scripts", "src/**/*.test.ts"]
 }

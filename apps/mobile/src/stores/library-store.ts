@@ -6,7 +6,7 @@ import { isLive } from "@/lib/library-view";
 import { DEFAULT_PAPER, pageFromPaper } from "@/lib/papers";
 import { putBack } from "@/lib/put-back";
 import { deletePageText, loadItems, saveItems } from "@/services/db";
-import { RuneInk } from "@/modules/rune-ink";
+import { RihaInk } from "@/modules/riha-ink";
 import type { Folder, LibraryItem, NoteDocument, Page } from "@/types/library";
 
 export type NewPage = Omit<Page, "id" | "bookmarked"> & { bookmarked?: boolean };
@@ -173,8 +173,8 @@ const purge = (doomed: string[], maybeUnused: Set<string>) => {
 		),
 	);
 	const pageIds = doomed.filter((id) => !kept.has(id));
-	void RuneInk.deletePages(pageIds);
-	void RuneInk.deleteAssets([...maybeUnused].filter((file) => !used.has(file)));
+	void RihaInk.deletePages(pageIds);
+	void RihaInk.deleteAssets([...maybeUnused].filter((file) => !used.has(file)));
 	deletePageText(pageIds);
 };
 
@@ -194,7 +194,7 @@ export const deleteForever = (ids: string[]) => {
 
 const copyPages = async (pages: Page[]) => {
 	const copies = withIds(pages);
-	await RuneInk.copyPages(pages.map((page, i) => [page.id, copies[i]!.id]));
+	await RihaInk.copyPages(pages.map((page, i) => [page.id, copies[i]!.id]));
 	return copies;
 };
 

@@ -4,7 +4,7 @@ import { siteData } from "~/lib/data/siteData";
 
 const commands = [
 	`git clone ${siteData.repo}`,
-	"cd rune-note",
+	"cd riha-notes",
 	"bun install",
 	"bun run apk",
 ];
@@ -24,7 +24,7 @@ const commands = [
 				Open source
 			</h2>
 			<p class="mt-3 max-w-md text-base leading-relaxed text-white/85">
-				All of Rune Note’s code is on GitHub. Check what it does with your notes, change
+				All of Riha Notes’ code is on GitHub. Check what it does with your notes, change
 				it, or build the app yourself.
 			</p>
 			<a
@@ -37,7 +37,7 @@ const commands = [
 		</div>
 		<pre
 			class="surface rounded-3xl border border-white/10 p-6 font-mono text-[13px] leading-loose wrap-anywhere whitespace-pre-wrap md:p-8 md:text-sm"
-			aria-label="Commands to build Rune Note"
+			aria-label="Commands to build Riha Notes"
 		><code set:text={commands.join("\n")} /></pre>
 	</div>
 </section>

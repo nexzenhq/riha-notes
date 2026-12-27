@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/Slider";
 import { SwitchRow } from "@/components/ui/SwitchRow";
 import { cn } from "@/lib/cn";
 import { TEXT_BACKGROUNDS } from "@/lib/design-tokens";
-import type { EraserMode, PenStyle, ToolType } from "@/modules/rune-ink";
+import type { EraserMode, PenStyle, ToolType } from "@/modules/riha-ink";
 import { updateTool, useToolStore } from "@/stores/tool-store";
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;

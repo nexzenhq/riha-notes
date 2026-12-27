@@ -1,7 +1,7 @@
 import { openDatabaseSync } from "expo-sqlite";
 
 import { fold } from "@/lib/fold";
-import type { FoundText } from "@/modules/rune-ink";
+import type { FoundText } from "@/modules/riha-ink";
 import type { LibraryItem } from "@/types/library";
 
 /**

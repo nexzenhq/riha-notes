@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { DEFAULT_PAPER, type PaperChoice } from "@/lib/papers";
-import type { AutoUpdate } from "@/modules/rune-ink";
+import type { AutoUpdate } from "@/modules/riha-ink";
 
 /** What one finger does on the page. `auto` draws until a stylus is used, then scrolls. */
 export type FingerMode = "auto" | "draw" | "scroll";

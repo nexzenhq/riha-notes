@@ -1,7 +1,7 @@
 import { AppState } from "react-native";
 
 import { pageSpec } from "@/lib/page-spec";
-import { RuneInk } from "@/modules/rune-ink";
+import { RihaInk } from "@/modules/riha-ink";
 import { useLibraryStore } from "@/stores/library-store";
 import { updateSettings, useSettingsStore } from "@/stores/settings-store";
 import type { Page } from "@/types/library";
@@ -45,7 +45,7 @@ const unread = async () => {
 	const pages = allPages();
 	const { languages } = useSettingsStore.getState();
 	const ready = await Promise.all(
-		languages.map((tag) => RuneInk.isLanguageReady(tag).catch(() => false)),
+		languages.map((tag) => RihaInk.isLanguageReady(tag).catch(() => false)),
 	);
 	return [PRINTED, ...languages.filter((_, index) => ready[index])].flatMap((lang) => {
 		const fresh = freshPageIds(lang);
@@ -67,8 +67,8 @@ const run = async () => {
 			// A page that cannot be read is stored as empty, or it would be retried forever.
 			const lines = await (
 				lang === PRINTED
-					? RuneInk.readPrinted(pageSpec(page))
-					: RuneInk.readHandwriting(page.id, lang)
+					? RihaInk.readPrinted(pageSpec(page))
+					: RihaInk.readHandwriting(page.id, lang)
 			).catch(() => []);
 			// The page or the choice of languages may have changed while it was read.
 			const wanted = [PRINTED, ...useSettingsStore.getState().languages].includes(lang);
@@ -113,7 +113,7 @@ export const indexNow = () => {
 };
 
 const download = async (tag: string) => {
-	if (!(await RuneInk.isLanguageReady(tag))) await RuneInk.downloadLanguage(tag);
+	if (!(await RihaInk.isLanguageReady(tag))) await RihaInk.downloadLanguage(tag);
 };
 
 /** Fetches missing handwriting models, then reads everything written so far. */

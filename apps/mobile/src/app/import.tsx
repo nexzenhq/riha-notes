@@ -10,7 +10,7 @@ import { attempt } from "@/stores/notice-store";
 const ImportScreen = () => {
 	const { uri } = useLocalSearchParams<{ uri: string }>();
 	const router = useRouter();
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- runs the import handed over by Android once per file
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- runs the import handed over by Android once per file
 	useEffect(() => {
 		if (!uri) return router.replace("/");
 		void attempt(() => importPdfDocument(uri, null)).then((document) => {

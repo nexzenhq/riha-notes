@@ -1,15 +1,15 @@
 {
 	"expo": {
-		"name": "Rune Note",
-		"slug": "rune-note",
-		"version": "1.1.0",
+		"name": "Riha Notes",
+		"slug": "riha-notes",
+		"version": "1.2.0",
 		"orientation": "default",
 		"icon": "./assets/images/icon.png",
-		"scheme": "runenote",
+		"scheme": "rihanotes",
 		"userInterfaceStyle": "automatic",
 		"platforms": ["android"],
 		"android": {
-			"package": "com.nexzen.runenote",
+			"package": "com.nexzen.rihanotes",
 			"adaptiveIcon": {
 				"backgroundColor": "#D9573F",
 				"foregroundImage": "./assets/images/android-icon-foreground.png"
@@ -42,7 +42,7 @@
 			[
 				"expo-image-picker",
 				{
-					"cameraPermission": "Allow Rune Note to take photos for your notes.",
+					"cameraPermission": "Allow Riha Notes to take photos for your notes.",
 					"microphonePermission": false
 				}
 			],

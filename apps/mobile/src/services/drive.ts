@@ -1,7 +1,7 @@
 import { AppState } from "react-native";
 import { create } from "zustand";
 
-import { type DriveStatus, RuneInk } from "@/modules/rune-ink";
+import { type DriveStatus, RihaInk } from "@/modules/riha-ink";
 import { useLibraryStore } from "@/stores/library-store";
 import { notify } from "@/stores/notice-store";
 
@@ -16,12 +16,12 @@ export const useDriveStore = create<DriveStatus>()(() => ({
 	problem: null,
 }));
 
-const refresh = async () => useDriveStore.setState(await RuneInk.driveStatus());
+const refresh = async () => useDriveStore.setState(await RihaInk.driveStatus());
 
 /** Hands the current library to the background job. Does nothing while logged out. */
 const plan = async () => {
 	await refresh();
-	if (useDriveStore.getState().email) await RuneInk.planDriveBackup(libraryJson());
+	if (useDriveStore.getState().email) await RihaInk.planDriveBackup(libraryJson());
 };
 
 /** Plans a backup at start and each time the app is put away. Returns a function that stops this. */
@@ -50,8 +50,8 @@ export const hasNotes = () =>
 export const backUpToDrive = async () => {
 	if (!hasNotes()) throw new Error("There are no notes to back up yet");
 	try {
-		await RuneInk.planDriveBackup(libraryJson());
-		await RuneInk.backUpToDrive();
+		await RihaInk.planDriveBackup(libraryJson());
+		await RihaInk.backUpToDrive();
 	} finally {
 		await refresh();
 	}
@@ -59,7 +59,7 @@ export const backUpToDrive = async () => {
 
 /** False when the login was closed. */
 export const logInAndBackUp = async () => {
-	const connected = await RuneInk.connectDrive();
+	const connected = await RihaInk.connectDrive();
 	await refresh();
 	if (!connected) return false;
 	if (!hasNotes()) {
@@ -73,9 +73,9 @@ export const logInAndBackUp = async () => {
 };
 
 export const disconnectDrive = async () => {
-	await RuneInk.disconnectDrive();
+	await RihaInk.disconnectDrive();
 	await refresh();
 };
 
 export const restoreFromDrive = async (id: string) =>
-	applyBackup(await RuneInk.restoreFromDrive(id));
+	applyBackup(await RihaInk.restoreFromDrive(id));

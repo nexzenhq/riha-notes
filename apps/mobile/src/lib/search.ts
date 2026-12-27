@@ -1,4 +1,4 @@
-import type { FoundText, Highlight } from "@/modules/rune-ink";
+import type { FoundText, Highlight } from "@/modules/riha-ink";
 
 import { fold } from "./fold";
 

@@ -9,8 +9,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 	const [major = 0, minor = 0, patch = 0] = version.split(".").map(Number);
 	return {
 		...config,
-		name: config.name ?? "Rune Note",
-		slug: config.slug ?? "rune-note",
+		name: config.name ?? "Riha Notes",
+		slug: config.slug ?? "riha-notes",
 		version,
 		android: {
 			...config.android,

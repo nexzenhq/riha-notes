@@ -8,7 +8,7 @@ import { shareAsync } from "expo-sharing";
 
 import { PAPER_COLORS } from "@/lib/design-tokens";
 import { pageSpec } from "@/lib/page-spec";
-import { type ImportedPicture, RuneInk } from "@/modules/rune-ink";
+import { type ImportedPicture, RihaInk } from "@/modules/riha-ink";
 import {
 	createDocument,
 	mergeBackup,
@@ -25,7 +25,7 @@ const PICTURE_PAGE = 842;
 export const pdfPages = async (
 	uri: string,
 ): Promise<{ title: string; pages: NewPage[] }> => {
-	const pdf = await RuneInk.importPdf(uri);
+	const pdf = await RihaInk.importPdf(uri);
 	const chapters = new Map(pdf.outline.map(({ page, title }) => [page, title]));
 	const pages = pdf.pages.map(({ width, height }, filePage): NewPage => ({
 		width,
@@ -76,7 +76,7 @@ export const pickPictures = async (multiple: boolean): Promise<ImportedPicture[]
 		quality: 1,
 	});
 	if (result.canceled) return [];
-	return Promise.all(result.assets.map((asset) => RuneInk.importPicture(asset.uri)));
+	return Promise.all(result.assets.map((asset) => RihaInk.importPicture(asset.uri)));
 };
 
 export const takePhoto = async (): Promise<ImportedPicture | null> => {
@@ -84,25 +84,25 @@ export const takePhoto = async (): Promise<ImportedPicture | null> => {
 	if (!granted) throw new Error("Allow camera access in Android settings to take photos");
 	const result = await launchCameraAsync({ mediaTypes: ["images"], quality: 1 });
 	const asset = result.assets?.[0];
-	return asset ? RuneInk.importPicture(asset.uri) : null;
+	return asset ? RihaInk.importPicture(asset.uri) : null;
 };
 
 export const sharePdf = async (
 	document: NoteDocument,
 	pages: Page[] = document.pages,
 ) => {
-	const uri = await RuneInk.exportPdf(pages.map(pageSpec), document.title);
+	const uri = await RihaInk.exportPdf(pages.map(pageSpec), document.title);
 	await shareAsync(uri, { mimeType: "application/pdf" });
 };
 
 /** For share sheets that offer no way to keep a file on the device. */
 export const savePdf = async (document: NoteDocument) => {
-	const uri = await RuneInk.exportPdf(document.pages.map(pageSpec), document.title);
-	await RuneInk.saveToDownloads(uri, "application/pdf");
+	const uri = await RihaInk.exportPdf(document.pages.map(pageSpec), document.title);
+	await RihaInk.saveToDownloads(uri, "application/pdf");
 };
 
 export const sharePicture = async (page: Page, title: string) => {
-	const uri = await RuneInk.exportPicture(pageSpec(page), title);
+	const uri = await RihaInk.exportPicture(pageSpec(page), title);
 	await shareAsync(uri, { mimeType: "image/png" });
 };
 
@@ -121,8 +121,8 @@ export const shareBackup = async () => {
 	const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
 		.map((part) => String(part).padStart(2, "0"))
 		.join("-");
-	const uri = await RuneInk.createBackup(libraryJson(), `Rune Note ${date}`);
-	await RuneInk.saveToDownloads(uri, "application/octet-stream");
+	const uri = await RihaInk.createBackup(libraryJson(), `Riha Notes ${date}`);
+	await RihaInk.saveToDownloads(uri, "application/octet-stream");
 	await shareAsync(uri, { mimeType: "application/zip" });
 };
 
@@ -131,6 +131,6 @@ export const pickBackup = async () => {
 	const result = await getDocumentAsync({ type: "*/*", copyToCacheDirectory: false });
 	const asset = result.assets?.[0];
 	if (!asset) return false;
-	applyBackup(await RuneInk.restoreBackup(asset.uri));
+	applyBackup(await RihaInk.restoreBackup(asset.uri));
 	return true;
 };

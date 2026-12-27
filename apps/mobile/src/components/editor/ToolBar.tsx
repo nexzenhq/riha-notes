@@ -26,7 +26,7 @@ import {
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
 import { type Anchor, measure, Popover } from "@/components/ui/Popover";
-import type { ToolType } from "@/modules/rune-ink";
+import type { ToolType } from "@/modules/riha-ink";
 import { selectTool, useToolStore } from "@/stores/tool-store";
 
 import { ElementsPanel } from "./ElementsPanel";
