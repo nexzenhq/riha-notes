@@ -21,10 +21,12 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import type { Anchor } from "@/components/ui/Popover";
+import { Segmented } from "@/components/ui/Segmented";
 import { TextField } from "@/components/ui/TextField";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
 import { toArgb } from "@/lib/color";
 import { THEME_COLORS } from "@/lib/design-tokens";
+import { LANGUAGES } from "@/lib/languages";
 import { nextPage } from "@/lib/next-page";
 import { pageSpec } from "@/lib/page-spec";
 import { matchPage } from "@/lib/search";
@@ -73,7 +75,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const { id, pages } = document;
 	const ink = useRef<RuneInkRef>(null);
 
-	const { vertical, fingerMode, stylusSeen, language, openTabs } = useSettingsStore();
+	const { vertical, fingerMode, stylusSeen, languages, openTabs } = useSettingsStore();
 	const toolState = useToolStore();
 	const [reading, setReading] = useState(false);
 	const [zoomWindow, setZoomWindow] = useState(false);
@@ -188,10 +190,12 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 			background: event.background === 0 ? null : hexOf(event.background),
 		});
 	};
-	const handleConvert = () =>
+	/** The recognizer cannot tell languages apart, so it starts with the one used last. */
+	const handleConvert = (language = languages[0] ?? "en-US") =>
 		void attempt(async () => {
 			const text = await ink.current?.readSelection(language);
-			if (text) setConverted(text);
+			// Even without a result, so another language can be tried.
+			if (text || languages.length > 1) setConverted(text ?? "");
 			else notify("No handwriting could be read here");
 		});
 
@@ -322,7 +326,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						onAction={(action, color) =>
 							void ink.current?.selectionAction(action, color ?? null)
 						}
-						onConvert={handleConvert}
+						onConvert={() => handleConvert()}
 						onShare={() =>
 							void attempt(async () => {
 								const uri = await ink.current?.shareSelection();
@@ -380,11 +384,26 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 			)}
 			{converted !== null && (
 				<Dialog title="Handwriting to text" onClose={() => setConverted(null)}>
+					{languages.length > 1 && (
+						<Segmented
+							options={LANGUAGES.filter(({ tag }) => languages.includes(tag)).map(
+								({ tag, label }) => ({ value: tag, label }),
+							)}
+							value={languages[0] ?? ""}
+							onChange={(tag) => {
+								updateSettings({
+									languages: [tag, ...languages.filter((other) => other !== tag)],
+								});
+								handleConvert(tag);
+							}}
+						/>
+					)}
 					<TextField
 						multiline
 						value={converted}
 						onChangeText={setConverted}
 						className="max-h-72 min-h-28"
+						placeholder="No handwriting could be read"
 						accessibilityLabel="Converted text"
 					/>
 					<View className="flex-row justify-end gap-2">

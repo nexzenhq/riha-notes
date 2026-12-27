@@ -12,7 +12,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { LANGUAGES } from "@/lib/languages";
 import { useDriveStore } from "@/services/drive";
 import { pickBackup, shareBackup } from "@/services/files";
-import { prepareLanguage } from "@/services/indexer";
+import { addLanguage, removeLanguage } from "@/services/indexer";
 import { attempt, notify } from "@/stores/notice-store";
 import {
 	type FingerMode,
@@ -36,7 +36,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 const SettingsScreen = () => {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	const { vertical, fingerMode, language } = useSettingsStore();
+	const { vertical, fingerMode, languages } = useSettingsStore();
 	const backedUp = useDriveStore((state) => state.email !== null);
 	const [busy, setBusy] = useState<string | null>(null);
 
@@ -44,12 +44,16 @@ const SettingsScreen = () => {
 		setBusy(name);
 		void attempt(task).finally(() => setBusy(null));
 	};
-	const chooseLanguage = (tag: string) =>
+	const toggleLanguage = (tag: string) =>
 		run(tag, async () => {
-			await prepareLanguage(tag).catch(() => {
+			if (languages.includes(tag)) {
+				if (languages.length === 1) throw new Error("Keep at least one language");
+				await removeLanguage(tag);
+				return;
+			}
+			await addLanguage(tag).catch(() => {
 				throw new Error("Connect to the internet once to download this language");
 			});
-			updateSettings({ language: tag });
 			notify("Ready. Your notes are being read in the background.");
 		});
 
@@ -98,14 +102,19 @@ const SettingsScreen = () => {
 						/>
 					</View>
 				</Section>
-				<Section title="Handwriting language for search">
-					{LANGUAGES.map(({ tag, label }) => (
+				<Section title="Handwriting languages">
+					<AppText variant="caption" tone="muted" className="px-4 pt-3 pb-1">
+						Choose every language you write in, so search can find it. Each one is a small
+						download.
+					</AppText>
+					{LANGUAGES.map(({ tag, label, detail }) => (
 						<MenuItem
 							key={tag}
 							label={label}
-							checked={language === tag}
+							detail={detail}
+							checked={languages.includes(tag)}
 							disabled={busy !== null}
-							onPress={chooseLanguage(tag)}
+							onPress={toggleLanguage(tag)}
 						/>
 					))}
 				</Section>

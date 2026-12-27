@@ -25,7 +25,7 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 
 1. **Hermes is behind TypeScript.** `toSorted`, `toSpliced` and `Array.with` pass the type check and crash on the device. Use `src/lib/arrays.ts`.
 2. **Changing the ink file format.** `PageStore.kt` writes a version number. Old files must keep opening.
-3. **Changing the signing key.** Updates stop installing, and removing the app deletes the notes. Never regenerate `.keys/`. The Google Drive login (Cloud project `rune-note`) is tied to this key and the package name too.
+3. **Changing the signing key.** Updates stop installing, and removing the app deletes the notes. Never regenerate `.keys/`. The Google Drive login (Cloud project `rune-note`) is tied to this key and the package name too. If the key is ever lost, follow "If the signing key is lost" in `README.md`. Backups must never depend on the key.
 4. **Hand-editing `android/`.** It is generated. Use `app.json`, or `modules/rune-ink` for native code.
 5. **Drifting tokens.** Colours live in `src/global.css` with JS copies in `src/lib/design-tokens.ts`. Change both.
 6. **Prop order.** `InkEditorView` collects props and applies them together in `applyProps()`. Do not apply one in its setter.
@@ -44,7 +44,7 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 - `src/components/ui/`: base kit. `library/` and `editor/` hold the two halves of the app.
 - `src/stores/`: Zustand. `library-store` owns notebooks and folders, `tool-store` the pens, `settings-store` the rest.
 - `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup).
-- `modules/rune-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting and picture text, `Backup` the zip, `DriveBackup` its daily upload.
+- `modules/rune-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting (one language model in memory at a time) and picture text, `Backup` the zip, `DriveBackup` its daily upload.
 - Page units are PDF points (1/72 inch), everywhere.
 
 ## Taste

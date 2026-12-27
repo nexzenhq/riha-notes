@@ -83,19 +83,19 @@ object Recognizer {
     return client!!
   }
 
-  /** All searchable text on a page. Handwriting is skipped until its model is downloaded. */
-  suspend fun read(spec: PageSpec, tag: String): List<FoundText> = reading {
+  /** Text boxes, PDF text and text in pictures. */
+  suspend fun printed(spec: PageSpec): List<FoundText> = reading {
     val items = PageStore.load(spec.id)
     val found = ArrayList<FoundText>()
-    if (isReady(tag)) found += handwritingLines(items, tag)
     items.filterIsInstance<TextBox>().mapTo(found) { FoundText(it.text, emptyList(), it.bounds, "typed") }
     val pdfText = if (spec.file != null && spec.filePage >= 0) runCatching { pdfText(spec) }.getOrDefault(emptyList()) else emptyList()
     found += pdfText
     val hasScan = spec.file != null && pdfText.isEmpty()
-    if (hasScan || items.any { it is Picture }) found += printed(spec, items, includeBackground = hasScan)
+    if (hasScan || items.any { it is Picture }) found += pictureText(spec, items, includeBackground = hasScan)
     found
   }
 
+  /** Loads the model for [tag] in place of the last one, so memory use does not grow with the number of languages. */
   suspend fun handwriting(items: List<Item>, tag: String): List<FoundText> = reading { handwritingLines(items, tag) }
 
   private suspend fun handwritingLines(items: List<Item>, tag: String): List<FoundText> =
@@ -113,7 +113,8 @@ object Recognizer {
       }
       val context = RecognitionContext.builder().setPreContext("").setWritingArea(WritingArea(box.width(), box.height())).build()
       val readings = runCatching { recognizer(tag).recognize(ink.build(), context).await() }.getOrNull()?.candidates?.map { it.text }.orEmpty()
-      if (readings.isEmpty()) null else FoundText(readings[0], readings.drop(1).take(4), box, "handwriting")
+      if (readings.isEmpty()) null
+      else FoundText(readings[0], readings.drop(1).take(4), box, "handwriting")
     }
 
   /**
@@ -141,13 +142,19 @@ object Recognizer {
       val home = lines.mapNotNull { l -> fit(l, b)?.let { l to it } }.minByOrNull { it.second }?.first
       if (home == null) lines.add(Line(s)) else { home.strokes.add(s); home.box.union(b) }
     }
+    // Parts of one line can start out apart, like the top line of Bangla words or an accent, until
+    // later strokes show they belong together.
+    for (part in lines.sortedBy { it.strokes.size }) {
+      val home = lines.filter { it !== part }.mapNotNull { l -> fit(l, part.box)?.let { l to it } }.minByOrNull { it.second }?.first ?: continue
+      home.strokes.addAll(part.strokes); home.box.union(part.box); lines.remove(part)
+    }
+    val order = java.util.IdentityHashMap<Stroke, Int>().apply { strokes.forEachIndexed { i, s -> put(s, i) } }
     return lines.sortedBy { it.box.top }.map { line ->
       val words = ArrayList<Line>()
       for (s in line.strokes.sortedBy { it.bounds.left }) {
         val last = words.lastOrNull()
         if (last != null && s.bounds.left - last.box.right < size * 0.35f) { last.strokes.add(s); last.box.union(s.bounds) } else words.add(Line(s))
       }
-      val order = java.util.IdentityHashMap<Stroke, Int>().apply { line.strokes.forEachIndexed { i, s -> put(s, i) } }
       words.flatMap { w -> w.strokes.sortedBy { order[it] } }
     }
   }
@@ -185,7 +192,7 @@ object Recognizer {
     return out
   }
 
-  private suspend fun printed(spec: PageSpec, items: List<Item>, includeBackground: Boolean): List<FoundText> {
+  private suspend fun pictureText(spec: PageSpec, items: List<Item>, includeBackground: Boolean): List<FoundText> {
     val scale = 1600f / spec.width
     val bitmap = android.graphics.Bitmap.createBitmap(1600, (spec.height * scale).toInt().coerceIn(1, 4000), android.graphics.Bitmap.Config.ARGB_8888)
     bitmap.eraseColor(-1)

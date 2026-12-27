@@ -1,13 +1,15 @@
 import type { FoundText, Highlight } from "@/modules/rune-ink";
 
+import { fold } from "./fold";
+
 /** Share of the line before and inside the match, by character count. */
 const spread = (
 	line: FoundText,
 	text: string,
 	query: string,
 ): Omit<Highlight, "pageId">[] => {
-	const haystack = text.toLowerCase();
-	const needle = query.toLowerCase();
+	const haystack = fold(text);
+	const needle = fold(query);
 	const boxes: Omit<Highlight, "pageId">[] = [];
 	// Typed boxes can wrap, so highlight each wrapped row on its own.
 	const rows = haystack.split("\n");
@@ -37,22 +39,28 @@ export interface PageMatch {
 	highlights: Highlight[];
 }
 
-/** Exact matches on one page. Handwriting also matches its runner-up readings. */
+/**
+ * Matches on one page, ignoring case and accents. Handwriting also matches its runner-up
+ * readings. A line read in several languages counts once.
+ */
 export const matchPage = (
 	pageId: string,
 	lines: FoundText[],
 	query: string,
 ): PageMatch | null => {
-	const needle = query.trim();
+	const needle = fold(query.trim());
 	if (!needle) return null;
 	let first: FoundText | undefined;
 	let snippet = "";
 	const highlights: Highlight[] = [];
+	const matched = new Set<string>();
 	for (const line of lines) {
 		const reading = [line.text, ...line.alternatives].find((text) =>
-			text.toLowerCase().includes(needle.toLowerCase()),
+			fold(text).includes(needle),
 		);
-		if (!reading) continue;
+		const place = `${line.source} ${line.x} ${line.y}`;
+		if (!reading || matched.has(place)) continue;
+		matched.add(place);
 		if (!first) {
 			first = line;
 			snippet = reading.replaceAll("\n", " ");

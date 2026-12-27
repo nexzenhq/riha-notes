@@ -197,7 +197,9 @@ interface RuneInkModule {
 	exportPicture: (page: PageSpec, title: string) => Promise<string>;
 	isLanguageReady: (tag: string) => Promise<boolean>;
 	downloadLanguage: (tag: string) => Promise<void>;
-	readPage: (page: PageSpec, tag: string) => Promise<FoundText[]>;
+	/** Typed text, PDF text and text in pictures. */
+	readPrinted: (page: PageSpec) => Promise<FoundText[]>;
+	readHandwriting: (pageId: string, tag: string) => Promise<FoundText[]>;
 	listElements: () => Promise<{ id: string; preview: string; mine: boolean }[]>;
 	deleteElement: (id: string) => Promise<void>;
 	saveToDownloads: (uri: string, mimeType: string) => Promise<void>;

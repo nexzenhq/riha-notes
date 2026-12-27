@@ -33,6 +33,18 @@ test("finds the right row of wrapped typed text", () => {
 	expect(match?.highlights[0]?.y).toBe(60);
 });
 
+test("ignores case and accents", () => {
+	for (const query of ["ÁGUA", "agua", "água"])
+		expect(matchPage("p", [line("A Água")], query)?.highlights).toHaveLength(1);
+	expect(matchPage("p", [line("আমার খাতা")], "খাতা")?.highlights).toHaveLength(1);
+	expect(matchPage("p", [line("আমার খাতা")], "খত")).toBeNull();
+});
+
+test("highlights a line once when two languages read the same word", () => {
+	const match = matchPage("p", [line("total 5"), line("total S")], "total");
+	expect(match?.highlights).toHaveLength(1);
+});
+
 test("ignores blank queries and pages without a match", () => {
 	expect(matchPage("p", [line("hello")], "  ")).toBeNull();
 	expect(matchPage("p", [line("hello")], "bye")).toBeNull();
