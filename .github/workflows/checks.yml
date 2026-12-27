@@ -32,8 +32,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          # Keeps Gradle's downloads and compiled libraries. Pull requests start from what main saved.
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/package.json
+            apps/mobile/modules/rune-ink/android/build.gradle
       - run: bun install --frozen-lockfile
       - run: bunx expo prebuild -p android --no-install
         working-directory: apps/mobile
-      - run: ./gradlew :rune-ink:testDebugUnitTest --no-daemon --console=plain
+      - run: ./gradlew :rune-ink:testDebugUnitTest --build-cache --no-daemon --console=plain
         working-directory: apps/mobile/android
