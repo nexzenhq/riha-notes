@@ -56,7 +56,7 @@ body:has(.home) {
 
 .hero-glow {
 	height: min(100%, 156svh);
-	--horizon: 56%;
+	--horizon: 66%;
 	background:
 		radial-gradient(
 			ellipse 82% 31% at 50% var(--horizon) in oklab,
@@ -93,7 +93,7 @@ body:has(.home) {
 
 @media (width < 48rem) {
 	.hero-glow {
-		--horizon: 72%;
+		--horizon: 80%;
 	}
 	.hero-copy {
 		padding-top: 90px;

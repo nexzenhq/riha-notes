@@ -3,14 +3,18 @@ import Layout from "~/layouts/Layout.astro";
 import BottomBlur from "~/components/home/BottomBlur.astro";
 import Drive from "~/components/home/Drive.astro";
 import Features from "~/components/home/Features.astro";
+import Free from "~/components/home/Free.astro";
 import Hero from "~/components/home/Hero.astro";
+import Invite from "~/components/home/Invite.astro";
 ---
 
 <Layout titleSuffix={false}>
 	<div class="home">
 		<Hero />
+		<Free />
 		<Features />
 		<Drive />
+		<Invite />
 		<BottomBlur />
 	</div>
 </Layout>

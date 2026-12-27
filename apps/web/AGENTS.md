@@ -4,6 +4,8 @@ The static Astro site at runenote.nexzen.sh: a home page and the app's privacy p
 
 - Keep `src/pages/privacy.astro` true to the app. Update it and its date when the app's permissions, network use, Google scopes or backup rules change.
 - The home page must keep saying what Rune Note does with Google Drive and link to the privacy policy.
+- `InviteForm.astro` posts early testing emails to a Google Form (`inviteForm` in `siteData.ts`). The page cannot read Google's answer, so if the form or its question changes, send a test signup and check the form's Responses tab.
+- Rune Note is completely free, with no subscription or paywall. Say so prominently.
 - Names, links and metadata live in `src/lib/data/siteData.ts`. App pictures live in `src/assets/app/`, without the status bar.
 - Use `data-reveal` for entrance motion and `data-reveal-group` to stagger children.
 - After changing `public/favicon.svg`, run `bun run generate:icons`.
