@@ -2,7 +2,9 @@ import { randomUUID } from "expo-crypto";
 import { create } from "zustand";
 
 import { splice } from "@/lib/arrays";
+import { isLive } from "@/lib/library-view";
 import { DEFAULT_PAPER, pageFromPaper } from "@/lib/papers";
+import { putBack } from "@/lib/put-back";
 import { deletePageText, loadItems, saveItems } from "@/services/db";
 import { RuneInk } from "@/modules/rune-ink";
 import type { Folder, LibraryItem, NoteDocument, Page } from "@/types/library";
@@ -128,10 +130,25 @@ export const trashItems = (ids: string[]) => {
 	commit(ids.flatMap((id) => (get()[id] ? [{ ...get()[id]!, trashedAt: now }] : [])));
 };
 
+/** Takes an item out of the trash. Deleted pages go back into their note while it is still there. */
 export const restoreItem = (id: string) => {
 	const items = get();
 	const item = items[id];
 	if (!item) return;
+	if (item.kind === "document" && item.deletedFrom) {
+		const { deletedFrom, ...pagesOnly } = item;
+		const source = getDocument(deletedFrom.id);
+		if (source && isLive(items, source)) {
+			const pages = putBack(source.pages, item.pages, deletedFrom.positions);
+			// The note then opens on what was just brought back.
+			const lastPage = pages.findIndex((page) => page.id === item.pages[0]?.id);
+			commit([{ ...source, pages, lastPage, updatedAt: Date.now() }], [id]);
+			return;
+		}
+		commit([pagesOnly]);
+		restoreItem(id);
+		return;
+	}
 	// Its folder may be gone or still in the trash; bring it back to the top level then.
 	const parent = item.parentId ? items[item.parentId] : undefined;
 	const parentId = parent && parent.trashedAt === null ? item.parentId : null;
@@ -146,8 +163,16 @@ const filesOf = (items: LibraryItem[]) =>
 	);
 
 /** Removes pages' ink, search text and any PDF or picture no other page uses. */
-const purge = (pageIds: string[], maybeUnused: Set<string>) => {
-	const used = filesOf(Object.values(get()));
+const purge = (doomed: string[], maybeUnused: Set<string>) => {
+	const items = Object.values(get());
+	const used = filesOf(items);
+	// A restored backup can bring a page back while a deleted copy is still in the trash.
+	const kept = new Set(
+		items.flatMap((item) =>
+			item.kind === "document" ? item.pages.map((page) => page.id) : [],
+		),
+	);
+	const pageIds = doomed.filter((id) => !kept.has(id));
 	void RuneInk.deletePages(pageIds);
 	void RuneInk.deleteAssets([...maybeUnused].filter((file) => !used.has(file)));
 	deletePageText(pageIds);
@@ -222,22 +247,38 @@ export const duplicatePages = async (documentId: string, ids: string[]) => {
 	});
 };
 
-/** Deletes pages. A document always keeps at least one, so the last goes back to blank paper. */
+/**
+ * Moves pages to the trash as a note of their own. A document always keeps at least one page, so
+ * without any left it gets blank paper.
+ */
 export const deletePages = (documentId: string, ids: string[]) => {
 	const document = getDocument(documentId);
 	if (!document) return;
-	const removed = document.pages.filter((page) => ids.includes(page.id));
+	const positions = document.pages.flatMap((page, i) =>
+		ids.includes(page.id) ? [i] : [],
+	);
+	const [first] = positions;
+	if (first === undefined) return;
 	const kept = document.pages.filter((page) => !ids.includes(page.id));
 	const pages = kept.length > 0 ? kept : withIds([pageFromPaper(DEFAULT_PAPER)]);
-	patch(documentId, {
-		pages,
-		lastPage: Math.min(document.lastPage, pages.length - 1),
-		updatedAt: Date.now(),
-	});
-	purge(
-		removed.map((page) => page.id),
-		new Set(removed.flatMap((page) => page.file ?? [])),
-	);
+	const name = positions.length === 1 ? `Page ${first + 1}` : `${positions.length} pages`;
+	const now = Date.now();
+	commit([
+		{
+			...document,
+			pages,
+			lastPage: Math.min(document.lastPage, pages.length - 1),
+			updatedAt: now,
+		},
+		{
+			...base(`${name} of ${document.title}`, document.parentId),
+			kind: "document",
+			pages: positions.flatMap((i) => document.pages[i] ?? []),
+			lastPage: 0,
+			trashedAt: now,
+			deletedFrom: { id: documentId, positions },
+		},
+	]);
 };
 
 export const movePage = (documentId: string, from: number, to: number) => {

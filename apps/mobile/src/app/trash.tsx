@@ -49,7 +49,7 @@ const TrashScreen = () => {
 			<ScrollView contentContainerClassName="w-full max-w-2xl self-center p-4">
 				{trashed.length === 0 && (
 					<AppText tone="muted" className="py-20 text-center">
-						Nothing here. Deleted notes wait in the trash until you empty it.
+						Nothing here. Deleted notes and pages wait in the trash until you empty it.
 					</AppText>
 				)}
 				{trashed.map((item) => (

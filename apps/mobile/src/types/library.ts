@@ -38,6 +38,8 @@ export interface NoteDocument extends ItemBase {
 	pages: Page[];
 	/** Where reading stopped, to reopen there. */
 	lastPage: number;
+	/** Set on deleted pages, which wait in the trash as a note of their own. */
+	deletedFrom?: { id: string; positions: number[] };
 }
 
 export type LibraryItem = Folder | NoteDocument;

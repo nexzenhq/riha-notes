@@ -363,7 +363,7 @@ export const PagesOverview = ({
 					title={
 						doomed.length === 1 ? "Delete this page?" : `Delete ${doomed.length} pages?`
 					}
-					message="Everything on them will be gone for good."
+					message={`You can bring ${doomed.length === 1 ? "it" : "them"} back from the trash.`}
 					action="Delete"
 					onConfirm={() => {
 						deletePages(document.id, doomed);

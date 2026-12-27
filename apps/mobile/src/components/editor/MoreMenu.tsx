@@ -164,7 +164,7 @@ export const MoreMenu = ({
 			{dialog === "delete" && page && (
 				<ConfirmDialog
 					title="Delete this page?"
-					message="The page and everything on it will be gone for good."
+					message="You can bring it back from the trash."
 					action="Delete"
 					onConfirm={() => deletePages(document.id, [page.id])}
 					onClose={closeDialog}
