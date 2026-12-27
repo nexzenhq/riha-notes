@@ -24,6 +24,7 @@ import type { Anchor } from "@/components/ui/Popover";
 import { Segmented } from "@/components/ui/Segmented";
 import { TextField } from "@/components/ui/TextField";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
+import { cn } from "@/lib/cn";
 import { toArgb } from "@/lib/color";
 import { THEME_COLORS } from "@/lib/design-tokens";
 import { LANGUAGES } from "@/lib/languages";
@@ -79,6 +80,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const toolState = useToolStore();
 	const [reading, setReading] = useState(false);
 	const [zoomWindow, setZoomWindow] = useState(false);
+	/** Hides everything above the tools. */
+	const [fullScreen, setFullScreen] = useState(false);
 	const [overview, setOverview] = useState(false);
 	const [query, setQuery] = useState<string | null>(params.q ?? null);
 	const [current, setCurrent] = useState(document.lastPage);
@@ -126,13 +129,14 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	useEffect(() => openTab(id), [id]);
 	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- Android's back button is outside React
 	useEffect(() => {
-		if (!overview) return;
+		if (!overview && !fullScreen) return;
 		const handler = BackHandler.addEventListener("hardwareBackPress", () => {
 			setOverview(false);
+			setFullScreen(false);
 			return true;
 		});
 		return () => handler.remove();
-	}, [overview]);
+	}, [overview, fullScreen]);
 
 	const goTo = (index: number) => {
 		setOverview(false);
@@ -200,41 +204,48 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 		});
 
 	return (
-		<View className="flex-1 bg-nav" style={{ paddingTop: insets.top }}>
-			<StatusBar style={overview ? "auto" : "light"} />
-			<TopBar
-				title={document.title}
-				position={`${current + 1} of ${pages.length}`}
-				bookmarked={pages[current]?.bookmarked ?? false}
-				reading={reading}
-				canUndo={history.canUndo}
-				canRedo={history.canRedo}
-				onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-				onOverview={() => setOverview(true)}
-				onSearch={() => setQuery(query === null ? "" : null)}
-				onBookmark={toggleBookmark}
-				onTitle={setTitleAnchor}
-				onUndo={() => void ink.current?.undo()}
-				onRedo={() => void ink.current?.redo()}
-				onReading={() => {
-					setReading(!reading);
-					setZoomWindow(false);
-				}}
-				shareMenu={<ShareMenu document={document} current={current} />}
-				addMenu={<AddPageMenu document={document} current={current} onAdded={goToNew} />}
-				moreMenu={
-					<MoreMenu
-						document={document}
-						current={current}
-						fingerDraws={fingerDraws}
-						onGoTo={goTo}
-						onClearPage={() => void ink.current?.clearPage(false)}
-						onSearch={() => setQuery("")}
-						onBookmark={toggleBookmark}
-					/>
-				}
-			/>
-			{tabs.length > 1 && !reading && (
+		<View
+			className={cn("flex-1", fullScreen ? "bg-bar" : "bg-nav")}
+			style={{ paddingTop: insets.top }}
+		>
+			<StatusBar style={overview ? "auto" : "light"} hidden={fullScreen} />
+			{!fullScreen && (
+				<TopBar
+					title={document.title}
+					position={`${current + 1} of ${pages.length}`}
+					bookmarked={pages[current]?.bookmarked ?? false}
+					reading={reading}
+					canUndo={history.canUndo}
+					canRedo={history.canRedo}
+					onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+					onOverview={() => setOverview(true)}
+					onSearch={() => setQuery(query === null ? "" : null)}
+					onBookmark={toggleBookmark}
+					onTitle={setTitleAnchor}
+					onUndo={() => void ink.current?.undo()}
+					onRedo={() => void ink.current?.redo()}
+					onReading={() => {
+						setReading(!reading);
+						setZoomWindow(false);
+					}}
+					shareMenu={<ShareMenu document={document} current={current} />}
+					addMenu={
+						<AddPageMenu document={document} current={current} onAdded={goToNew} />
+					}
+					moreMenu={
+						<MoreMenu
+							document={document}
+							current={current}
+							fingerDraws={fingerDraws}
+							onGoTo={goTo}
+							onClearPage={() => void ink.current?.clearPage(false)}
+							onSearch={() => setQuery("")}
+							onBookmark={toggleBookmark}
+						/>
+					}
+				/>
+			)}
+			{tabs.length > 1 && !reading && !fullScreen && (
 				<TabStrip
 					documents={tabs}
 					activeId={id}
@@ -244,6 +255,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 			)}
 			{!reading && (
 				<ToolBar
+					fullScreen={fullScreen}
+					onFullScreen={() => setFullScreen(!fullScreen)}
 					zoomWindow={zoomWindow}
 					onZoomWindow={() => setZoomWindow(!zoomWindow)}
 					onPicture={() =>
