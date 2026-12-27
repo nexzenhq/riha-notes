@@ -134,13 +134,15 @@ body:has(.home) {
 	);
 }
 
-/* Wordmark sized to span its container exactly. The extra 40px lifts the letters
-   so only their feet fade into the blur at the bottom of the page. */
+/* Wordmark sized so "Riha Notes" spans its container, longer text gets cut off. The extra 40px
+   lifts the letters so only their feet fade into the blur at the bottom of the page. */
 .footer-wordmark {
 	height: calc(0.54em + 40px);
 	font-family: var(--font-bricolage);
 	font-weight: 800;
-	font-size: 18.75cqw;
+	font-size: 17.6cqw;
+	/* The font draws wider letters at small sizes. This keeps one width on every screen. */
+	font-variation-settings: "opsz" 96;
 	line-height: 0.8;
 	letter-spacing: 0.04em;
 	text-indent: -0.0275em;
@@ -158,8 +160,6 @@ body:has(.home) {
 @media (width < 48rem) {
 	.footer-wordmark {
 		height: calc(0.76em + 40px);
-		/* The font draws wider letters at small sizes. */
-		font-size: 17.4cqw;
 	}
 }
 
