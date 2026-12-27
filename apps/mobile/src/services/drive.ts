@@ -2,6 +2,7 @@ import { AppState } from "react-native";
 import { create } from "zustand";
 
 import { type DriveStatus, RuneInk } from "@/modules/rune-ink";
+import { useLibraryStore } from "@/stores/library-store";
 import { notify } from "@/stores/notice-store";
 
 import { applyBackup, libraryJson } from "./files";
@@ -41,7 +42,13 @@ export const keepDriveBackedUp = () => {
 	return () => subscription.remove();
 };
 
+export const hasNotes = () =>
+	Object.values(useLibraryStore.getState().items).some(
+		(item) => item.kind === "document",
+	);
+
 export const backUpToDrive = async () => {
+	if (!hasNotes()) throw new Error("There are no notes to back up yet");
 	try {
 		await RuneInk.planDriveBackup(libraryJson());
 		await RuneInk.backUpToDrive();
@@ -51,10 +58,18 @@ export const backUpToDrive = async () => {
 };
 
 /** False when the login was closed. */
-export const connectDrive = async () => {
+export const logInAndBackUp = async () => {
 	const connected = await RuneInk.connectDrive();
 	await refresh();
-	return connected;
+	if (!connected) return false;
+	if (!hasNotes()) {
+		notify("Logged in. You can restore an earlier backup in Settings.");
+		return true;
+	}
+	notify("Logged in. Backing up now.");
+	await backUpToDrive();
+	notify("Backed up to Google Drive");
+	return true;
 };
 
 export const disconnectDrive = async () => {

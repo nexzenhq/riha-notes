@@ -15,7 +15,7 @@ data class PenSpec(
   val width: Float,
   val stabilization: Float = 0.3f,
   val pressureSensitivity: Float = 0.5f,
-  /** How long and thin stroke ends get. Fountain and brush only. */
+  /** How long and thin stroke ends get. Not used by the ball pen and highlighter. */
   val tipSharpness: Float = 0.4f,
 )
 
@@ -79,12 +79,12 @@ class StrokeBuilder(private val spec: PenSpec, private val hasPressure: Boolean)
     }
     val smooth = smooth(src, n, spec.stabilization, interval)
     for (i in 0 until n) smooth[i * STRIDE + 2] = widthFor(spec, smooth[i * STRIDE + 2])
-    if (spec.pen == Pen.FOUNTAIN || spec.pen == Pen.BRUSH) taper(smooth, n, finished)
+    if (spec.pen != Pen.BALL && spec.pen != Pen.HIGHLIGHTER) taper(smooth, n, finished)
     return if (finished) simplify(smooth, n) else smooth
   }
 
   private fun taper(p: FloatArray, n: Int, finished: Boolean) {
-    val reach = spec.width * (if (spec.pen == Pen.BRUSH) 5f else 3f) * spec.tipSharpness
+    val reach = spec.width * (when (spec.pen) { Pen.BRUSH -> 5f; Pen.PENCIL -> 2f; else -> 3f }) * spec.tipSharpness
     if (reach <= 0f || n < 3) return
     val total = length(p, n)
     // Dots and tiny ticks stay full weight, or commas and i-dots would vanish.
@@ -109,6 +109,7 @@ class StrokeBuilder(private val spec: PenSpec, private val hasPressure: Boolean)
       Pen.BALL, Pen.HIGHLIGHTER -> spec.width
       Pen.FOUNTAIN -> spec.width * (1f + (pressure * 1.3f - 0.65f) * spec.pressureSensitivity)
       Pen.BRUSH -> spec.width * (1f + (pressure.pow(1.4f) * 3.2f - 1.2f) * (0.35f + 0.65f * spec.pressureSensitivity)).coerceAtLeast(0.12f)
+      Pen.PENCIL -> spec.width * Pencil.widthRatio(pressure, spec.pressureSensitivity)
     }
 
     /**

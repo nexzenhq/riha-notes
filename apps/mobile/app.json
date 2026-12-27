@@ -2,7 +2,7 @@
 	"expo": {
 		"name": "Rune Note",
 		"slug": "rune-note",
-		"version": "1.0.4",
+		"version": "1.1.0",
 		"orientation": "default",
 		"icon": "./assets/images/icon.png",
 		"scheme": "runenote",
@@ -10,13 +10,16 @@
 		"platforms": ["android"],
 		"android": {
 			"package": "com.nexzen.runenote",
-			"versionCode": 5,
 			"adaptiveIcon": {
 				"backgroundColor": "#D9573F",
 				"foregroundImage": "./assets/images/android-icon-foreground.png"
 			},
 			"softwareKeyboardLayoutMode": "pan",
 			"predictiveBackGestureEnabled": false,
+			"permissions": [
+				"android.permission.REQUEST_INSTALL_PACKAGES",
+				"android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"
+			],
 			"blockedPermissions": ["android.permission.RECORD_AUDIO"],
 			"intentFilters": [
 				{

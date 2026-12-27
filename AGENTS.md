@@ -6,7 +6,7 @@ Rune Note is a free, open source Android note app for writing by hand. The repo 
 
 1. **Ink never waits.** Touch, drawing and saving happen in Kotlin. JavaScript sends settings and receives events, and is never in the path of a stroke.
 2. **Notes are never lost.** Pages save themselves within a second of each change and when the app leaves the screen. Deleting goes through the trash.
-3. **Offline.** The only download is the handwriting model, once per language. The only upload is the optional backup to the user's own Google Drive.
+3. **Offline.** The only downloads are the handwriting model, once per language, and app updates from GitHub. The only upload is the optional backup to the user's own Google Drive.
 
 ## Monorepo
 
@@ -16,6 +16,12 @@ A Bun workspace with two apps and no shared package until something is actually 
 - `apps/web` is the Astro site at runenote.nexzen.sh. It has its own `AGENTS.md`; read it before working there.
 
 Run `bun install` at the root. Root scripts call into the apps (`bun run apk`, `bun run dev:web`, `bun run verify`), or use `bun run --cwd apps/<app> <script>`. The signing key stays at the root in `.keys/`.
+
+## Branches and releases
+
+- Branch from `dev` and open pull requests into `dev`. `main` only gets merges from `dev`.
+- **A merge to `main` is a release.** If `apps/mobile` changed (tests, docs and lint rules do not count), `.github/workflows/release.yml` publishes a new version that installed apps update to. If `apps/web` changed, Vercel publishes the site. Never merge to `main` without the user's word.
+- Versions count up by themselves from the last tag. Raise `version` in `app.json` only for a bigger jump.
 
 ## Expo has changed, do not trust your training data
 
@@ -28,7 +34,9 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 3. **Changing the signing key.** Updates stop installing, and removing the app deletes the notes. Never regenerate `.keys/`. The Google Drive login (Cloud project `rune-note`) is tied to this key and the package name too. If the key is ever lost, follow "If the signing key is lost" in `README.md`. Backups must never depend on the key.
 4. **Hand-editing `android/`.** It is generated. Use `app.json`, or `modules/rune-ink` for native code.
 5. **Drifting tokens.** Colours live in `src/global.css` with JS copies in `src/lib/design-tokens.ts`. Change both.
-6. **Prop order.** `InkEditorView` collects props and applies them together in `applyProps()`. Do not apply one in its setter.
+6. **Updating without a backup.** An automatic update must finish a Google Drive backup first, unless the user chose to go without. A failed backup stops the update.
+7. **Deleting shared backup files.** Several backups use the same file in Drive. `DriveBackup.tidy` may only remove files that no kept backup of this install lists, and never those of another install.
+8. **Prop order.** `InkEditorView` collects props and applies them together in `applyProps()`. Do not apply one in its setter.
 
 ## Verifying
 
@@ -43,8 +51,8 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 - `src/app/`: Expo Router screens only.
 - `src/components/ui/`: base kit. `library/` and `editor/` hold the two halves of the app.
 - `src/stores/`: Zustand. `library-store` owns notebooks and folders, `tool-store` the pens, `settings-store` the rest.
-- `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup).
-- `modules/rune-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting (one language model in memory at a time) and picture text, `Backup` the zip, `DriveBackup` its daily upload.
+- `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup), `updates` (new versions from GitHub).
+- `modules/rune-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `Pencil` the graphite look, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting (one language model in memory at a time) and picture text, `Backup` the zip and the snapshot format, `DriveBackup` the daily upload of what changed, `Updates` installs new versions.
 - Page units are PDF points (1/72 inch), everywhere.
 
 ## Taste

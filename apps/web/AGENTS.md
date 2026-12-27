@@ -16,4 +16,4 @@ The static Astro site at runenote.nexzen.sh: a home page and the app's privacy p
 
 ## Deploy
 
-Vercel is connected to the GitHub repo (project `rune-note`, root directory `apps/web`). A push to `main` that changes the site publishes it, and other branches get a preview. The repo has to stay public: Vercel's free plan does not connect private organization repos.
+Vercel is connected to the GitHub repo (project `rune-note`, root directory `apps/web`). A push to `main` publishes the site and other branches get a preview, but only when something in `apps/web` changed (`ignoreCommand` in `vercel.json`). The repo has to stay public: Vercel's free plan does not connect private organization repos.

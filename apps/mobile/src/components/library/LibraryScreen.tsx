@@ -14,6 +14,7 @@ import { type ReactNode, useState } from "react";
 import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { UpdateBanner } from "@/components/UpdateBanner";
 import { AppText } from "@/components/ui/AppText";
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuItem } from "@/components/ui/MenuItem";
@@ -212,6 +213,7 @@ export const LibraryScreen = ({
 					</>
 				)}
 			</View>
+			<UpdateBanner />
 			<View className="flex-row items-center px-4 pt-2">
 				<View className="size-11" />
 				<View className="flex-1 items-center">

@@ -1,4 +1,4 @@
-import { requireNativeModule, requireNativeView } from "expo";
+import { NativeModule, requireNativeModule, requireNativeView } from "expo";
 import type { ComponentType, Ref } from "react";
 import type { ViewProps } from "react-native";
 
@@ -25,7 +25,7 @@ export type ToolType =
 	| "text"
 	| "laser"
 	| "hand";
-export type PenStyle = "fountain" | "ball" | "brush";
+export type PenStyle = "fountain" | "ball" | "brush" | "pencil";
 export type EraserMode = "precision" | "standard" | "stroke";
 
 /** Mirrors `ToolSpec.kt`. Anything left out keeps its native default. */
@@ -186,7 +186,24 @@ export interface DriveBackup {
 	notes: number;
 }
 
-interface RuneInkModule {
+export interface Release {
+	version: string;
+	/** Of the download, in bytes. */
+	size: number;
+}
+
+/**
+ * When the app may update itself: only right after a Google Drive backup, also while logged out of
+ * Drive, or not at all.
+ */
+export type AutoUpdate = "backedUp" | "always" | "never";
+
+type RuneInkEvents = {
+	/** Part of the update that is downloaded, from 0 to 1. */
+	onUpdateProgress: (event: { done: number }) => void;
+};
+
+declare class RuneInkModule extends NativeModule<RuneInkEvents> {
 	copyPages: (pairs: [from: string, to: string][]) => Promise<void>;
 	deletePages: (ids: string[]) => Promise<void>;
 	deleteAssets: (names: string[]) => Promise<void>;
@@ -215,6 +232,14 @@ interface RuneInkModule {
 	backUpToDrive: () => Promise<void>;
 	driveBackups: () => Promise<DriveBackup[]>;
 	restoreFromDrive: (id: string) => Promise<string>;
+	/** Null when this is the newest version. */
+	newerVersion: () => Promise<Release | null>;
+	/** Schedules the next automatic update. */
+	planUpdates: (mode: AutoUpdate) => Promise<void>;
+	/** Opens Android's switch for installing updates from this app, unless it is on. */
+	allowUpdates: () => Promise<void>;
+	/** Closes the app when it works. Otherwise returns once Android asks for a confirmation. */
+	installUpdate: () => Promise<void>;
 }
 
 /** Page files, imports, exports and text recognition. All work happens off the JS thread. */

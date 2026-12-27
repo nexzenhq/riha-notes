@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DriveSection } from "@/components/DriveSection";
+import { UpdateSection } from "@/components/UpdateSection";
 import { AppText } from "@/components/ui/AppText";
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuHeading, MenuItem } from "@/components/ui/MenuItem";
@@ -140,6 +141,9 @@ const SettingsScreen = () => {
 					/>
 					<MenuDivider />
 					<MenuItem icon={Trash2} label="Trash" onPress={() => router.push("/trash")} />
+				</Section>
+				<Section title="App updates">
+					<UpdateSection busy={busy !== null} run={run} />
 				</Section>
 				<AppText variant="caption" tone="muted" className="pt-4 text-center">
 					{backedUp

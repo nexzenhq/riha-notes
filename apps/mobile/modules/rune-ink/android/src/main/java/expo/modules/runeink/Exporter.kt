@@ -30,7 +30,7 @@ object Exporter {
   /** Every page as we draw it; pages backed by a PDF get only their ink. */
   private fun writeOurs(pages: List<PageSpec>, target: File) {
     val doc = PdfDocument()
-    val renderer = PageRenderer()
+    val renderer = PageRenderer(grain = false)
     pages.forEachIndexed { i, spec ->
       val page = doc.startPage(PdfDocument.PageInfo.Builder(Math.round(spec.width), Math.round(spec.height), i + 1).create())
       if (!isPdf(spec)) renderer.drawBackground(page.canvas, spec, 2.5f)

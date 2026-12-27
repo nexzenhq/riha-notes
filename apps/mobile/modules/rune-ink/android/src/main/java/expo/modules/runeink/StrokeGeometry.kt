@@ -5,18 +5,24 @@ import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.hypot
 
+/** A stroke's outline or centre line. Handwritten pencil also has a [core], the darker middle. */
+class InkPath(hasCore: Boolean) {
+  val line = Path()
+  val core = if (hasCore) Path() else null
+}
+
 /** Turns ink points into drawable paths. The same path is used live, when saved and in PDFs. */
 object StrokeGeometry {
   /** Sharper than this between two segments and the outline is split, so corners never tear. */
   private const val CORNER_RADIANS = 0.5f
 
-  fun path(s: Stroke): Path = path(s.pts, s.count, s.constantWidth, s.shape)
+  fun path(s: Stroke) = InkPath(s.nib > 0f && !s.constantWidth).also { path(s.pts, s.count, s.constantWidth, s.shape, s.nib, it) }
 
-  fun path(p: FloatArray, n: Int, constantWidth: Boolean, polyline: Boolean): Path {
-    val out = Path()
-    if (n == 0) return out
-    if (constantWidth) centerLine(p, n, polyline, out) else outline(p, n, out)
-    return out
+  /** Replaces what is in [out], so a live stroke can keep using the same one. [nib] is only read for the core. */
+  fun path(p: FloatArray, n: Int, constantWidth: Boolean, polyline: Boolean, nib: Float, out: InkPath) {
+    out.line.rewind(); out.core?.rewind()
+    if (n == 0) return
+    if (constantWidth) centerLine(p, n, polyline, out.line) else outline(p, n, nib, out)
   }
 
   /** For constant-width ink: a line that the paint strokes with round caps. */
@@ -43,8 +49,8 @@ object StrokeGeometry {
    * For variable-width ink: a filled ribbon. Smooth runs become one ribbon each and a disc
    * covers every run end. All pieces wind counter-clockwise, so overlaps stay solid.
    */
-  private fun outline(p: FloatArray, n: Int, out: Path) {
-    disc(p, 0, out)
+  private fun outline(p: FloatArray, n: Int, nib: Float, out: InkPath) {
+    disc(p, 0, nib, out)
     if (n == 1) return
     val nx = FloatArray(n); val ny = FloatArray(n)
     var start = 0
@@ -52,8 +58,13 @@ object StrokeGeometry {
     while (i < n) {
       val end = i == n - 1
       if (end || turn(p, i) > CORNER_RADIANS) {
-        ribbon(p, start, i, nx, ny, out)
-        disc(p, i, out)
+        normals(p, start, i, nx, ny)
+        ribbon(p, start, i, nx, ny, out.line)
+        out.core?.let {
+          for (k in start..i) { val share = core(p, k, nib); nx[k] *= share; ny[k] *= share }
+          ribbon(p, start, i, nx, ny, it)
+        }
+        disc(p, i, nib, out)
         start = i
       }
       i++
@@ -69,7 +80,10 @@ object StrokeGeometry {
     return acos(((ax * bx + ay * by) / len).coerceIn(-1f, 1f))
   }
 
-  private fun ribbon(p: FloatArray, from: Int, to: Int, nx: FloatArray, ny: FloatArray, out: Path) {
+  private fun core(p: FloatArray, i: Int, nib: Float) = Pencil.core(p[i * STRIDE + 2] / nib)
+
+  /** Fills [nx] and [ny] with the way from each point to the edge of the ink. */
+  private fun normals(p: FloatArray, from: Int, to: Int, nx: FloatArray, ny: FloatArray) {
     for (i in from..to) {
       val a = maxOf(i - 1, from) * STRIDE; val b = minOf(i + 1, to) * STRIDE
       val dx = p[b] - p[a]; val dy = p[b + 1] - p[a + 1]
@@ -81,6 +95,9 @@ object StrokeGeometry {
         nx[i] = -dy / len * half; ny[i] = dx / len * half
       }
     }
+  }
+
+  private fun ribbon(p: FloatArray, from: Int, to: Int, nx: FloatArray, ny: FloatArray, out: Path) {
     fun x(i: Int, side: Float) = p[i * STRIDE] + nx[i] * side
     fun y(i: Int, side: Float) = p[i * STRIDE + 1] + ny[i] * side
     out.moveTo(x(from, 1f), y(from, 1f))
@@ -96,7 +113,9 @@ object StrokeGeometry {
     out.close()
   }
 
-  private fun disc(p: FloatArray, i: Int, out: Path) {
-    out.addCircle(p[i * STRIDE], p[i * STRIDE + 1], p[i * STRIDE + 2] / 2, Path.Direction.CCW)
+  private fun disc(p: FloatArray, i: Int, nib: Float, out: InkPath) {
+    val x = p[i * STRIDE]; val y = p[i * STRIDE + 1]; val r = p[i * STRIDE + 2] / 2
+    out.line.addCircle(x, y, r, Path.Direction.CCW)
+    out.core?.addCircle(x, y, r * core(p, i, nib), Path.Direction.CCW)
   }
 }

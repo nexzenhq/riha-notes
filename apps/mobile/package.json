@@ -1,6 +1,5 @@
 {
 	"name": "@rune-note/mobile",
-	"version": "1.0.4",
 	"private": true,
 	"main": "expo-router/entry",
 	"scripts": {
