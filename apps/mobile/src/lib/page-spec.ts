@@ -1,4 +1,4 @@
-import type { PageSpec } from "@/modules/rune-ink";
+import type { PageSpec } from "@/modules/riha-ink";
 import type { Page } from "@/types/library";
 
 import { toArgb } from "./color";

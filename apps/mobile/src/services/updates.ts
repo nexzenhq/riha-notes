@@ -1,7 +1,7 @@
 import { AppState } from "react-native";
 import { create } from "zustand";
 
-import { type AutoUpdate, type Release, RuneInk } from "@/modules/rune-ink";
+import { type AutoUpdate, type Release, RihaInk } from "@/modules/riha-ink";
 import { notify } from "@/stores/notice-store";
 import { updateSettings, useSettingsStore } from "@/stores/settings-store";
 
@@ -35,7 +35,7 @@ export const useUpdateStore = create<UpdateState>()(() => ({
 let checkedAt = 0;
 
 export const checkForUpdate = async () => {
-	const release = await RuneInk.newerVersion();
+	const release = await RihaInk.newerVersion();
 	checkedAt = Date.now();
 	useUpdateStore.setState({ release });
 	return release;
@@ -50,8 +50,8 @@ export const useAutoUpdates = () => {
 
 const setMode = async (autoUpdate: AutoUpdate) => {
 	updateSettings({ autoUpdate });
-	await RuneInk.planUpdates(autoUpdate);
-	if (autoUpdate !== "never") await RuneInk.allowUpdates();
+	await RihaInk.planUpdates(autoUpdate);
+	if (autoUpdate !== "never") await RihaInk.allowUpdates();
 };
 
 export const setAutoUpdates = async (on: boolean) => {
@@ -62,11 +62,11 @@ export const setAutoUpdates = async (on: boolean) => {
 
 const install = async () => {
 	useUpdateStore.setState({ step: "download", done: 0 });
-	const progress = RuneInk.addListener("onUpdateProgress", ({ done }) =>
+	const progress = RihaInk.addListener("onUpdateProgress", ({ done }) =>
 		useUpdateStore.setState({ done, step: done < 1 ? "download" : "install" }),
 	);
 	try {
-		await RuneInk.installUpdate();
+		await RihaInk.installUpdate();
 	} finally {
 		progress.remove();
 	}
@@ -126,7 +126,7 @@ export const keepUpdated = () => {
 	// A development build would replace itself with the released app.
 	if (__DEV__) return () => undefined;
 	const plan = () =>
-		RuneInk.planUpdates(useSettingsStore.getState().autoUpdate).catch(() => undefined);
+		RihaInk.planUpdates(useSettingsStore.getState().autoUpdate).catch(() => undefined);
 	const check = () => {
 		if (Date.now() - checkedAt > CHECK_EVERY) checkForUpdate().catch(() => undefined);
 	};

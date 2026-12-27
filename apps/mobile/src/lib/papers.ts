@@ -2,7 +2,7 @@ import type { Page } from "@/types/library";
 
 import { PAPER_COLORS } from "./design-tokens";
 
-/** Template ids match the `when` in modules/rune-ink Paper.kt. */
+/** Template ids match the `when` in modules/riha-ink Paper.kt. */
 export const PAPERS = [
 	{ id: "blank", label: "Blank" },
 	{ id: "dotted", label: "Dotted" },

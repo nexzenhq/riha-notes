@@ -47,7 +47,7 @@ if (!existsSync(keystore)) {
 	await mkdir(keys, { recursive: true });
 	await Bun.write(passwordFile, crypto.randomUUID());
 	const password = await Bun.file(passwordFile).text();
-	await $`${env.JAVA_HOME}/bin/keytool -genkeypair -keystore ${keystore} -storepass ${password} -keypass ${password} -alias rune -keyalg RSA -keysize 2048 -validity 10000 -dname CN=RuneNote`.quiet();
+	await $`${env.JAVA_HOME}/bin/keytool -genkeypair -keystore ${keystore} -storepass ${password} -keypass ${password} -alias rune -keyalg RSA -keysize 2048 -validity 10000 -dname CN=RihaNotes`.quiet();
 }
 const password = await Bun.file(passwordFile).text();
 
@@ -57,7 +57,7 @@ await $`nice -n 15 ./gradlew :app:assembleRelease --no-daemon --max-workers=3 --
 	.cwd(join(root, "android"))
 	.env(env);
 
-const output = join(root, "dist", `RuneNote-${version}.apk`);
+const output = join(root, "dist", `RihaNotes-${version}.apk`);
 await mkdir(join(root, "dist"), { recursive: true });
 await copyFile(
 	join(root, "android/app/build/outputs/apk/release/app-release.apk"),

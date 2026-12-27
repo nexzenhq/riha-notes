@@ -11,7 +11,7 @@ on:
       - "!apps/mobile/**/*.md"
       - "!apps/mobile/**/*.test.ts"
       - "!apps/mobile/**/src/test/**"
-      - "!apps/mobile/oxlint-plugin-rune/**"
+      - "!apps/mobile/oxlint-plugin-riha/**"
       - "!apps/mobile/.oxlintrc.json"
       - "!apps/mobile/.oxfmtrc.json"
       - "!apps/mobile/knip.jsonc"
@@ -67,9 +67,9 @@ jobs:
           # The certificate every installed app has. An APK signed by another one cannot update them.
           SIGNER: 5712cb220f216ccc9f84e7e9a4215d86e55234f655a7d055cd0dd5c7dc62d5f4
         run: |
-          apk=$(ls apps/mobile/dist/RuneNote-*.apk)
+          apk=$(ls apps/mobile/dist/RihaNotes-*.apk)
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: $SIGNER"
           version=$(basename "$apk" .apk | cut -d- -f2)
           # Installed apps read this to find the newest version (see Updates.kt).
           printf '{"version":"%s","size":%s}' "$version" "$(stat -c %s "$apk")" > latest.json
-          gh release create "v$version" "$apk" latest.json --target "$GITHUB_SHA" --title "Rune Note $version" --generate-notes
+          gh release create "v$version" "$apk" latest.json --target "$GITHUB_SHA" --title "Riha Notes $version" --generate-notes

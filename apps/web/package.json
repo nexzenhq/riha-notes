@@ -1,8 +1,8 @@
 {
-	"name": "@rune-note/web",
+	"name": "@riha-notes/web",
 	"version": "0.0.0",
 	"private": true,
-	"description": "Rune Note's website (Astro, Tailwind CSS, Bun)",
+	"description": "Riha Notes' website (Astro, Tailwind CSS, Bun)",
 	"type": "module",
 	"scripts": {
 		"dev": "astro dev",

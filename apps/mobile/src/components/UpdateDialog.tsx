@@ -26,7 +26,7 @@ export const UpdateDialog = () => {
 			<AppText tone="muted">
 				{asking.problem ??
 					(automatic
-						? "With Google Drive set up, Rune Note backs up before every update. Without it, your notes are only on this device if an update goes wrong."
+						? "With Google Drive set up, Riha Notes backs up before every update. Without it, your notes are only on this device if an update goes wrong."
 						: "Your notes are only on this device. Set up the Google Drive backup so you have a copy if the update goes wrong.")}
 			</AppText>
 			<View className="gap-2">

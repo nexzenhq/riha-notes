@@ -13,7 +13,7 @@ import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
 import { type Anchor, Popover } from "@/components/ui/Popover";
 import { PromptDialog } from "@/components/ui/PromptDialog";
 import { FOLDER_COLORS } from "@/lib/design-tokens";
-import type { ImportedPicture } from "@/modules/rune-ink";
+import type { ImportedPicture } from "@/modules/riha-ink";
 import {
 	importPdfDocument,
 	pickPdfs,

@@ -8,7 +8,7 @@ import { AppText } from "./AppText";
 
 const Notice = ({ message }: { message: string }) => {
 	const opacity = useAnimatedValue(0);
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- fades in natively and hides on a timer, both outside React
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- fades in natively and hides on a timer, both outside React
 	useEffect(() => {
 		Animated.timing(opacity, {
 			toValue: 1,

@@ -1,5 +1,5 @@
 {
-	"name": "rune-note",
+	"name": "riha-notes",
 	"private": true,
 	"workspaces": [
 		"apps/*"

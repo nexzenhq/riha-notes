@@ -6,7 +6,7 @@ import { AppText } from "@/components/ui/AppText";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog } from "@/components/ui/Dialog";
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
-import { type DriveBackup, RuneInk } from "@/modules/rune-ink";
+import { type DriveBackup, RihaInk } from "@/modules/riha-ink";
 import {
 	backUpToDrive,
 	disconnectDrive,
@@ -82,7 +82,7 @@ export const DriveSection = ({ busy, run }: DriveSectionProps) => {
 				detail="Choose one of the last backups"
 				disabled={busy}
 				onPress={run("drive", async () => {
-					const found = await RuneInk.driveBackups();
+					const found = await RihaInk.driveBackups();
 					if (found.length > 0) setBackups(found);
 					else notify("There are no backups in this Google Drive yet");
 				})}
@@ -111,7 +111,7 @@ export const DriveSection = ({ busy, run }: DriveSectionProps) => {
 						))}
 					</ScrollView>
 					<AppText variant="caption" tone="muted">
-						Newest first. They are in the Rune Note folder of your Google Drive.
+						Newest first. They are in the Riha Notes folder of your Google Drive.
 					</AppText>
 				</Dialog>
 			)}

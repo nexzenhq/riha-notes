@@ -9,7 +9,7 @@ import {
 	DEFAULT_PEN_COLORS,
 	LASER_COLOR,
 } from "@/lib/design-tokens";
-import type { EraserMode, PenStyle, ToolSpec, ToolType } from "@/modules/rune-ink";
+import type { EraserMode, PenStyle, ToolSpec, ToolType } from "@/modules/riha-ink";
 
 const PT_PER_MM = 72 / 25.4;
 const HIGHLIGHTER_ALPHA = 0.45;

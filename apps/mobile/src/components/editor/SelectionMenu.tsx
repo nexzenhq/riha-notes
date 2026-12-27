@@ -6,7 +6,7 @@ import { ColorPicker } from "@/components/ui/ColorPicker";
 import { type Anchor, measure, Popover } from "@/components/ui/Popover";
 import { toArgb } from "@/lib/color";
 import { DEFAULT_PEN_COLORS } from "@/lib/design-tokens";
-import type { SelectionAction, SelectionEvent } from "@/modules/rune-ink";
+import type { SelectionAction, SelectionEvent } from "@/modules/riha-ink";
 
 interface SelectionMenuProps {
 	selection: Extract<SelectionEvent, { active: true }>;

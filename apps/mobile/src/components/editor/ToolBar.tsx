@@ -5,6 +5,8 @@ import {
 	Image,
 	Lasso,
 	type LucideIcon,
+	Maximize2,
+	Minimize2,
 	PenLine,
 	Pointer,
 	Shapes,
@@ -24,7 +26,7 @@ import {
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
 import { type Anchor, measure, Popover } from "@/components/ui/Popover";
-import type { ToolType } from "@/modules/rune-ink";
+import type { ToolType } from "@/modules/riha-ink";
 import { selectTool, useToolStore } from "@/stores/tool-store";
 
 import { ElementsPanel } from "./ElementsPanel";
@@ -32,6 +34,8 @@ import { ToolOptions } from "./ToolOptions";
 import { TOOL_SETTINGS } from "./ToolSettings";
 
 interface ToolBarProps {
+	fullScreen: boolean;
+	onFullScreen: () => void;
 	zoomWindow: boolean;
 	onZoomWindow: () => void;
 	onPicture: () => void;
@@ -57,6 +61,8 @@ const SLOTS: { id: SlotId; label: string; icon: LucideIcon }[] = [
 
 /** Tools on the left, the active tool's presets on the right. Tap an active tool for its settings. */
 export const ToolBar = ({
+	fullScreen,
+	onFullScreen,
 	zoomWindow,
 	onZoomWindow,
 	onPicture,
@@ -87,6 +93,14 @@ export const ToolBar = ({
 
 	const tools = (
 		<View className="flex-row items-center">
+			{/* First, so it stays in the same place and in view on a narrow screen. */}
+			<IconButton
+				icon={fullScreen ? Minimize2 : Maximize2}
+				label={fullScreen ? "Show the top bar" : "Full screen"}
+				size={20}
+				selected={fullScreen}
+				onPress={onFullScreen}
+			/>
 			<IconButton
 				icon={ZoomIn}
 				label="Zoom window"

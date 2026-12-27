@@ -43,7 +43,8 @@ export const TopBar = (props: TopBarProps) => {
 	const wide = useWindowDimensions().width >= 700;
 	return (
 		<View className="h-12 flex-row items-center bg-nav px-1">
-			<View className="flex-1 flex-row">
+			{/* The buttons keep their size and share the space left over, so a long title is what gives way. */}
+			<View className="shrink-0 grow flex-row">
 				<IconButton
 					icon={ChevronLeft}
 					label="Back to documents"
@@ -98,7 +99,7 @@ export const TopBar = (props: TopBarProps) => {
 					{props.position}
 				</AppText>
 			</Pressable>
-			<View className="flex-1 flex-row justify-end">
+			<View className="shrink-0 grow flex-row justify-end">
 				<IconButton
 					icon={Undo2}
 					label="Undo"

@@ -4,21 +4,21 @@ import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { MenuHeading } from "@/components/ui/MenuItem";
 import { Image } from "@/components/ui/styled";
-import { RuneInk } from "@/modules/rune-ink";
+import { RihaInk } from "@/modules/riha-ink";
 import { attempt } from "@/stores/notice-store";
 
 interface ElementsPanelProps {
 	onPick: (id: string) => void;
 }
 
-type Element = Awaited<ReturnType<typeof RuneInk.listElements>>[number];
+type Element = Awaited<ReturnType<typeof RihaInk.listElements>>[number];
 
 /** Stickers: the ones made with the lasso, then a small starter set. */
 export const ElementsPanel = ({ onPick }: ElementsPanelProps) => {
 	const [elements, setElements] = useState<Element[]>([]);
 	const reload = () =>
-		attempt(RuneInk.listElements).then((next) => next && setElements(next));
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- element files live in native storage
+		attempt(RihaInk.listElements).then((next) => next && setElements(next));
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- element files live in native storage
 	useEffect(() => void reload(), []);
 
 	const grid = (items: Element[]) => (
@@ -31,7 +31,7 @@ export const ElementsPanel = ({ onPick }: ElementsPanelProps) => {
 					accessibilityHint={mine ? "Hold to delete" : undefined}
 					onPress={() => onPick(id)}
 					onLongPress={
-						mine ? () => void RuneInk.deleteElement(id).then(reload) : undefined
+						mine ? () => void RihaInk.deleteElement(id).then(reload) : undefined
 					}
 					className="size-[68px] items-center justify-center rounded-xl bg-white p-2 active:opacity-70"
 				>

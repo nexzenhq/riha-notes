@@ -34,7 +34,7 @@ const RootLayout = () => {
 	const theme = dark ? DarkTheme : DefaultTheme;
 	const { screen } = THEME_COLORS[dark ? "dark" : "light"];
 
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- hides the native splash and starts background indexing, backups and updates once
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- hides the native splash and starts background indexing, backups and updates once
 	useEffect(() => {
 		if (!ready) return;
 		SplashScreen.hide();

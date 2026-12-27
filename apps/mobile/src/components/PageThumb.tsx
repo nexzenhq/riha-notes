@@ -4,7 +4,7 @@ import { PixelRatio, View } from "react-native";
 import { Image } from "@/components/ui/styled";
 import { cn } from "@/lib/cn";
 import { pageSpec } from "@/lib/page-spec";
-import { RuneInk } from "@/modules/rune-ink";
+import { RihaInk } from "@/modules/riha-ink";
 import { usePageRev } from "@/stores/page-revs-store";
 import type { Page } from "@/types/library";
 
@@ -20,10 +20,10 @@ export const PageThumb = ({ page, width, className }: PageThumbProps) => {
 	const rev = usePageRev(page.id);
 	const [uri, setUri] = useState<string>();
 	const pixels = Math.round(PixelRatio.getPixelSizeForLayoutSize(width));
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- asks the native renderer for a file whenever the page changes
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- asks the native renderer for a file whenever the page changes
 	useEffect(() => {
 		let current = true;
-		RuneInk.thumbnail(pageSpec(page), pixels).then(
+		RihaInk.thumbnail(pageSpec(page), pixels).then(
 			(next) => current && setUri(next),
 			() => undefined,
 		);
