@@ -1,0 +1,145 @@
+import { useRouter } from "expo-router";
+import { ChevronLeft, Download, Trash2, Upload } from "lucide-react-native";
+import { type ReactNode, useState } from "react";
+import { ActivityIndicator, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { DriveSection } from "@/components/DriveSection";
+import { AppText } from "@/components/ui/AppText";
+import { IconButton } from "@/components/ui/IconButton";
+import { MenuDivider, MenuHeading, MenuItem } from "@/components/ui/MenuItem";
+import { Segmented } from "@/components/ui/Segmented";
+import { LANGUAGES } from "@/lib/languages";
+import { useDriveStore } from "@/services/drive";
+import { pickBackup, shareBackup } from "@/services/files";
+import { prepareLanguage } from "@/services/indexer";
+import { attempt, notify } from "@/stores/notice-store";
+import {
+	type FingerMode,
+	updateSettings,
+	useSettingsStore,
+} from "@/stores/settings-store";
+
+const FINGER_OPTIONS: { value: FingerMode; label: string }[] = [
+	{ value: "auto", label: "Automatic" },
+	{ value: "draw", label: "Draws" },
+	{ value: "scroll", label: "Scrolls" },
+];
+
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+	<View>
+		<MenuHeading>{title}</MenuHeading>
+		<View className="overflow-hidden rounded-2xl bg-card">{children}</View>
+	</View>
+);
+
+const SettingsScreen = () => {
+	const router = useRouter();
+	const insets = useSafeAreaInsets();
+	const { vertical, fingerMode, language } = useSettingsStore();
+	const backedUp = useDriveStore((state) => state.email !== null);
+	const [busy, setBusy] = useState<string | null>(null);
+
+	const run = (name: string, task: () => Promise<unknown>) => () => {
+		setBusy(name);
+		void attempt(task).finally(() => setBusy(null));
+	};
+	const chooseLanguage = (tag: string) =>
+		run(tag, async () => {
+			await prepareLanguage(tag).catch(() => {
+				throw new Error("Connect to the internet once to download this language");
+			});
+			updateSettings({ language: tag });
+			notify("Ready. Your notes are being read in the background.");
+		});
+
+	return (
+		<View className="flex-1 bg-screen" style={{ paddingTop: insets.top }}>
+			<View className="flex-row items-center border-b border-border px-2 pb-1">
+				<IconButton
+					icon={ChevronLeft}
+					label="Back"
+					tone="accent"
+					onPress={() => router.back()}
+				/>
+				<AppText variant="headline" className="flex-1 px-2">
+					Settings
+				</AppText>
+				{busy && <ActivityIndicator className="mr-4" colorClassName="accent-accent" />}
+			</View>
+			<ScrollView
+				contentContainerClassName="w-full max-w-2xl gap-3 self-center p-4"
+				contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+			>
+				<Section title="Writing">
+					<View className="gap-3 p-4">
+						<AppText>One finger on the page</AppText>
+						<Segmented
+							options={FINGER_OPTIONS}
+							value={fingerMode}
+							onChange={(value) => updateSettings({ fingerMode: value })}
+						/>
+						<AppText variant="caption" tone="muted">
+							Automatic draws with a finger until a stylus is used, then a finger scrolls
+							and your palm is ignored. Two fingers always scroll and zoom.
+						</AppText>
+						<AppText variant="caption" tone="muted">
+							Xiaomi pen buttons: one switches between the pen and the eraser, the other
+							undoes.
+						</AppText>
+						<AppText>Scroll direction</AppText>
+						<Segmented
+							options={[
+								{ value: "vertical", label: "Vertical" },
+								{ value: "horizontal", label: "Page by page" },
+							]}
+							value={vertical ? "vertical" : "horizontal"}
+							onChange={(value) => updateSettings({ vertical: value === "vertical" })}
+						/>
+					</View>
+				</Section>
+				<Section title="Handwriting language for search">
+					{LANGUAGES.map(({ tag, label }) => (
+						<MenuItem
+							key={tag}
+							label={label}
+							checked={language === tag}
+							disabled={busy !== null}
+							onPress={chooseLanguage(tag)}
+						/>
+					))}
+				</Section>
+				<Section title="Automatic backup">
+					<DriveSection busy={busy !== null} run={run} />
+				</Section>
+				<Section title="Your notes">
+					<MenuItem
+						icon={Upload}
+						label="Back up everything"
+						detail="Saves one file to Downloads and offers to send it"
+						disabled={busy !== null}
+						onPress={run("backup", shareBackup)}
+					/>
+					<MenuItem
+						icon={Download}
+						label="Restore a backup"
+						detail="Adds the backup to what is here"
+						disabled={busy !== null}
+						onPress={run("restore", async () => {
+							if (await pickBackup()) notify("Backup restored");
+						})}
+					/>
+					<MenuDivider />
+					<MenuItem icon={Trash2} label="Trash" onPress={() => router.push("/trash")} />
+				</Section>
+				<AppText variant="caption" tone="muted" className="pt-4 text-center">
+					{backedUp
+						? "Your notes are on this device and in your own Google Drive."
+						: "Everything stays on this device."}
+				</AppText>
+			</ScrollView>
+		</View>
+	);
+};
+
+export default SettingsScreen;
