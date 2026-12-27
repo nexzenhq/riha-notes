@@ -1,0 +1,65 @@
+name: Release
+
+# A merge to main that changes the app publishes a new version, which installed apps then offer as
+# an update. The version is the one after the last release, or the one in app.json if that is higher.
+on:
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**"]
+  workflow_dispatch:
+
+# One at a time, so two merges never claim the same version.
+concurrency:
+  group: release
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Holds the signing key. GitHub only opens it for the main branch.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The version follows from the tags.
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: bun install --frozen-lockfile
+      - name: Unpack the signing key
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          mkdir -m 700 .keys
+          printf %s "$KEYSTORE" | base64 -d > .keys/release.keystore
+          printf %s "$PASSWORD" > .keys/password.txt
+      - run: bun run apk
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf .keys
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The certificate every installed app has. An APK signed by another one cannot update them.
+          SIGNER: 5712cb220f216ccc9f84e7e9a4215d86e55234f655a7d055cd0dd5c7dc62d5f4
+        run: |
+          apk=$(ls apps/mobile/dist/RuneNote-*.apk)
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: $SIGNER"
+          version=$(basename "$apk" .apk | cut -d- -f2)
+          # Installed apps read this to find the newest version (see Updates.kt).
+          printf '{"version":"%s","size":%s}' "$version" "$(stat -c %s "$apk")" > latest.json
+          gh release create "v$version" "$apk" latest.json --target "$GITHUB_SHA" --title "Rune Note $version" --generate-notes

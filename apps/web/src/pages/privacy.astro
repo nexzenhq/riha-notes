@@ -61,14 +61,15 @@ const sections = {
 			<h2 id="drive">{sections.drive}</h2>
 			<p>
 				This backup is off until you log in with Google in Rune Note’s settings. Once it
-				is on, the app uploads a backup file about once a day over Wi-Fi when something
-				has changed, and whenever you ask for one. The file holds all your notes,
-				including titles, handwriting, PDFs and pictures. It goes straight from your
-				device to a folder called Rune Note in your own Google Drive.
+				is on, the app backs up about once a day over Wi-Fi when something has changed,
+				before it updates itself, and whenever you ask for it. A backup holds all your
+				notes, including titles, handwriting, PDFs and pictures. It goes straight from
+				your device to a folder called Rune Note in your own Google Drive. Files that did
+				not change are uploaded only once.
 			</p>
 			<p>
-				The app keeps one backup for each of the last five days that had one, and removes
-				its own older ones.
+				The app keeps one backup for each of the last five days that had one. It removes
+				its own older ones, and files that none of them needs any more.
 			</p>
 
 			<h2 id="google">{sections.google}</h2>
@@ -86,8 +87,8 @@ const sections = {
 					stored only on your device.
 				</li>
 				<li>
-					Each backup is labelled with its number of notes and a random ID, so the app can
-					tell which device made it.
+					Each backup is labelled with its size, its number of notes and a random ID, so
+					the app can tell which device made it.
 				</li>
 			</ul>
 			<p>
@@ -121,6 +122,16 @@ const sections = {
 				explain this.
 			</p>
 			<p>
+				The app asks GitHub a few times a day whether there is a new version, and
+				downloads updates from there. Nothing about you or your notes is sent, but like
+				any website, GitHub sees your IP address. You can turn off automatic updates in
+				settings.{" "}
+				<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+					GitHub’s privacy statement
+				</a>{" "}
+				explains what it does with that.
+			</p>
+			<p>
 				When you share or export a note, it goes to the app or place you choose. This
 				website uses no cookies or analytics. Our web host, Vercel, processes visitors’ IP
 				addresses to deliver the pages.
@@ -134,7 +145,14 @@ const sections = {
 				</div>
 				<div>
 					<dt>Internet and network state</dt>
-					<dd>For the handwriting model and the Google Drive backup.</dd>
+					<dd>For the handwriting model, the Google Drive backup and app updates.</dd>
+				</div>
+				<div>
+					<dt>Install apps</dt>
+					<dd>
+						Only to update Rune Note itself. Android asks you to allow this the first
+						time.
+					</dd>
 				</div>
 				<div>
 					<dt>Storage, on older Android versions</dt>
