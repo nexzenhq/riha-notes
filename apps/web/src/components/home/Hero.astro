@@ -1,0 +1,55 @@
+---
+import Img from "~/components/utils/Img.astro";
+import editor from "~/assets/app/editor.webp";
+---
+
+<section class="hero relative overflow-clip pb-16">
+	<div
+		class="hero-glow pointer-events-none absolute inset-0 -z-10"
+		aria-hidden="true"
+	></div>
+
+	<div
+		class="hero-copy mx-auto flex flex-col items-center px-4 text-center"
+		data-reveal-group
+	>
+		<h1 data-reveal class="leading-[1.02] tracking-[-0.025em] text-balance">
+			Write it by hand. <span class="whitespace-nowrap">Find it later.</span>
+		</h1>
+		<p
+			data-reveal
+			class="mt-5 max-w-[39rem] text-[15px] leading-relaxed text-balance text-white/85 md:text-base"
+		>
+			Rune Note is a handwriting app for Android tablets. Take notes with a stylus, mark
+			up PDFs and search your own handwriting, all on your device.
+		</p>
+		<div data-reveal class="mt-7 flex flex-wrap justify-center gap-2.5">
+			<a
+				href="#features"
+				class="flex h-11 items-center rounded-full bg-white px-5 text-sm font-medium text-black transition-transform hover:scale-[1.03] active:scale-100"
+			>
+				See what it does
+			</a>
+			<a
+				href="/privacy"
+				class="flex h-11 items-center rounded-full border border-white/20 bg-black/15 px-5 text-sm font-medium backdrop-blur-md transition-colors hover:bg-black/25"
+			>
+				Privacy policy
+			</a>
+		</div>
+	</div>
+
+	<div class="relative mt-12 px-4">
+		<div
+			data-reveal
+			class="hero-frame relative mx-auto max-w-[980px] rounded-[24px] border border-white/25 bg-white/10 p-2 backdrop-blur-xl"
+		>
+			<Img
+				src={editor}
+				alt="A Rune Note page with hearts, stars, arrows and other shapes drawn by hand and tidied up."
+				className="w-full rounded-[16px]"
+				eager
+			/>
+		</div>
+	</div>
+</section>

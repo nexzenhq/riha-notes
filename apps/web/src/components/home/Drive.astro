@@ -1,0 +1,50 @@
+---
+const facts = [
+	{
+		title: "Off until you turn it on",
+		text: "Without it, your notes stay on your tablet. You can also save a backup file yourself.",
+	},
+	{
+		title: "Only its own files",
+		text: "Rune Note can only see the backups it made. It cannot read anything else in your Drive.",
+	},
+	{
+		title: "Stop any time",
+		text: "Log out in Settings and backups stop. The ones already in your Drive stay yours to keep or delete.",
+	},
+];
+---
+
+<section id="drive" class="mx-auto max-w-6xl scroll-mt-20 px-4 pb-24">
+	<div
+		class="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-black p-[clamp(1.75rem,6vw,4rem)] text-center"
+		data-reveal
+	>
+		<div
+			class="glow-brand pointer-events-none absolute inset-0 -z-10"
+			aria-hidden="true"
+		></div>
+		<h2 class="text-[clamp(1.75rem,6vw,3rem)] tracking-[-0.04em] text-balance">
+			Backed up to your own Google Drive
+		</h2>
+		<p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-balance text-white/85 md:text-base">
+			Log in with Google if you want a daily backup. Rune Note saves your notes to a
+			folder in your Drive over Wi-Fi, and can restore them on a new tablet.
+		</p>
+		<ul class="mt-10 grid gap-6 text-left md:grid-cols-3">
+			{facts.map(({ title, text }) => (
+				<li>
+					<h3 class="text-lg tracking-tight">{title}</h3>
+					<p class="mt-1.5 text-sm leading-relaxed text-white/80">{text}</p>
+				</li>
+			))}
+		</ul>
+		<p class="mt-10 text-sm text-white/85">
+			Read the{" "}
+			<a href="/privacy" class="underline underline-offset-4">
+				privacy policy
+			</a>{" "}
+			for the details. Rune Note is in private testing and not available to download yet.
+		</p>
+	</div>
+</section>

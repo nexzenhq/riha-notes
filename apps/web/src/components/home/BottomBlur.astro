@@ -1,0 +1,39 @@
+---
+// Blur radius of each layer. Later layers start lower, so the blur grows towards the edge.
+const layers = [2, 5, 12, 24];
+---
+
+<div
+	class="bottom-blur pointer-events-none fixed inset-x-0 bottom-0 z-10"
+	aria-hidden="true"
+	data-bottom-blur
+>
+	{layers.map((radius, index) => (
+		<div
+			class="absolute inset-0"
+			style={{
+				backdropFilter: `blur(${radius}px)`,
+				maskImage: `linear-gradient(transparent ${index * 16}%, black ${index * 16 + 32}%)`,
+			}}
+		/>
+	))}
+</div>
+
+<script>
+	// Shrinks the blur once the hero has scrolled past the bottom edge, and restores it on the way back.
+	const watchBlur = () => {
+		const hero = document.querySelector(".hero");
+		const blur = document.querySelector("[data-bottom-blur]");
+		if (!hero || !blur) return;
+		const observer = new IntersectionObserver(
+			([entry]) => blur.toggleAttribute("data-past-hero", !entry.isIntersecting),
+			// Watches only the bottom edge of the screen.
+			{ rootMargin: "-99% 0px 0px 0px" },
+		);
+		observer.observe(hero);
+		document.addEventListener("astro:before-swap", () => observer.disconnect(), {
+			once: true,
+		});
+	};
+	document.addEventListener("astro:page-load", watchBlur);
+</script>

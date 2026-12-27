@@ -1,0 +1,45 @@
+---
+import Logo from "~/components/Logo.astro";
+import { navLinks, siteData } from "~/lib/data/siteData";
+---
+
+<footer class="relative isolate overflow-clip border-t border-white/10">
+	<div
+		class="footer-glow pointer-events-none absolute inset-0 -z-10"
+		aria-hidden="true"
+	></div>
+	<div class="mx-auto flex max-w-6xl flex-wrap justify-between gap-10 px-6 py-14">
+		<div class="grid content-start gap-3">
+			<Logo className="text-lg" />
+			<p class="max-w-xs text-sm text-muted-foreground">
+				Handwritten notes for Android tablets, kept on your device.
+			</p>
+		</div>
+		<ul class="grid content-start gap-2.5 text-sm md:text-right">
+			{navLinks.map((link) => (
+				<li>
+					<a
+						href={link.href}
+						class="text-muted-foreground transition-colors hover:text-foreground"
+					>
+						{link.label}
+					</a>
+				</li>
+			))}
+		</ul>
+	</div>
+	<p class="mx-auto max-w-6xl px-6 pb-10 text-xs text-muted-foreground">
+		{`© ${new Date().getFullYear()} ${siteData.shortName}.`} Made by{" "}
+		<a class="hover:text-white" href={siteData.author.url}>
+			{siteData.author.name}
+		</a>
+		.
+	</p>
+	<div class="mx-auto max-w-6xl px-6">
+		<div class="@container">
+			<p class="footer-wordmark pointer-events-none select-none" aria-hidden="true">
+				{siteData.shortName}
+			</p>
+		</div>
+	</div>
+</footer>

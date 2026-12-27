@@ -1,0 +1,195 @@
+/* Site styles beyond Tailwind utilities. */
+
+/* Reveal targets wait for Motion (Layout.astro). Without scripts, .js is never set. */
+.js [data-reveal] {
+	opacity: 0;
+}
+
+/* Opacity on the parent would isolate the filters from content behind the nav. */
+.nav-fade > span,
+.nav-fade::after {
+	opacity: var(--nav-opacity, 0);
+}
+
+.nav-fade::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		rgb(0 0 0 / 88%),
+		rgb(0 0 0 / 72%) 35%,
+		rgb(0 0 0 / 28%) 70%,
+		transparent
+	);
+}
+
+body:has(.home) {
+	isolation: isolate;
+}
+
+.home {
+	--brand-accent: #ec7a62;
+}
+
+.home :is(h1, h2, h3) {
+	font-family: var(--font-bricolage);
+	font-weight: 800;
+}
+
+.hero-copy {
+	padding-top: clamp(96px, 13svh, 144px);
+}
+
+.hero h1 {
+	font-size: clamp(56px, 7.2vw, 108px);
+}
+
+/* Keep the texture behind the preview so its glass blurs the grain too. */
+.hero-glow::after,
+.glow-brand::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: url("../assets/svg/grain.svg");
+	opacity: 0.11;
+}
+
+.hero-glow {
+	height: min(100%, 156svh);
+	--horizon: 56%;
+	background:
+		radial-gradient(
+			ellipse 82% 31% at 50% var(--horizon) in oklab,
+			#fffaf3,
+			#fff1e4ed 20%,
+			#ffdfcfbf 38%,
+			#ffc3ad80 55%,
+			#ff9d8040 71%,
+			#ff9d8010 86%,
+			transparent
+		),
+		radial-gradient(
+			ellipse 88% var(--horizon) at 50% var(--horizon) in oklab,
+			#ffb39c,
+			#d9573f 34%,
+			#96321f 55%,
+			#471a14 74%,
+			transparent
+		),
+		linear-gradient(#141216, #2a1316 29%, #8a3022 var(--horizon), var(--background));
+	mask-image: linear-gradient(
+		black var(--horizon),
+		rgb(0 0 0 / 97%) calc(var(--horizon) + 4%),
+		rgb(0 0 0 / 12%) 90%,
+		transparent 98%
+	);
+}
+
+.hero-frame {
+	box-shadow:
+		0 24px 75px -18px #3a0f0899,
+		inset 0 1px 0 #ffffff66;
+}
+
+@media (width < 48rem) {
+	.hero-glow {
+		--horizon: 72%;
+	}
+	.hero-copy {
+		padding-top: 90px;
+	}
+	.hero h1 {
+		font-size: clamp(48px, 14vw, 76px);
+	}
+}
+
+.glow-brand {
+	background: radial-gradient(
+		ellipse 85% 95% at 50% 120% in oklab,
+		#ffe3d8,
+		#d9573f 40%,
+		#5a2018 66%,
+		#2a100c59 86%,
+		transparent
+	);
+}
+
+/* Fixed to the bottom of the screen. BottomBlur.astro sets data-past-hero. */
+.bottom-blur {
+	height: clamp(94px, 16svh, 164px);
+	transition: height 400ms ease;
+}
+
+.bottom-blur[data-past-hero] {
+	height: clamp(42px, 7.2svh, 74px);
+}
+
+/* A faint brand glow rising from the bottom of the footer. */
+.footer-glow {
+	background: radial-gradient(
+		ellipse 70% 85% at 50% 115%,
+		color-mix(in oklab, #d9573f 45%, transparent),
+		color-mix(in oklab, #5a2018 35%, transparent) 55%,
+		transparent
+	);
+}
+
+/* Wordmark sized to span its container exactly. The extra 40px lifts the letters
+   so only their feet fade into the blur at the bottom of the page. */
+.footer-wordmark {
+	height: calc(0.54em + 40px);
+	font-family: var(--font-bricolage);
+	font-weight: 800;
+	font-size: 18.75cqw;
+	line-height: 0.8;
+	letter-spacing: 0.04em;
+	text-indent: -0.0275em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: linear-gradient(
+		color-mix(in oklab, white 18%, transparent),
+		color-mix(in oklab, white 5%, transparent)
+	);
+	background-clip: text;
+	color: transparent;
+}
+
+/* The word is small on phones, so show nearly all of each letter on screen. */
+@media (width < 48rem) {
+	.footer-wordmark {
+		height: calc(0.76em + 40px);
+		/* The font draws wider letters at small sizes. */
+		font-size: 17.4cqw;
+	}
+}
+
+/* Rises with the scroll and settles at the page end. The footer must use overflow: clip, because
+   overflow: hidden would make it the scroller that view() tracks. */
+@supports (animation-timeline: view()) {
+	@media (prefers-reduced-motion: no-preference) {
+		.footer-wordmark {
+			animation: wordmark-rise linear both;
+			/* The variable stops the minifier from merging view() into `animation`, which browsers reject. */
+			--timeline: view();
+			animation-timeline: var(--timeline);
+			animation-range: entry 0% entry 100%;
+		}
+	}
+}
+
+@keyframes wordmark-rise {
+	from {
+		opacity: 0;
+		translate: 0 70%;
+	}
+}
+
+/* Cards: a faint lit glass panel on black, like the hero's bezel. */
+.surface {
+	background: linear-gradient(
+		to bottom,
+		color-mix(in oklab, white 5.5%, transparent),
+		color-mix(in oklab, white 1.5%, transparent)
+	);
+	box-shadow: inset 0 1px 0 color-mix(in oklab, white 7%, transparent);
+}

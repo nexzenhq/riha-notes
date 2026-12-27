@@ -1,0 +1,40 @@
+{
+	"name": "@rune-note/web",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Rune Note's website (Astro, Tailwind CSS, Bun)",
+	"type": "module",
+	"scripts": {
+		"dev": "astro dev",
+		"stop": "astro dev stop",
+		"build": "astro build",
+		"sync": "astro sync",
+		"check": "bun run sync && bun check",
+		"check:unused": "knip",
+		"lint": "oxlint",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"verify": "bun run format:check && bun run lint && bun run check && bun run check:unused",
+		"generate:icons": "bun scripts/generate-icons.ts",
+		"deploy": "vercel build --prod && vercel deploy --prebuilt --prod"
+	},
+	"dependencies": {
+		"@astrojs/sitemap": "3.7.8",
+		"@tailwindcss/vite": "^4.3.5",
+		"astro": "7.5.2",
+		"cn": "^0.5.2",
+		"lenis": "^1.3.32",
+		"motion": "^15.0.3",
+		"tailwindcss": "^4.3.5"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.5.0",
+		"knip": "^6.58.0",
+		"oxfmt": "^0.83.0",
+		"oxlint": "^1.98.0",
+		"sharp": "^0.35.6"
+	},
+	"engines": {
+		"node": "24.x"
+	}
+}

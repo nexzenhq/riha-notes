@@ -1,0 +1,61 @@
+---
+import Img from "~/components/utils/Img.astro";
+import covers from "~/assets/app/covers.webp";
+import handwriting from "~/assets/app/handwriting.webp";
+import search from "~/assets/app/search.webp";
+
+const features = [
+	{
+		title: "Ink that keeps up",
+		text: "Fountain, ball and brush pens respond to pressure. A stabilizer steadies your lines as much as you like.",
+		image: handwriting,
+		alt: "Handwritten biology notes with a yellow highlight and two shapes.",
+		wide: true,
+	},
+	{
+		title: "Search your handwriting",
+		text: "Type a word to find it in your handwriting, your PDFs and the text in your pictures.",
+		image: search,
+		alt: "Searching for the word genes finds a handwritten page.",
+	},
+	{
+		title: "Notebooks you like opening",
+		text: "Choose a cover and paper, then sort notebooks into folders. Import a PDF to write on it.",
+		image: covers,
+		alt: "Choosing between six notebook covers in eight colours.",
+	},
+];
+---
+
+<section
+	id="features"
+	aria-labelledby="features-title"
+	class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20"
+>
+	<h2
+		id="features-title"
+		data-reveal
+		class="mb-10 text-center text-[clamp(1.75rem,6vw,3.25rem)] leading-tight tracking-[-0.04em] text-balance"
+	>
+		Made for writing
+	</h2>
+	<div class="grid gap-5 md:grid-cols-2">
+		{features.map(({ title, text, image, alt, wide }) => (
+			<article
+				data-reveal
+				class:list={[
+					"surface grid content-between gap-6 overflow-hidden rounded-3xl border border-white/10 p-6 md:p-8",
+					wide && "md:col-span-2 md:grid-cols-[1fr_1.6fr] md:items-center",
+				]}
+			>
+				<div>
+					<h3 class="text-2xl tracking-tight">{title}</h3>
+					<p class="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+						{text}
+					</p>
+				</div>
+				<Img src={image} alt={alt} className="w-full rounded-xl" />
+			</article>
+		))}
+	</div>
+</section>
