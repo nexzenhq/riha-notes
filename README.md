@@ -36,7 +36,7 @@ To publish with the new key, also update the two `SIGNING_` secrets and the cert
 
 1. Work on a branch, and open a pull request into `dev`. The checks run on it.
 2. Open a pull request from `dev` into `main` and merge it.
-3. If something in `apps/mobile` changed, GitHub builds, signs and publishes the next version under Releases. Installed apps then offer it as an update, or install it by themselves.
+3. If something in `apps/mobile` changed besides tests, docs and lint rules, GitHub builds, signs and publishes the next version under Releases. Installed apps then offer it as an update, or install it by themselves.
 
 For a bigger jump than the next patch, raise `version` in `apps/mobile/app.json`. The website publishes on the same merge when something in `apps/web` changed.
 

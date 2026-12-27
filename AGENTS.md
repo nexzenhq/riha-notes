@@ -20,7 +20,7 @@ Run `bun install` at the root. Root scripts call into the apps (`bun run apk`, `
 ## Branches and releases
 
 - Branch from `dev` and open pull requests into `dev`. `main` only gets merges from `dev`.
-- **A merge to `main` is a release.** If `apps/mobile` changed, `.github/workflows/release.yml` publishes a new version that installed apps update to. If `apps/web` changed, Vercel publishes the site. Never merge to `main` without the user's word.
+- **A merge to `main` is a release.** If `apps/mobile` changed (tests, docs and lint rules do not count), `.github/workflows/release.yml` publishes a new version that installed apps update to. If `apps/web` changed, Vercel publishes the site. Never merge to `main` without the user's word.
 - Versions count up by themselves from the last tag. Raise `version` in `app.json` only for a bigger jump.
 
 ## Expo has changed, do not trust your training data

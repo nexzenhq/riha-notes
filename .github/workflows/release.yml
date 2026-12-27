@@ -5,7 +5,17 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: ["apps/mobile/**"]
+    paths:
+      - "apps/mobile/**"
+      # Tests, docs and lint rules never reach the app, so on their own they release nothing.
+      - "!apps/mobile/**/*.md"
+      - "!apps/mobile/**/*.test.ts"
+      - "!apps/mobile/**/src/test/**"
+      - "!apps/mobile/oxlint-plugin-rune/**"
+      - "!apps/mobile/.oxlintrc.json"
+      - "!apps/mobile/.oxfmtrc.json"
+      - "!apps/mobile/knip.jsonc"
+      - "!apps/mobile/tsconfig.test.json"
   workflow_dispatch:
 
 # One at a time, so two merges never claim the same version.
