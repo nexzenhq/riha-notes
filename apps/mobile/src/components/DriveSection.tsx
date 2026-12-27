@@ -9,13 +9,12 @@ import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
 import { type DriveBackup, RuneInk } from "@/modules/rune-ink";
 import {
 	backUpToDrive,
-	connectDrive,
 	disconnectDrive,
+	logInAndBackUp,
 	restoreFromDrive,
 	useDriveStore,
 } from "@/services/drive";
 import { notify } from "@/stores/notice-store";
-import { useLibraryStore } from "@/stores/library-store";
 
 interface DriveSectionProps {
 	busy: boolean;
@@ -40,17 +39,7 @@ export const DriveSection = ({ busy, run }: DriveSectionProps) => {
 	const [chosen, setChosen] = useState<DriveBackup | null>(null);
 	const [leaving, setLeaving] = useState(false);
 
-	const logIn = run("drive", async () => {
-		if (!(await connectDrive())) return;
-		const { items } = useLibraryStore.getState();
-		if (!Object.values(items).some((item) => item.kind === "document")) {
-			notify("Logged in. You can restore an earlier backup here.");
-			return;
-		}
-		notify("Logged in. Backing up now.");
-		await backUpToDrive();
-		notify("Backed up to Google Drive");
-	});
+	const logIn = run("drive", logInAndBackUp);
 
 	if (!email)
 		return (

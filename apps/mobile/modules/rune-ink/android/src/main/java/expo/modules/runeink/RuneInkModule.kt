@@ -38,6 +38,7 @@ class RuneInkModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RuneInk")
+    Events("onUpdateProgress")
 
     OnCreate {
       PageStore.init(context.applicationContext)
@@ -107,6 +108,14 @@ class RuneInkModule : Module() {
     AsyncFunction("restoreFromDrive") Coroutine { id: String ->
       online { DriveBackup.restore(context.applicationContext, id) } ?: throw RuneError("This is not a Rune Note backup")
     }
+
+    // Updates
+
+    AsyncFunction("newerVersion") Coroutine { -> Updates.newer(context.applicationContext)?.let { mapOf("version" to it.version, "size" to it.size.toDouble()) } }
+    AsyncFunction("planUpdates") { mode: String -> Updates.plan(context.applicationContext, mode) }
+    AsyncFunction("allowUpdates") { -> if (!Updates.mayInstall(context)) currentActivity().startActivity(Updates.permissionScreen(context)) }
+    AsyncFunction("installUpdate") Coroutine { -> installUpdate() }
+
     OnActivityResult { _, (code, result, data) ->
       if (code == LOGIN_CODE) { login?.complete(data.takeIf { result == Activity.RESULT_OK }); login = null }
     }
@@ -281,13 +290,30 @@ class RuneInkModule : Module() {
   private fun createBackup(library: String, title: String): String =
     shareFile(title, "runebackup").also { Backup.write(it, library) }.let { Uri.fromFile(it).toString() }
 
-  private fun restoreBackup(uri: Uri) = Backup.read(open(uri)) ?: throw RuneError("This is not a Rune Note backup")
+  private fun restoreBackup(uri: Uri) = Backup.read(open(uri), File(context.cacheDir, "restore")) ?: throw RuneError("This is not a Rune Note backup")
+
+  private fun currentActivity() = appContext.currentActivity ?: throw Exceptions.MissingActivity()
+
+  /** Android closes the app when this works. Otherwise it returns once Android's own screen took over. */
+  private suspend fun installUpdate() {
+    val app = context.applicationContext
+    val outcome = try {
+      val release = Updates.newer(app) ?: throw RuneError("This is already the newest version")
+      Updates.install(app, Updates.download(app, release) { sendEvent("onUpdateProgress", mapOf("done" to it)) })
+    } catch (e: java.io.IOException) {
+      throw RuneError("Could not download the update. Check your internet connection.")
+    }
+    when (outcome) {
+      is Updates.Outcome.Ask -> currentActivity().startActivity(outcome.screen)
+      is Updates.Outcome.Failed -> throw RuneError(outcome.message)
+    }
+  }
 
   private var login: CompletableDeferred<Intent?>? = null
 
   /** Shows Google's own login if needed. False when it was closed. */
   private suspend fun connectDrive(): Boolean {
-    val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
+    val activity = currentActivity()
     val client = Identity.getAuthorizationClient(activity)
     var result = client.authorize(DriveBackup.request(activity)).await()
     val consent = result.pendingIntent

@@ -13,10 +13,12 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 
+import { UpdateDialog } from "@/components/UpdateDialog";
 import { NoticeHost } from "@/components/ui/NoticeHost";
 import { THEME_COLORS } from "@/lib/design-tokens";
 import { keepDriveBackedUp } from "@/services/drive";
 import { prepareLanguages } from "@/services/indexer";
+import { keepUpdated } from "@/services/updates";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,13 +34,14 @@ const RootLayout = () => {
 	const theme = dark ? DarkTheme : DefaultTheme;
 	const { screen } = THEME_COLORS[dark ? "dark" : "light"];
 
-	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- hides the native splash and starts background indexing and backups once
+	// oxlint-disable-next-line rune/no-unreasoned-state-sync -- hides the native splash and starts background indexing, backups and updates once
 	useEffect(() => {
 		if (!ready) return;
 		SplashScreen.hide();
 		// Offline on first launch is fine: Settings offers the download again.
 		prepareLanguages().catch(() => undefined);
-		return keepDriveBackedUp();
+		const stops = [keepDriveBackedUp(), keepUpdated()];
+		return () => stops.forEach((stop) => stop());
 	}, [ready]);
 
 	// If a font fails to load, carry on with the system font rather than hang on the splash.
@@ -58,6 +61,7 @@ const RootLayout = () => {
 				<Stack.Screen name="favorites" options={{ animation: "none" }} />
 				<Stack.Screen name="folder/[id]" options={{ animation: "slide_from_right" }} />
 			</Stack>
+			<UpdateDialog />
 			<NoticeHost />
 		</ThemeProvider>
 	);

@@ -34,9 +34,11 @@ object PageStore {
   val cacheDir get() = File(cacheRoot, "rune").apply { mkdirs() }
   private lateinit var cacheRoot: File
 
-  fun init(context: Context) {
-    root = File(context.filesDir, "rune")
-    cacheRoot = context.cacheDir
+  fun init(context: Context) = init(File(context.filesDir, "rune"), context.cacheDir)
+
+  fun init(files: File, cache: File) {
+    root = files
+    cacheRoot = cache
   }
 
   fun file(pageId: String) = File(pagesDir, "${safe(pageId)}.ink")
