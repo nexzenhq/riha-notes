@@ -661,7 +661,10 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
   private var focusY = 0f
   private var span = 0f
   private var velocity: VelocityTracker? = null
+  /** When the pen last touched the page or hovered over it. */
   private var lastPenTime = 0L
+  /** A palm is part of this touch, so it must not count as a tap. */
+  private var palm = false
   private var penSeen = false
   private var fingers = 0
   private var travelled = 0f
@@ -681,7 +684,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
         NativeGestureUtil.notifyNativeGestureStarted(this, ev)
         requestUnbufferedDispatch(ev)
         scroller.abortAnimation(); settle?.cancel()
-        fingers = 1; travelled = 0f; downTime = ev.eventTime
+        fingers = 1; travelled = 0f; downTime = ev.eventTime; palm = false
         swallow = text.active
         if (text.active) text.commit() else pointerDown(ev, 0)
       }
@@ -721,6 +724,17 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     else -> false
   }
 
+  private fun isPalm(ev: MotionEvent) = (0 until ev.pointerCount).any { !isPen(ev, it) && ev.getTouchMajor(it) > PALM_SIZE * dp }
+
+  /** The system rejected this touch, usually as a palm. */
+  private fun isRejected(ev: MotionEvent) = android.os.Build.VERSION.SDK_INT >= 33 && ev.flags and MotionEvent.FLAG_CANCELED != 0
+
+  /** A pen just above the page is about to write, so a hand landing now is only resting. */
+  override fun onHoverEvent(ev: MotionEvent): Boolean {
+    if (ev.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS) lastPenTime = ev.eventTime
+    return super.onHoverEvent(ev)
+  }
+
   private fun pointerDown(ev: MotionEvent, i: Int) {
     if (!text.active && !hasFocus()) requestFocus()
     val pen = isPen(ev, i)
@@ -740,7 +754,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
       action?.cancel(); action = null
       return startNavigation(ev)
     }
-    if (ev.eventTime - lastPenTime < PALM_MS) return
+    if (ev.eventTime - lastPenTime < PALM_MS || isPalm(ev)) { palm = true; return }
     if (navigating) return startNavigation(ev)
     val inPanel = zoomWindow?.panel?.contains(ev.getX(i), ev.getY(i)) == true
     if (tool.type != "hand" && (fingerDraws || inPanel || touchesOverlay(ev.getX(i), ev.getY(i)))) startAction(ev, i, false)
@@ -812,28 +826,31 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
       if (actionIsPen) lastPenTime = ev.eventTime
       return
     }
-    if (navigating) navigate(ev)
+    if (!navigating) return
+    // A palm lands small and spreads out, so it can only be told apart after a moment.
+    if (isPalm(ev)) { palm = true; navigating = false; return settle(0f, 0f) }
+    navigate(ev)
   }
 
   private fun pointerUp(ev: MotionEvent, i: Int) {
     val a = action
     if (a != null) {
       if (ev.getPointerId(i) != actionPointer) return
-      val rejected = android.os.Build.VERSION.SDK_INT >= 33 && ev.flags and MotionEvent.FLAG_CANCELED != 0
       action = null
       if (actionIsPen) lastPenTime = ev.eventTime
-      if (rejected) a.cancel() else {
+      if (isRejected(ev)) a.cancel() else {
         a.move(a.viewport.x(ev.getX(i)), a.viewport.y(ev.getY(i)), ev.getPressure(i), ev.eventTime)
         a.end()
       }
       return invalidate()
     }
     if (!navigating) return
+    if (isRejected(ev)) palm = true
     if (ev.pointerCount > 1) {
       velocity?.addMovement(ev)
       return trackFingers(ev, skip = i)
     }
-    if (travelled < slop && ev.eventTime - downTime < 260) {
+    if (!palm && travelled < slop && ev.eventTime - downTime < 260) {
       endNavigation(0f, 0f)
       return tapped(ev)
     }
@@ -1097,6 +1114,8 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     const val FULL_BASE_WIDTH = 2200
     const val WIDE_BASE_WIDTH = 1600f
     const val PALM_MS = 400L
+    /** Dp across, about 2 cm. Wider than any finger. */
+    const val PALM_SIZE = 130f
     const val PULL_DP = 70f
   }
 }
