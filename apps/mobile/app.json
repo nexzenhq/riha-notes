@@ -2,7 +2,7 @@
 	"expo": {
 		"name": "Rune Note",
 		"slug": "rune-note",
-		"version": "1.0.3",
+		"version": "1.0.4",
 		"orientation": "default",
 		"icon": "./assets/images/icon.png",
 		"scheme": "runenote",
@@ -10,7 +10,7 @@
 		"platforms": ["android"],
 		"android": {
 			"package": "com.nexzen.runenote",
-			"versionCode": 4,
+			"versionCode": 5,
 			"adaptiveIcon": {
 				"backgroundColor": "#D9573F",
 				"foregroundImage": "./assets/images/android-icon-foreground.png"

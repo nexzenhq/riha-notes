@@ -79,8 +79,11 @@ class RuneInkModule : Module() {
 
     AsyncFunction("isLanguageReady") Coroutine { tag: String -> Recognizer.isReady(tag) }
     AsyncFunction("downloadLanguage") Coroutine { tag: String -> Recognizer.download(tag) }
-    AsyncFunction("readPage") Coroutine { spec: PageSpec, tag: String ->
-      withContext(Dispatchers.Default) { Recognizer.read(spec, tag).map { it.toMap() } }
+    AsyncFunction("readPrinted") Coroutine { spec: PageSpec ->
+      withContext(Dispatchers.Default) { Recognizer.printed(spec).map { it.toMap() } }
+    }
+    AsyncFunction("readHandwriting") Coroutine { pageId: String, tag: String ->
+      withContext(Dispatchers.Default) { Recognizer.handwriting(PageStore.load(pageId), tag).map { it.toMap() } }
     }
 
     // Elements

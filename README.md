@@ -13,6 +13,21 @@ Needs JDK 17 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`).
 
 The first build creates the signing key in `.keys/`. **Back that folder up.** Android only installs an update over the old app when both are signed with the same key, and it is not in git.
 
+### If the signing key is lost
+
+Backups do not depend on the key, so notes can still move to an app signed with a new one:
+
+1. **On the tablet, before removing the old app:** Settings, "Back up everything". Removing the app deletes its notes. Send the file somewhere else too.
+2. Run `bun run apk`. It makes a new key when `.keys/` is missing.
+3. Get the new key's SHA-1:
+   ```sh
+   "$JAVA_HOME/bin/keytool" -list -v -keystore .keys/release.keystore -storepass "$(cat .keys/password.txt)" | grep SHA1
+   ```
+4. In the Google Cloud project `rune-note`, under Clients, add an Android client with the package `com.nexzen.runenote` and that SHA-1. It has to be the same project, because Drive only shows the app files made by its own project.
+5. Remove the old app, install the new one, then use "Restore a backup" or "Restore from Google Drive".
+
+Without step 4 the Drive login fails. The backups are still normal files in the "Rune Note" folder in Drive, so you can download one and open it with "Restore a backup".
+
 ## Develop
 
 ```sh

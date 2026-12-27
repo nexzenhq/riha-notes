@@ -11,6 +11,7 @@ import { MenuHeading, MenuItem } from "@/components/ui/MenuItem";
 import { Icon } from "@/components/ui/styled";
 import { TextField } from "@/components/ui/TextField";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
+import { fold } from "@/lib/fold";
 import { isLive } from "@/lib/library-view";
 import { matchPage } from "@/lib/search";
 import { useLibraryStore } from "@/stores/library-store";
@@ -28,7 +29,7 @@ const SearchScreen = () => {
 	const matches = rows.flatMap((row) => matchPage(row.pageId, row.lines, query) ?? []);
 	const live = Object.values(items).filter((item) => isLive(items, item));
 	const titles = query
-		? live.filter((item) => item.title.toLowerCase().includes(query.toLowerCase()))
+		? live.filter((item) => fold(item.title).includes(fold(query)))
 		: [];
 	const places = new Map<string, { document: NoteDocument; page: Page; index: number }>(
 		live.flatMap((document) =>

@@ -16,8 +16,7 @@ import { useColorScheme } from "react-native";
 import { NoticeHost } from "@/components/ui/NoticeHost";
 import { THEME_COLORS } from "@/lib/design-tokens";
 import { keepDriveBackedUp } from "@/services/drive";
-import { prepareLanguage } from "@/services/indexer";
-import { useSettingsStore } from "@/stores/settings-store";
+import { prepareLanguages } from "@/services/indexer";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -38,7 +37,7 @@ const RootLayout = () => {
 		if (!ready) return;
 		SplashScreen.hide();
 		// Offline on first launch is fine: Settings offers the download again.
-		prepareLanguage(useSettingsStore.getState().language).catch(() => undefined);
+		prepareLanguages().catch(() => undefined);
 		return keepDriveBackedUp();
 	}, [ready]);
 

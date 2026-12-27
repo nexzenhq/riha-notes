@@ -11,8 +11,8 @@ interface Settings {
 	vertical: boolean;
 	fingerMode: FingerMode;
 	stylusSeen: boolean;
-	/** BCP-47 tag of the handwriting model. */
-	language: string;
+	/** BCP-47 tags of the handwriting models to read notes with, the last one text was converted in first. Never empty. */
+	languages: string[];
 	sort: "date" | "name" | "type";
 	layout: "grid" | "list";
 	lastPaper: PaperChoice;
@@ -26,14 +26,23 @@ export const useSettingsStore = create<Settings>()(
 			vertical: true,
 			fingerMode: "auto",
 			stylusSeen: false,
-			language: "en-US",
+			languages: ["en-US"],
 			sort: "date",
 			layout: "grid",
 			lastPaper: DEFAULT_PAPER,
 			recentSearches: [],
 			openTabs: [],
 		}),
-		{ name: "settings", storage: createJSONStorage(() => Storage) },
+		{
+			name: "settings",
+			storage: createJSONStorage(() => Storage),
+			version: 1,
+			// Version 0 had a single `language`.
+			migrate: (saved) => {
+				const { language = "en-US", ...rest } = saved as Settings & { language?: string };
+				return { ...rest, languages: [language] };
+			},
+		},
 	),
 );
 
