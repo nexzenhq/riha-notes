@@ -26,9 +26,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 				keyid: "main",
 				alg: "rsa-v1_5-sha256",
 			},
-			// Blank the per-install ID that expo-updates sends by default.
+			// Blank the per-install ID and fatal error text that expo-updates sends by default.
 			requestHeaders: {
 				"EAS-Client-ID": "",
+				"Expo-Fatal-Error": "",
 			},
 		},
 		android: {

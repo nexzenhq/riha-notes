@@ -17,11 +17,12 @@ export const useDriveStore = create<DriveStatus>()(() => ({
 	problem: null,
 }));
 
-const refresh = async () => useDriveStore.setState(await RihaInk.driveStatus());
+export const refreshDriveStatus = async () =>
+	useDriveStore.setState(await RihaInk.driveStatus());
 
 /** Hands the current library to the background job. Does nothing while logged out. */
 const plan = async () => {
-	await refresh();
+	await refreshDriveStatus();
 	if (useDriveStore.getState().email) await RihaInk.planDriveBackup(libraryJson());
 };
 
@@ -38,7 +39,7 @@ export const keepDriveBackedUp = () => {
 	start().catch(() => undefined);
 	const subscription = AppState.addEventListener("change", (state) => {
 		if (state === "background") plan().catch(() => undefined);
-		if (state === "active") refresh().catch(() => undefined);
+		if (state === "active") refreshDriveStatus().catch(() => undefined);
 	});
 	return () => subscription.remove();
 };
@@ -50,33 +51,36 @@ export const hasNotes = () =>
 
 export const backUpToDrive = async () => {
 	if (!hasNotes()) throw new Error("There are no notes to back up yet");
-	try {
-		await RihaInk.planDriveBackup(libraryJson());
-		await RihaInk.backUpToDrive();
-	} finally {
-		await refresh();
-	}
+	await withOtaDeferred(async () => {
+		try {
+			await RihaInk.planDriveBackup(libraryJson());
+			await RihaInk.backUpToDrive();
+		} finally {
+			await refreshDriveStatus();
+		}
+	});
 };
 
 /** False when the login was closed. */
-export const logInAndBackUp = async () => {
-	const connected = await withOtaDeferred(() => RihaInk.connectDrive());
-	await refresh();
-	if (!connected) return false;
-	if (!hasNotes()) {
-		notify("Logged in. You can restore an earlier backup in Settings.");
+export const logInAndBackUp = async () =>
+	withOtaDeferred(async () => {
+		const connected = await RihaInk.connectDrive();
+		await refreshDriveStatus();
+		if (!connected) return false;
+		if (!hasNotes()) {
+			notify("Logged in. You can restore an earlier backup in Settings.");
+			return true;
+		}
+		notify("Logged in. Backing up now.");
+		await backUpToDrive();
+		notify("Backed up to Google Drive");
 		return true;
-	}
-	notify("Logged in. Backing up now.");
-	await backUpToDrive();
-	notify("Backed up to Google Drive");
-	return true;
-};
+	});
 
 export const disconnectDrive = async () => {
 	await RihaInk.disconnectDrive();
-	await refresh();
+	await refreshDriveStatus();
 };
 
 export const restoreFromDrive = async (id: string) =>
-	applyBackup(await RihaInk.restoreFromDrive(id));
+	withOtaDeferred(async () => applyBackup(await RihaInk.restoreFromDrive(id)));

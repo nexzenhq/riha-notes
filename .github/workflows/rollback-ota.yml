@@ -28,6 +28,7 @@ on:
 # Share the release concurrency group so rollbacks never race with a publish.
 concurrency:
   group: release
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -68,30 +69,29 @@ jobs:
             fi
             echo "source_tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
           elif [ "$TARGET" = "previous" ]; then
-            # Find the second-most-recent ota-* release whose envelope matches this fingerprint.
-            # (The first is the currently active/broken OTA; the second is the one before it.)
             channel_tag="ota-rv-${fp}"
-            current_id=$(gh release download "$channel_tag" -p envelope.json -O - 2>/dev/null | bun -e 'try { console.log(JSON.parse(await Bun.stdin.text()).id ?? ""); } catch {}')
-            tags=$(gh release list --limit 40 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("ota-") and (startswith("ota-rv-") | not))] | sort_by(.createdAt) | reverse | .[].tagName')
-            picked=""
+            current_env=$(gh release download "$channel_tag" -p envelope.json -O - 2>/dev/null || echo "")
+            tags=$(gh release list --limit 100 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("ota-") and (startswith("ota-rv-") | not))] | sort_by(.createdAt) | reverse | .[].tagName')
+            rm -f /tmp/ota-releases.ndjson
+            touch /tmp/ota-releases.ndjson
             for t in $tags; do
               env_json=$(gh release download "$t" -p envelope.json -O - 2>/dev/null || true)
               [ -z "$env_json" ] && continue
-              match=$(bun -e '
-                const env = JSON.parse(process.argv[1]);
-                const fp = process.argv[2];
-                const cur = process.argv[3];
-                if (env.runtimeVersion === fp && env.id !== cur && env.kind !== "directive") console.log("yes");
-              ' "$env_json" "$fp" "$current_id" 2>/dev/null || true)
-              if [ "$match" = "yes" ]; then
-                picked="$t"
-                break
-              fi
+              bun -e 'console.log(JSON.stringify({ tag: process.argv[1], envelope: JSON.parse(process.argv[2]) }))' "$t" "$env_json" >> /tmp/ota-releases.ndjson 2>/dev/null || true
             done
-            if [ -z "$picked" ]; then
-              echo "::error::No earlier OTA release found for fingerprint $fp. Use target=embedded instead."
-              exit 1
-            fi
+            picked=$(bun -e '
+              import { pickPreviousOtaTag } from "./apps/mobile/scripts/ota.ts";
+              const lines = (await Bun.file("/tmp/ota-releases.ndjson").text()).split("\n").filter(Boolean);
+              const releases = lines.map((line) => JSON.parse(line));
+              const current = process.argv[1] ? JSON.parse(process.argv[1]) : null;
+              const picked = pickPreviousOtaTag(releases, current, process.argv[2]);
+              if (!picked) {
+                console.error(`No earlier OTA release found for fingerprint ${process.argv[2]}. Use target=embedded instead.`);
+                process.exit(1);
+              }
+              console.log(picked);
+            ' "$current_env" "$fp")
+            rm -f /tmp/ota-releases.ndjson
             echo "source_tag=$picked" >> "$GITHUB_OUTPUT"
           fi
 
@@ -119,7 +119,10 @@ jobs:
             summary="Rolled back runtime \`$FINGERPRINT\` to the embedded APK bundle."
           else
             gh release download "$SOURCE_TAG" -p envelope.json -O /tmp/prior-envelope.json
-            bun run --cwd apps/mobile ota:rollback --from-envelope /tmp/prior-envelope.json
+            bun run --cwd apps/mobile ota:rollback \
+              --from-envelope /tmp/prior-envelope.json \
+              --runtime-version "$FINGERPRINT" \
+              --source-tag "$SOURCE_TAG"
             summary="Rolled back runtime \`$FINGERPRINT\` to \`$SOURCE_TAG\`."
           fi
 

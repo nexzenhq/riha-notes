@@ -53,10 +53,11 @@ export const picturePage = ({ file, width, height }: ImportedPicture): NewPage =
 	};
 };
 
-export const importPdfDocument = async (uri: string, parentId: string | null) => {
-	const { title, pages } = await pdfPages(uri);
-	return createDocument(title, parentId, pages);
-};
+export const importPdfDocument = async (uri: string, parentId: string | null) =>
+	withOtaDeferred(async () => {
+		const { title, pages } = await pdfPages(uri);
+		return createDocument(title, parentId, pages);
+	});
 
 /** Null when the picker was cancelled. */
 export const pickPdfs = async () => {
@@ -71,47 +72,46 @@ export const pickPdfs = async () => {
 	return result.canceled ? null : result.assets.map((asset) => asset.uri);
 };
 
-export const pickPictures = async (multiple: boolean): Promise<ImportedPicture[]> => {
-	const result = await withOtaDeferred(() =>
-		launchImageLibraryAsync({
+export const pickPictures = async (multiple: boolean): Promise<ImportedPicture[]> =>
+	withOtaDeferred(async () => {
+		const result = await launchImageLibraryAsync({
 			mediaTypes: ["images"],
 			allowsMultipleSelection: multiple,
 			orderedSelection: multiple,
 			quality: 1,
-		}),
-	);
-	if (result.canceled) return [];
-	return Promise.all(result.assets.map((asset) => RihaInk.importPicture(asset.uri)));
-};
+		});
+		if (result.canceled) return [];
+		return Promise.all(result.assets.map((asset) => RihaInk.importPicture(asset.uri)));
+	});
 
-export const takePhoto = async (): Promise<ImportedPicture | null> => {
-	const { granted } = await withOtaDeferred(() => requestCameraPermissionsAsync());
-	if (!granted) throw new Error("Allow camera access in Android settings to take photos");
-	const result = await withOtaDeferred(() =>
-		launchCameraAsync({ mediaTypes: ["images"], quality: 1 }),
-	);
-	const asset = result.assets?.[0];
-	return asset ? RihaInk.importPicture(asset.uri) : null;
-};
+export const takePhoto = async (): Promise<ImportedPicture | null> =>
+	withOtaDeferred(async () => {
+		const { granted } = await requestCameraPermissionsAsync();
+		if (!granted)
+			throw new Error("Allow camera access in Android settings to take photos");
+		const result = await launchCameraAsync({ mediaTypes: ["images"], quality: 1 });
+		const asset = result.assets?.[0];
+		return asset ? RihaInk.importPicture(asset.uri) : null;
+	});
 
-export const sharePdf = async (
-	document: NoteDocument,
-	pages: Page[] = document.pages,
-) => {
-	const uri = await RihaInk.exportPdf(pages.map(pageSpec), document.title);
-	await shareAsync(uri, { mimeType: "application/pdf" });
-};
+export const sharePdf = async (document: NoteDocument, pages: Page[] = document.pages) =>
+	withOtaDeferred(async () => {
+		const uri = await RihaInk.exportPdf(pages.map(pageSpec), document.title);
+		await shareAsync(uri, { mimeType: "application/pdf" });
+	});
 
 /** For share sheets that offer no way to keep a file on the device. */
-export const savePdf = async (document: NoteDocument) => {
-	const uri = await RihaInk.exportPdf(document.pages.map(pageSpec), document.title);
-	await RihaInk.saveToDownloads(uri, "application/pdf");
-};
+export const savePdf = async (document: NoteDocument) =>
+	withOtaDeferred(async () => {
+		const uri = await RihaInk.exportPdf(document.pages.map(pageSpec), document.title);
+		await RihaInk.saveToDownloads(uri, "application/pdf");
+	});
 
-export const sharePicture = async (page: Page, title: string) => {
-	const uri = await RihaInk.exportPicture(pageSpec(page), title);
-	await shareAsync(uri, { mimeType: "image/png" });
-};
+export const sharePicture = async (page: Page, title: string) =>
+	withOtaDeferred(async () => {
+		const uri = await RihaInk.exportPicture(pageSpec(page), title);
+		await shareAsync(uri, { mimeType: "image/png" });
+	});
 
 export const libraryJson = () =>
 	JSON.stringify({ items: Object.values(useLibraryStore.getState().items) });
@@ -123,23 +123,23 @@ export const applyBackup = (library: string) => {
 };
 
 /** Keeps a copy in Downloads, then offers to send one elsewhere. */
-export const shareBackup = async () => {
-	const now = new Date();
-	const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-		.map((part) => String(part).padStart(2, "0"))
-		.join("-");
-	const uri = await RihaInk.createBackup(libraryJson(), `Riha Notes ${date}`);
-	await RihaInk.saveToDownloads(uri, "application/octet-stream");
-	await shareAsync(uri, { mimeType: "application/zip" });
-};
+export const shareBackup = async () =>
+	withOtaDeferred(async () => {
+		const now = new Date();
+		const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+			.map((part) => String(part).padStart(2, "0"))
+			.join("-");
+		const uri = await RihaInk.createBackup(libraryJson(), `Riha Notes ${date}`);
+		await RihaInk.saveToDownloads(uri, "application/octet-stream");
+		await shareAsync(uri, { mimeType: "application/zip" });
+	});
 
 /** False when the picker was cancelled. */
-export const pickBackup = async () => {
-	const result = await withOtaDeferred(() =>
-		getDocumentAsync({ type: "*/*", copyToCacheDirectory: false }),
-	);
-	const asset = result.assets?.[0];
-	if (!asset) return false;
-	applyBackup(await RihaInk.restoreBackup(asset.uri));
-	return true;
-};
+export const pickBackup = async () =>
+	withOtaDeferred(async () => {
+		const result = await getDocumentAsync({ type: "*/*", copyToCacheDirectory: false });
+		const asset = result.assets?.[0];
+		if (!asset) return false;
+		applyBackup(await RihaInk.restoreBackup(asset.uri));
+		return true;
+	});

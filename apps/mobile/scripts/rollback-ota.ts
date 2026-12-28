@@ -55,9 +55,14 @@ await mkdir(outDir, { recursive: true });
 let envelope: OtaEnvelope;
 if (fromEnvelopePath) {
 	const prior = (await Bun.file(fromEnvelopePath).json()) as OtaEnvelope;
-	envelope = republishManifestEnvelope(prior, privateKeyPem, certPem);
+	const expectedRuntimeVersion = readArg("--runtime-version") ?? process.env.FINGERPRINT;
+	const sourceTag = readArg("--source-tag");
+	envelope = republishManifestEnvelope(prior, privateKeyPem, certPem, {
+		expectedRuntimeVersion,
+		sourceTag,
+	});
 	console.log(
-		`Republished OTA rollback: id=${envelope.id} runtimeVersion=${envelope.runtimeVersion}`,
+		`Republished OTA rollback: id=${envelope.id} runtimeVersion=${envelope.runtimeVersion} sourceTag=${envelope.sourceTag ?? "(none)"}`,
 	);
 } else {
 	const runtimeVersion =

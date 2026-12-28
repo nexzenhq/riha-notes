@@ -8,12 +8,19 @@ import {
 	fetchOtaIfAvailable,
 	flushAndReloadOta,
 	shouldCheckOta,
+	withOtaDeferred,
 } from "@/lib/ota";
 import { type AutoUpdate, type Release, RihaInk } from "@/modules/riha-ink";
 import { notify } from "@/stores/notice-store";
 import { updateSettings, useSettingsStore } from "@/stores/settings-store";
 
-import { backUpToDrive, hasNotes, logInAndBackUp, useDriveStore } from "./drive";
+import {
+	backUpToDrive,
+	hasNotes,
+	logInAndBackUp,
+	refreshDriveStatus,
+	useDriveStore,
+} from "./drive";
 
 const CHECK_EVERY = 6 * 60 * 60 * 1000;
 const OTA_LAST_CHECKED_KEY = "ota.lastCheckedAt";
@@ -73,11 +80,40 @@ const checkForApkUpdate = async () => {
 	return release;
 };
 
-const checkForOtaUpdate = async (): Promise<boolean> => {
+const waitForSettingsHydration = () =>
+	useSettingsStore.persist.hasHydrated()
+		? Promise.resolve()
+		: new Promise<void>((resolve) => {
+				const unsub = useSettingsStore.persist.onFinishHydration(() => {
+					unsub();
+					resolve();
+				});
+			});
+
+const isAutoUpdateEnabled = () => {
+	const mode = useSettingsStore.getState().autoUpdate;
+	return (
+		mode === "always" || (mode === "backedUp" && useDriveStore.getState().email !== null)
+	);
+};
+
+const backUpBeforeAutomaticOta = async () => {
+	if (useSettingsStore.getState().autoUpdate !== "backedUp") return;
+	if (!useDriveStore.getState().email) {
+		throw new Error("Google Drive backup is required before automatic updates");
+	}
+	if (hasNotes()) await backUpToDrive();
+};
+
+const checkForOtaUpdate = async (beforeFetch?: () => Promise<void>): Promise<boolean> => {
 	if (__DEV__ || !Updates.isEnabled) return false;
 	if (useUpdateStore.getState().otaReady) return true;
 	if (otaInFlight) return otaInFlight;
-	const task = fetchOtaIfAvailable(Updates, useUpdateStore.getState().otaReady)
+	const task = fetchOtaIfAvailable(
+		Updates,
+		useUpdateStore.getState().otaReady,
+		beforeFetch,
+	)
 		.then(async (ready) => {
 			await recordOtaChecked();
 			if (ready) useUpdateStore.setState({ otaReady: true });
@@ -90,12 +126,18 @@ const checkForOtaUpdate = async (): Promise<boolean> => {
 	return task;
 };
 
-const checkOtaIfDue = async () => {
+const checkOtaIfDue = async (isStopped?: () => boolean) => {
 	if (otaInFlight) return;
+	await Promise.all([waitForSettingsHydration(), refreshDriveStatus()]);
+	if (isStopped?.() || !isAutoUpdateEnabled()) return;
 	const lastCheckedAt = await getOtaLastCheckedAt();
-	if (!shouldCheckOta(lastCheckedAt, Date.now(), useUpdateStore.getState().otaReady))
+	if (
+		isStopped?.() ||
+		!shouldCheckOta(lastCheckedAt, Date.now(), useUpdateStore.getState().otaReady)
+	) {
 		return;
-	await checkForOtaUpdate();
+	}
+	await checkForOtaUpdate(backUpBeforeAutomaticOta);
 };
 
 /** Checks for both a full APK release and a smaller JS update. APK takes precedence. */
@@ -130,7 +172,7 @@ export const useAutoUpdates = () => {
 const setMode = async (autoUpdate: AutoUpdate) => {
 	updateSettings({ autoUpdate });
 	await RihaInk.planUpdates(autoUpdate);
-	if (autoUpdate !== "never") await RihaInk.allowUpdates();
+	if (autoUpdate !== "never") await withOtaDeferred(() => RihaInk.allowUpdates());
 };
 
 export const setAutoUpdates = async (on: boolean) => {
@@ -145,7 +187,7 @@ const install = async () => {
 		useUpdateStore.setState({ done, step: done < 1 ? "download" : "install" }),
 	);
 	try {
-		await RihaInk.installUpdate();
+		await withOtaDeferred(() => RihaInk.installUpdate());
 	} finally {
 		progress.remove();
 	}
@@ -204,22 +246,31 @@ export const backUpFirst = async () => {
 export const keepUpdated = () => {
 	// A development build would replace itself with the released app.
 	if (__DEV__) return () => undefined;
-	const plan = () =>
-		RihaInk.planUpdates(useSettingsStore.getState().autoUpdate).catch(() => undefined);
+	let stopped = false;
+	const plan = async () => {
+		await waitForSettingsHydration();
+		if (stopped) return;
+		await RihaInk.planUpdates(useSettingsStore.getState().autoUpdate);
+	};
 	const checkApk = () => {
 		if (Date.now() - checkedAt > CHECK_EVERY) checkForApkUpdate().catch(() => undefined);
 	};
 	const checkOta = () => {
-		if (useSettingsStore.getState().autoUpdate !== "never")
-			checkOtaIfDue().catch(() => undefined);
+		checkOtaIfDue(() => stopped).catch(() => undefined);
 	};
-	void plan();
+	void plan().catch(() => undefined);
 	checkApk();
 	checkOta();
 	const subscription = AppState.addEventListener("change", (state) => {
 		if (state === "background") {
-			void plan();
-			if (useUpdateStore.getState().otaReady && !appOtaDeferral.isDeferred) {
+			void plan().catch(() => undefined);
+			if (
+				useSettingsStore.persist.hasHydrated() &&
+				isAutoUpdateEnabled() &&
+				useUpdateStore.getState().otaReady &&
+				!appOtaDeferral.isDeferred &&
+				!useUpdateStore.getState().step
+			) {
 				void applyOtaUpdate().catch(() => undefined);
 			}
 			return;
@@ -228,5 +279,8 @@ export const keepUpdated = () => {
 		checkApk();
 		checkOta();
 	});
-	return () => subscription.remove();
+	return () => {
+		stopped = true;
+		subscription.remove();
+	};
 };

@@ -54,6 +54,7 @@ await mkdir(uploadDir, { recursive: true });
 
 const runtimeVersion =
 	readArg("--runtime-version") ?? (await getAndroidFingerprint(mobileRoot));
+const sourceTag = readArg("--source-tag");
 
 await $`bunx expo export --platform android --output-dir ${exportDir}`
 	.cwd(mobileRoot)
@@ -83,7 +84,7 @@ const [privateKeyPem, certPem] = await Promise.all([
 	Bun.file(privateKeyPath).text(),
 	Bun.file(certPath).text(),
 ]);
-const envelope = createSignedEnvelope(manifest, privateKeyPem, certPem);
+const envelope = createSignedEnvelope(manifest, privateKeyPem, certPem, sourceTag);
 
 await Bun.write(join(outDir, "envelope.json"), JSON.stringify(envelope));
 await Bun.write(

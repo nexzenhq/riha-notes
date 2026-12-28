@@ -116,6 +116,37 @@ describe("fetchOtaIfAvailable", () => {
 		expect(ready).toBe(true);
 		expect(checked).toBe(false);
 	});
+
+	test("stops before downloading when beforeFetch fails, and skips beforeFetch if no update is available", async () => {
+		let fetched = false;
+		await expect(
+			fetchOtaIfAvailable(
+				makeClient({
+					checkForUpdateAsync: async () => ({ isAvailable: true }),
+					fetchUpdateAsync: async () => {
+						fetched = true;
+						return { isNew: true };
+					},
+				}),
+				false,
+				async () => {
+					throw new Error("Drive backup failed");
+				},
+			),
+		).rejects.toThrow("Drive backup failed");
+		expect(fetched).toBe(false);
+
+		let beforeFetchCalled = false;
+		const ready = await fetchOtaIfAvailable(
+			makeClient({ checkForUpdateAsync: async () => ({ isAvailable: false }) }),
+			false,
+			async () => {
+				beforeFetchCalled = true;
+			},
+		);
+		expect(ready).toBe(false);
+		expect(beforeFetchCalled).toBe(false);
+	});
 });
 
 describe("flushAndReloadOta", () => {

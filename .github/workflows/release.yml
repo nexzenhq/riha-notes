@@ -31,6 +31,7 @@ on:
 # One at a time, so two merges never claim the same version or overwrite each other's OTA channel.
 concurrency:
   group: release
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -118,7 +119,7 @@ jobs:
         run: |
           asset_tag="ota-$(date -u +%Y%m%d)-${GITHUB_SHA::7}-${GITHUB_RUN_ID}"
           assets_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${asset_tag}"
-          bun run --cwd apps/mobile ota --assets-base-url "$assets_url"
+          bun run --cwd apps/mobile ota --assets-base-url "$assets_url" --runtime-version "$FINGERPRINT" --source-tag "$asset_tag"
 
           # Keep OTA releases out of `releases/latest` so latest.json always resolves to the newest APK.
           # Also store envelope.json on the immutable tag so rollback-ota.yml can revert to any prior OTA.

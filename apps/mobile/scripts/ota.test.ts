@@ -9,6 +9,8 @@ import {
 	buildManifestFromExport,
 	createRollbackDirectiveEnvelope,
 	createSignedEnvelope,
+	type ExpoUpdateManifest,
+	pickPreviousOtaTag,
 	republishManifestEnvelope,
 	sha256Base64Url,
 	signManifest,
@@ -17,6 +19,25 @@ import {
 
 const mobileRoot = join(import.meta.dir, "..");
 const repoRoot = join(mobileRoot, "../..");
+
+const makeManifest = (
+	id: string,
+	runtimeVersion = "test-rv",
+	createdAt = "2026-12-27T12:00:00.000Z",
+): ExpoUpdateManifest => ({
+	id,
+	createdAt,
+	runtimeVersion,
+	launchAsset: {
+		hash: "abc",
+		key: "bundle",
+		contentType: "application/javascript",
+		url: "https://example.test/bundle.hbc",
+	},
+	assets: [],
+	metadata: {},
+	extra: {},
+});
 
 describe("OTA manifest builder and signer", () => {
 	test("builds protocol v1 manifest with base64url hashes and flat upload names", async () => {
@@ -87,50 +108,84 @@ describe("OTA manifest builder and signer", () => {
 		expect(verifyManifestSignature('{"id":"tampered"}', header, publicKey)).toBe(false);
 	});
 
+	test("signs rollback directives, validates runtimeVersion on republish, and picks previous tags safely", () => {
+		const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+			modulusLength: 2048,
+			publicKeyEncoding: { type: "spki", format: "pem" },
+			privateKeyEncoding: { type: "pkcs8", format: "pem" },
+		});
+
+		const envA = createSignedEnvelope(
+			makeManifest("11111111-2222-4333-8444-555555555551", "rv-1"),
+			privateKey,
+			publicKey,
+			"ota-a",
+		);
+		const envB = createSignedEnvelope(
+			makeManifest("11111111-2222-4333-8444-555555555552", "rv-1"),
+			privateKey,
+			publicKey,
+			"ota-b",
+		);
+		const envOtherRv = createSignedEnvelope(
+			makeManifest("11111111-2222-4333-8444-555555555553", "rv-other"),
+			privateKey,
+			publicKey,
+			"ota-other",
+		);
+
+		const rollback = createRollbackDirectiveEnvelope("rv-1", privateKey, publicKey);
+		expect(rollback.kind).toBe("directive");
+		expect(
+			verifyManifestSignature(rollback.directive, rollback.signature, publicKey),
+		).toBe(true);
+		expect(JSON.parse(rollback.directive).type).toBe("rollBackToEmbedded");
+
+		// Rejects republishing an envelope into a channel with a different runtimeVersion.
+		expect(() =>
+			republishManifestEnvelope(envOtherRv, privateKey, publicKey, {
+				expectedRuntimeVersion: "rv-1",
+				sourceTag: "ota-other",
+			}),
+		).toThrow(/does not match channel/);
+
+		const republishedA = republishManifestEnvelope(envA, privateKey, publicKey, {
+			expectedRuntimeVersion: "rv-1",
+			sourceTag: "ota-a",
+			createdAt: "2026-12-28T02:00:00.000Z",
+		});
+		expect(republishedA.id).not.toBe(envA.id);
+		expect(republishedA.sourceTag).toBe("ota-a");
+		expect(JSON.parse(republishedA.manifest).createdAt).toBe("2026-12-28T02:00:00.000Z");
+		expect(
+			verifyManifestSignature(republishedA.manifest, republishedA.signature, publicKey),
+		).toBe(true);
+
+		const releases = [
+			{ tag: "ota-other", envelope: envOtherRv },
+			{ tag: "ota-b", envelope: envB },
+			{ tag: "ota-a", envelope: envA },
+		];
+		// Rolling back from B picks A.
+		expect(pickPreviousOtaTag(releases, envB, "rv-1")).toBe("ota-a");
+		// Rolling back again from republished A does NOT re-pick broken B.
+		expect(pickPreviousOtaTag(releases, republishedA, "rv-1")).toBeNull();
+		// Rolling back when already on embedded directive fails instead of rolling forward to B.
+		expect(() => pickPreviousOtaTag(releases, rollback, "rv-1")).toThrow(/embedded/);
+	});
+
 	test("repo certificate verifies envelopes signed with local private key when present", async () => {
 		const keyFile = Bun.file(join(repoRoot, ".keys/ota/private-key.pem"));
 		if (!(await keyFile.exists())) return;
 		const certPem = await Bun.file(join(mobileRoot, "certs/certificate.pem")).text();
 		const keyPem = await keyFile.text();
 		const envelope = createSignedEnvelope(
-			{
-				id: "11111111-2222-4333-8444-555555555555",
-				createdAt: "2026-12-27T12:00:00.000Z",
-				runtimeVersion: "test-rv",
-				launchAsset: {
-					hash: "abc",
-					key: "bundle",
-					contentType: "application/javascript",
-					url: "https://example.test/bundle.hbc",
-				},
-				assets: [],
-				metadata: {},
-				extra: {},
-			},
+			makeManifest("11111111-2222-4333-8444-555555555555"),
 			keyPem,
 			certPem,
 		);
 		expect(verifyManifestSignature(envelope.manifest, envelope.signature, certPem)).toBe(
 			true,
 		);
-
-		const rollback = createRollbackDirectiveEnvelope("test-rv", keyPem, certPem);
-		expect(rollback.kind).toBe("directive");
-		expect(verifyManifestSignature(rollback.directive, rollback.signature, certPem)).toBe(
-			true,
-		);
-		expect(JSON.parse(rollback.directive).type).toBe("rollBackToEmbedded");
-
-		const republished = republishManifestEnvelope(
-			envelope,
-			keyPem,
-			certPem,
-			"2026-12-28T02:00:00.000Z",
-		);
-		expect(republished.id).not.toBe(envelope.id);
-		expect(JSON.parse(republished.manifest).createdAt).toBe("2026-12-28T02:00:00.000Z");
-		expect(
-			verifyManifestSignature(republished.manifest, republished.signature, certPem),
-		).toBe(true);
 	});
 });

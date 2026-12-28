@@ -37,6 +37,7 @@ export interface ManifestEnvelope {
 	kind?: "manifest";
 	id: string;
 	runtimeVersion: string;
+	sourceTag?: string;
 	manifest: string;
 	signature: string;
 }
@@ -199,6 +200,7 @@ export const createSignedEnvelope = (
 	manifest: ExpoUpdateManifest,
 	privateKeyPem: string,
 	certificatePem: string,
+	sourceTag?: string,
 ): ManifestEnvelope => {
 	const manifestRaw = JSON.stringify(manifest);
 	const signature = signManifest(manifestRaw, privateKeyPem);
@@ -211,6 +213,7 @@ export const createSignedEnvelope = (
 		kind: "manifest",
 		id: manifest.id,
 		runtimeVersion: manifest.runtimeVersion,
+		...(sourceTag ? { sourceTag } : {}),
 		manifest: manifestRaw,
 		signature,
 	};
@@ -243,6 +246,13 @@ export const createRollbackDirectiveEnvelope = (
 	};
 };
 
+export interface RepublishOptions {
+	expectedRuntimeVersion?: string;
+	sourceTag?: string;
+	createdAt?: string;
+	id?: string;
+}
+
 /**
  * Re-timestamps and re-signs a previously published OTA envelope so devices running a newer broken
  * update accept the older assets immediately without rebuilding or re-uploading.
@@ -251,16 +261,70 @@ export const republishManifestEnvelope = (
 	prior: OtaEnvelope,
 	privateKeyPem: string,
 	certificatePem: string,
-	createdAt = new Date().toISOString(),
-	id = randomUUID(),
+	options: RepublishOptions = {},
 ): ManifestEnvelope => {
 	if (prior.kind === "directive") {
 		throw new Error("Cannot republish a directive envelope as a manifest");
 	}
 	const manifest = JSON.parse(prior.manifest) as ExpoUpdateManifest;
+	if (manifest.runtimeVersion !== prior.runtimeVersion) {
+		throw new Error(
+			`Envelope runtimeVersion (${prior.runtimeVersion}) does not match manifest (${manifest.runtimeVersion})`,
+		);
+	}
+	if (
+		options.expectedRuntimeVersion &&
+		prior.runtimeVersion !== options.expectedRuntimeVersion
+	) {
+		throw new Error(
+			`Target envelope runtimeVersion (${prior.runtimeVersion}) does not match channel (${options.expectedRuntimeVersion})`,
+		);
+	}
+	const createdAt = options.createdAt ?? new Date().toISOString();
+	const id = options.id ?? randomUUID();
 	return createSignedEnvelope(
 		{ ...manifest, id, createdAt },
 		privateKeyPem,
 		certificatePem,
+		options.sourceTag ?? prior.sourceTag,
 	);
+};
+
+export interface TaggedEnvelope {
+	tag: string;
+	envelope: OtaEnvelope;
+}
+
+/**
+ * Picks the release tag immediately older than the currently active OTA on a channel.
+ * Throws if the channel is already rolled back to the embedded bundle or cannot be matched to a known release,
+ * so a repeated `previous` rollback never re-publishes a broken newer update.
+ */
+export const pickPreviousOtaTag = (
+	releasesNewestFirst: TaggedEnvelope[],
+	current: OtaEnvelope | null,
+	runtimeVersion: string,
+): string | null => {
+	if (!current) return null;
+	if (current.kind === "directive") {
+		throw new Error(
+			"Channel is already rolled back to the embedded APK bundle. Use target=tag to pick a specific release.",
+		);
+	}
+	const matching = releasesNewestFirst.filter(
+		(release) =>
+			release.envelope.kind !== "directive" &&
+			release.envelope.runtimeVersion === runtimeVersion,
+	);
+	const activeIndex = matching.findIndex((release) =>
+		current.sourceTag
+			? release.tag === current.sourceTag
+			: release.envelope.id === current.id,
+	);
+	if (activeIndex < 0) {
+		throw new Error(
+			"Could not match the active OTA channel envelope to a release tag. Use target=tag or target=embedded.",
+		);
+	}
+	return matching[activeIndex + 1]?.tag ?? null;
 };
