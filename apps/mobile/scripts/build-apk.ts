@@ -5,6 +5,8 @@ import { join } from "node:path";
 
 import { $ } from "bun";
 
+import { getAndroidFingerprint } from "./fingerprint.ts";
+
 /**
  * Builds a signed, shareable APK into apps/mobile/dist/, for 64-bit devices (see `buildArchs` in app.json).
  * Every build must use the same keystore, or Android refuses to update the installed app, so
@@ -30,6 +32,8 @@ const nextVersion = async () => {
 	return `${major}.${minor}.${Number(patch) + 1}`;
 };
 const version = process.env.APP_VERSION ?? (await nextVersion());
+const fingerprint =
+	process.env.EXPO_UPDATES_FINGERPRINT_OVERRIDE ?? (await getAndroidFingerprint(root));
 
 const env = {
 	...process.env,
@@ -39,6 +43,8 @@ const env = {
 	ANDROID_HOME: process.env.ANDROID_HOME ?? join(homedir(), "Library/Android/sdk"),
 	NODE_ENV: "production",
 	APP_VERSION: version,
+	// Pin the fingerprint baked into assets/fingerprint so it matches what release.yml publishes.
+	EXPO_UPDATES_FINGERPRINT_OVERRIDE: fingerprint,
 };
 
 if (!existsSync(keystore)) {

@@ -48,6 +48,7 @@ class RihaInkModule : Module() {
 
     // Page files
 
+    AsyncFunction("flushPages") { -> PageStore.flush() }
     AsyncFunction("copyPages") { pairs: List<List<String>> -> pairs.forEach { (from, to) -> PageStore.copy(from, to) } }
     AsyncFunction("deletePages") { ids: List<String> -> ids.forEach(PageStore::delete) }
     AsyncFunction("deleteAssets") { names: List<String> ->

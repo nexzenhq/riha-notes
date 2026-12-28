@@ -1,8 +1,10 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+const DEFAULT_OTA_URL = "https://rihanotes.nexzen.sh/api/updates";
+
 /**
- * Adds what app.json cannot hold: the version of this build. `scripts/build-apk.ts` sets
- * APP_VERSION. Android's own version number follows from it, so it always goes up.
+ * Adds what app.json cannot hold: the version of this build and the OTA update settings.
+ * `scripts/build-apk.ts` sets APP_VERSION; Android's versionCode follows from it so it always goes up.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
 	const version = process.env.APP_VERSION ?? config.version ?? "0.0.0";
@@ -12,6 +14,23 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 		name: config.name ?? "Riha Notes",
 		slug: config.slug ?? "riha-notes",
 		version,
+		runtimeVersion: { policy: "fingerprint" },
+		updates: {
+			url: process.env.OTA_UPDATE_URL ?? DEFAULT_OTA_URL,
+			enabled: true,
+			// JS checks on launch and foreground only when automatic updates are enabled.
+			checkAutomatically: "NEVER",
+			fallbackToCacheTimeout: 0,
+			codeSigningCertificate: "./certs/certificate.pem",
+			codeSigningMetadata: {
+				keyid: "main",
+				alg: "rsa-v1_5-sha256",
+			},
+			// Blank the per-install ID that expo-updates sends by default.
+			requestHeaders: {
+				"EAS-Client-ID": "",
+			},
+		},
 		android: {
 			...config.android,
 			versionCode: major * 1_000_000 + minor * 1_000 + patch,

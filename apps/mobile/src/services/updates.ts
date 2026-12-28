@@ -1,6 +1,14 @@
+import Storage from "expo-sqlite/kv-store";
+import * as Updates from "expo-updates";
 import { AppState } from "react-native";
 import { create } from "zustand";
 
+import {
+	appOtaDeferral,
+	fetchOtaIfAvailable,
+	flushAndReloadOta,
+	shouldCheckOta,
+} from "@/lib/ota";
 import { type AutoUpdate, type Release, RihaInk } from "@/modules/riha-ink";
 import { notify } from "@/stores/notice-store";
 import { updateSettings, useSettingsStore } from "@/stores/settings-store";
@@ -8,6 +16,7 @@ import { updateSettings, useSettingsStore } from "@/stores/settings-store";
 import { backUpToDrive, hasNotes, logInAndBackUp, useDriveStore } from "./drive";
 
 const CHECK_EVERY = 6 * 60 * 60 * 1000;
+const OTA_LAST_CHECKED_KEY = "ota.lastCheckedAt";
 
 type Step = "backup" | "download" | "install";
 
@@ -22,6 +31,8 @@ interface UpdateState {
 	asking: { goal: "update" | "automatic"; problem?: string } | null;
 	/** Version whose banner was closed. */
 	hidden: string | null;
+	/** True once a signed JS update is downloaded and waiting to apply. */
+	otaReady: boolean;
 }
 
 export const useUpdateStore = create<UpdateState>()(() => ({
@@ -30,15 +41,83 @@ export const useUpdateStore = create<UpdateState>()(() => ({
 	done: 0,
 	asking: null,
 	hidden: null,
+	otaReady: false,
 }));
 
 let checkedAt = 0;
+let otaLastCheckedAt: number | null | undefined;
+let otaInFlight: Promise<boolean> | null = null;
+let reloadingOta = false;
 
-export const checkForUpdate = async () => {
+const getOtaLastCheckedAt = async (): Promise<number | null> => {
+	if (otaLastCheckedAt !== undefined) return otaLastCheckedAt;
+	try {
+		const raw = await Storage.getItem(OTA_LAST_CHECKED_KEY);
+		const parsed = raw ? Number(raw) : Number.NaN;
+		otaLastCheckedAt = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+	} catch {
+		otaLastCheckedAt = null;
+	}
+	return otaLastCheckedAt;
+};
+
+const recordOtaChecked = async (at = Date.now()) => {
+	otaLastCheckedAt = at;
+	await Storage.setItem(OTA_LAST_CHECKED_KEY, String(at)).catch(() => undefined);
+};
+
+const checkForApkUpdate = async () => {
 	const release = await RihaInk.newerVersion();
 	checkedAt = Date.now();
 	useUpdateStore.setState({ release });
 	return release;
+};
+
+const checkForOtaUpdate = async (): Promise<boolean> => {
+	if (__DEV__ || !Updates.isEnabled) return false;
+	if (useUpdateStore.getState().otaReady) return true;
+	if (otaInFlight) return otaInFlight;
+	const task = fetchOtaIfAvailable(Updates, useUpdateStore.getState().otaReady)
+		.then(async (ready) => {
+			await recordOtaChecked();
+			if (ready) useUpdateStore.setState({ otaReady: true });
+			return ready;
+		})
+		.finally(() => {
+			if (otaInFlight === task) otaInFlight = null;
+		});
+	otaInFlight = task;
+	return task;
+};
+
+const checkOtaIfDue = async () => {
+	if (otaInFlight) return;
+	const lastCheckedAt = await getOtaLastCheckedAt();
+	if (!shouldCheckOta(lastCheckedAt, Date.now(), useUpdateStore.getState().otaReady))
+		return;
+	await checkForOtaUpdate();
+};
+
+/** Checks for both a full APK release and a smaller JS update. APK takes precedence. */
+export const checkForUpdate = async (): Promise<"apk" | "ota" | "none"> => {
+	const [apk, ota] = await Promise.allSettled([checkForApkUpdate(), checkForOtaUpdate()]);
+	if (apk.status === "fulfilled" && apk.value) return "apk";
+	if (ota.status === "fulfilled" && ota.value) return "ota";
+	if (apk.status === "rejected") throw apk.reason;
+	if (ota.status === "rejected") throw ota.reason;
+	return "none";
+};
+
+/** Flushes pending ink edits and reloads into the downloaded JS update. */
+export const applyOtaUpdate = async () => {
+	if (reloadingOta || __DEV__ || !Updates.isEnabled) return;
+	reloadingOta = true;
+	try {
+		await flushAndReloadOta(Updates, () => RihaInk.flushPages());
+	} catch (error) {
+		reloadingOta = false;
+		throw error;
+	}
 };
 
 /** True when updates install by themselves, which by default needs the Google Drive backup. */
@@ -127,14 +206,27 @@ export const keepUpdated = () => {
 	if (__DEV__) return () => undefined;
 	const plan = () =>
 		RihaInk.planUpdates(useSettingsStore.getState().autoUpdate).catch(() => undefined);
-	const check = () => {
-		if (Date.now() - checkedAt > CHECK_EVERY) checkForUpdate().catch(() => undefined);
+	const checkApk = () => {
+		if (Date.now() - checkedAt > CHECK_EVERY) checkForApkUpdate().catch(() => undefined);
+	};
+	const checkOta = () => {
+		if (useSettingsStore.getState().autoUpdate !== "never")
+			checkOtaIfDue().catch(() => undefined);
 	};
 	void plan();
-	check();
+	checkApk();
+	checkOta();
 	const subscription = AppState.addEventListener("change", (state) => {
-		if (state === "background") void plan();
-		if (state === "active") check();
+		if (state === "background") {
+			void plan();
+			if (useUpdateStore.getState().otaReady && !appOtaDeferral.isDeferred) {
+				void applyOtaUpdate().catch(() => undefined);
+			}
+			return;
+		}
+		if (state !== "active") return;
+		checkApk();
+		checkOta();
 	});
 	return () => subscription.remove();
 };

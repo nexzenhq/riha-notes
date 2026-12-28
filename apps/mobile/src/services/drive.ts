@@ -1,6 +1,7 @@
 import { AppState } from "react-native";
 import { create } from "zustand";
 
+import { withOtaDeferred } from "@/lib/ota";
 import { type DriveStatus, RihaInk } from "@/modules/riha-ink";
 import { useLibraryStore } from "@/stores/library-store";
 import { notify } from "@/stores/notice-store";
@@ -59,7 +60,7 @@ export const backUpToDrive = async () => {
 
 /** False when the login was closed. */
 export const logInAndBackUp = async () => {
-	const connected = await RihaInk.connectDrive();
+	const connected = await withOtaDeferred(() => RihaInk.connectDrive());
 	await refresh();
 	if (!connected) return false;
 	if (!hasNotes()) {

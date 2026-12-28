@@ -36,16 +36,26 @@ To publish with the new key, also update the two `SIGNING_` secrets and the cert
 
 1. Work on a branch, and open a pull request into `dev`. The checks run on it.
 2. Open a pull request from `dev` into `main` and merge it.
-3. If something in `apps/mobile` changed besides tests, docs and lint rules, GitHub builds, signs and publishes the next version under Releases. Installed apps then offer it as an update, or install it by themselves.
+3. If something in `apps/mobile` changed besides tests, docs and lint rules, GitHub checks the native fingerprint against the latest APK:
+   - **Same fingerprint (JS/UI only):** GitHub exports and signs a small JS update and publishes it under an `ota-*` release. Installed apps pick it up quietly via `rihanotes.nexzen.sh/api/updates` and apply it once you leave the app.
+   - **Different fingerprint (Kotlin, packages, saved-data schemas, or a higher `version` in `apps/mobile/app.json`):** GitHub builds, signs and publishes a full APK under `v<version>`. Installed apps offer it or install it after a Google Drive backup.
 
 For a bigger jump than the next patch, raise `version` in `apps/mobile/app.json`. The website publishes on the same merge when something in `apps/web` changed.
 
-The signing key is in the `release` environment on GitHub, which only opens for `main`. GitHub never shows it again, so that is no backup of `.keys/`. To put it there:
+Both the APK signing key (`.keys/release.keystore`) and the OTA signing key (`.keys/ota/private-key.pem`) live in the `release` environment on GitHub, which only opens for `main`. GitHub never shows secrets again, so keep `.keys/` backed up. To upload them:
 
 ```sh
 base64 < .keys/release.keystore | gh secret set SIGNING_KEYSTORE --env release
 gh secret set SIGNING_PASSWORD --env release < .keys/password.txt
+gh secret set OTA_SIGNING_KEY --env release < .keys/ota/private-key.pem
 ```
+
+### Revert a bad OTA update
+
+Run the **Rollback OTA** workflow in GitHub Actions (no rebuild needed, takes seconds):
+
+- `target: embedded` sends a signed `rollBackToEmbedded` directive so devices revert to the APK's built-in JS bundle.
+- `target: previous` (or `target: tag` with a specific `ota-*` tag) re-timestamps and re-signs that earlier OTA release and points the channel back to it.
 
 ## Develop
 

@@ -7,6 +7,7 @@ import {
 import { shareAsync } from "expo-sharing";
 
 import { PAPER_COLORS } from "@/lib/design-tokens";
+import { withOtaDeferred } from "@/lib/ota";
 import { pageSpec } from "@/lib/page-spec";
 import { type ImportedPicture, RihaInk } from "@/modules/riha-ink";
 import {
@@ -59,30 +60,36 @@ export const importPdfDocument = async (uri: string, parentId: string | null) =>
 
 /** Null when the picker was cancelled. */
 export const pickPdfs = async () => {
-	const result = await getDocumentAsync({
-		type: "application/pdf",
-		multiple: true,
-		// A cached copy would lose the file's name, which becomes the title.
-		copyToCacheDirectory: false,
-	});
+	const result = await withOtaDeferred(() =>
+		getDocumentAsync({
+			type: "application/pdf",
+			multiple: true,
+			// A cached copy would lose the file's name, which becomes the title.
+			copyToCacheDirectory: false,
+		}),
+	);
 	return result.canceled ? null : result.assets.map((asset) => asset.uri);
 };
 
 export const pickPictures = async (multiple: boolean): Promise<ImportedPicture[]> => {
-	const result = await launchImageLibraryAsync({
-		mediaTypes: ["images"],
-		allowsMultipleSelection: multiple,
-		orderedSelection: multiple,
-		quality: 1,
-	});
+	const result = await withOtaDeferred(() =>
+		launchImageLibraryAsync({
+			mediaTypes: ["images"],
+			allowsMultipleSelection: multiple,
+			orderedSelection: multiple,
+			quality: 1,
+		}),
+	);
 	if (result.canceled) return [];
 	return Promise.all(result.assets.map((asset) => RihaInk.importPicture(asset.uri)));
 };
 
 export const takePhoto = async (): Promise<ImportedPicture | null> => {
-	const { granted } = await requestCameraPermissionsAsync();
+	const { granted } = await withOtaDeferred(() => requestCameraPermissionsAsync());
 	if (!granted) throw new Error("Allow camera access in Android settings to take photos");
-	const result = await launchCameraAsync({ mediaTypes: ["images"], quality: 1 });
+	const result = await withOtaDeferred(() =>
+		launchCameraAsync({ mediaTypes: ["images"], quality: 1 }),
+	);
 	const asset = result.assets?.[0];
 	return asset ? RihaInk.importPicture(asset.uri) : null;
 };
@@ -128,7 +135,9 @@ export const shareBackup = async () => {
 
 /** False when the picker was cancelled. */
 export const pickBackup = async () => {
-	const result = await getDocumentAsync({ type: "*/*", copyToCacheDirectory: false });
+	const result = await withOtaDeferred(() =>
+		getDocumentAsync({ type: "*/*", copyToCacheDirectory: false }),
+	);
 	const asset = result.assets?.[0];
 	if (!asset) return false;
 	applyBackup(await RihaInk.restoreBackup(asset.uri));

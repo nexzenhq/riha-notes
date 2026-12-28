@@ -1,0 +1,140 @@
+name: Rollback OTA
+
+# Quickly revert a broken JS (OTA) update without rebuilding the app:
+# - embedded: sends a signed rollBackToEmbedded directive (devices revert to the APK's built-in bundle)
+# - previous: re-timestamps and re-signs the previous OTA release for the runtime fingerprint
+# - tag: re-timestamps and re-signs a specific ota-* release tag
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to revert devices to"
+        required: true
+        type: choice
+        default: embedded
+        options:
+          - embedded
+          - previous
+          - tag
+      tag:
+        description: "Specific ota-* release tag (only used when target=tag)"
+        required: false
+        type: string
+      fingerprint:
+        description: "Optional native fingerprint override (defaults to latest APK's fingerprint)"
+        required: false
+        type: string
+
+# Share the release concurrency group so rollbacks never race with a publish.
+concurrency:
+  group: release
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+
+      - id: resolve
+        name: Resolve target fingerprint and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_FP: ${{ inputs.fingerprint }}
+          TARGET: ${{ inputs.target }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          fp="$INPUT_FP"
+          if [ -z "$fp" ]; then
+            latest_json=$(curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/latest.json")
+            fp=$(bun -e 'const j = JSON.parse(process.argv[1]); if (!j.fingerprint) process.exit(1); console.log(j.fingerprint);' "$latest_json")
+          fi
+          echo "fingerprint=$fp" >> "$GITHUB_OUTPUT"
+
+          if [ "$TARGET" = "tag" ]; then
+            if [ -z "$INPUT_TAG" ]; then
+              echo "::error::Provide an ota-* tag when target=tag"
+              exit 1
+            fi
+            echo "source_tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          elif [ "$TARGET" = "previous" ]; then
+            # Find the second-most-recent ota-* release whose envelope matches this fingerprint.
+            # (The first is the currently active/broken OTA; the second is the one before it.)
+            channel_tag="ota-rv-${fp}"
+            current_id=$(gh release download "$channel_tag" -p envelope.json -O - 2>/dev/null | bun -e 'try { console.log(JSON.parse(await Bun.stdin.text()).id ?? ""); } catch {}')
+            tags=$(gh release list --limit 40 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("ota-") and (startswith("ota-rv-") | not))] | sort_by(.createdAt) | reverse | .[].tagName')
+            picked=""
+            for t in $tags; do
+              env_json=$(gh release download "$t" -p envelope.json -O - 2>/dev/null || true)
+              [ -z "$env_json" ] && continue
+              match=$(bun -e '
+                const env = JSON.parse(process.argv[1]);
+                const fp = process.argv[2];
+                const cur = process.argv[3];
+                if (env.runtimeVersion === fp && env.id !== cur && env.kind !== "directive") console.log("yes");
+              ' "$env_json" "$fp" "$current_id" 2>/dev/null || true)
+              if [ "$match" = "yes" ]; then
+                picked="$t"
+                break
+              fi
+            done
+            if [ -z "$picked" ]; then
+              echo "::error::No earlier OTA release found for fingerprint $fp. Use target=embedded instead."
+              exit 1
+            fi
+            echo "source_tag=$picked" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Unpack OTA signing key
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
+        run: |
+          if [ -z "$OTA_SIGNING_KEY" ]; then
+            echo "Missing OTA_SIGNING_KEY secret in the release environment" >&2
+            exit 1
+          fi
+          mkdir -p -m 700 .keys/ota
+          printf %s "$OTA_SIGNING_KEY" > .keys/ota/private-key.pem
+          chmod 600 .keys/ota/private-key.pem
+
+      - name: Sign and publish rollback envelope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FINGERPRINT: ${{ steps.resolve.outputs.fingerprint }}
+          TARGET: ${{ inputs.target }}
+          SOURCE_TAG: ${{ steps.resolve.outputs.source_tag }}
+        run: |
+          if [ "$TARGET" = "embedded" ]; then
+            bun run --cwd apps/mobile ota:rollback --target embedded --runtime-version "$FINGERPRINT"
+            summary="Rolled back runtime \`$FINGERPRINT\` to the embedded APK bundle."
+          else
+            gh release download "$SOURCE_TAG" -p envelope.json -O /tmp/prior-envelope.json
+            bun run --cwd apps/mobile ota:rollback --from-envelope /tmp/prior-envelope.json
+            summary="Rolled back runtime \`$FINGERPRINT\` to \`$SOURCE_TAG\`."
+          fi
+
+          channel_tag="ota-rv-${FINGERPRINT}"
+          if gh release view "$channel_tag" >/dev/null 2>&1; then
+            gh release upload "$channel_tag" apps/mobile/dist/ota/envelope.json --clobber
+          else
+            gh release create "$channel_tag" apps/mobile/dist/ota/envelope.json \
+              --latest=false \
+              --target "$GITHUB_SHA" \
+              --title "Riha Notes OTA channel ($FINGERPRINT)" \
+              --notes "Latest signed manifest envelope for runtime \`$FINGERPRINT\`."
+          fi
+          echo "$summary" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove signing keys
+        if: always()
+        run: rm -rf .keys

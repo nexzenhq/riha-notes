@@ -5,6 +5,7 @@ import { MenuItem } from "@/components/ui/MenuItem";
 import { SwitchRow } from "@/components/ui/SwitchRow";
 import { updateStatus } from "@/lib/update-status";
 import {
+	applyOtaUpdate,
 	checkForUpdate,
 	setAutoUpdates,
 	updateNow,
@@ -20,7 +21,7 @@ interface UpdateSectionProps {
 }
 
 export const UpdateSection = ({ busy, run }: UpdateSectionProps) => {
-	const { release, step, done } = useUpdateStore();
+	const { release, step, done, otaReady } = useUpdateStore();
 	const automatic = useAutoUpdates();
 	return (
 		<>
@@ -32,6 +33,14 @@ export const UpdateSection = ({ busy, run }: UpdateSectionProps) => {
 					disabled={busy || step !== null}
 					onPress={run("update", updateNow)}
 				/>
+			) : otaReady ? (
+				<MenuItem
+					icon={RefreshCw}
+					label="Restart to finish update"
+					detail="A small update is downloaded and ready"
+					disabled={busy}
+					onPress={run("update", applyOtaUpdate)}
+				/>
 			) : (
 				<MenuItem
 					icon={RefreshCw}
@@ -40,9 +49,12 @@ export const UpdateSection = ({ busy, run }: UpdateSectionProps) => {
 					disabled={busy}
 					onPress={run("update", async () => {
 						const found = await checkForUpdate().catch(() => {
-							throw new Error("Could not reach GitHub. Check your internet connection.");
+							throw new Error(
+								"Could not check for updates. Check your internet connection.",
+							);
 						});
-						if (!found) notify("You have the newest version");
+						if (found === "ota") notify("A small update is ready. Tap to restart.");
+						else if (found === "none") notify("You have the newest version");
 					})}
 				/>
 			)}
