@@ -6,7 +6,7 @@ Riha Notes is a free, open source Android note app for writing by hand. The repo
 
 1. **Ink never waits.** Touch, drawing and saving happen in Kotlin. JavaScript sends settings and receives events, and is never in the path of a stroke.
 2. **Notes are never lost.** Pages save themselves within a second of each change and when the app leaves the screen. Deleting goes through the trash.
-3. **Offline.** The only downloads are the handwriting model, once per language, and app updates from GitHub. The only upload is the optional backup to the user's own Google Drive.
+3. **Offline.** The only downloads are the handwriting model, once per language, and app updates (GitHub Releases, plus the update manifest endpoint on `rihanotes.nexzen.sh`). The only upload is the optional backup to the user's own Google Drive.
 
 ## Monorepo
 

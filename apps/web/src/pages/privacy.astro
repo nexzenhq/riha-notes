@@ -22,7 +22,7 @@ const sections = {
 		<header class="lg:sticky lg:top-28 lg:self-start">
 			<h1 class="font-heading text-5xl font-extrabold tracking-tight">Privacy policy</h1>
 			<p class="mt-3 text-sm text-muted-foreground">
-				Updated <time datetime="2026-12-27">December 27, 2026</time>
+				Updated <time datetime="2026-12-28">December 28, 2026</time>
 			</p>
 			<nav
 				aria-label="On this page"
@@ -38,8 +38,8 @@ const sections = {
 		<div class="max-w-2xl space-y-4 leading-relaxed text-white/75 [&_a]:text-brand [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-10 [&_h2]:scroll-mt-24 [&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:tracking-tight [&_h2]:text-white">
 			<p class="text-lg text-white">
 				Your notes stay on your device unless you turn on the Google Drive backup or share
-				them yourself. Riha Notes has no server of its own, no ads and no analytics, so we
-				never receive your notes.
+				them yourself. Riha Notes has no accounts, no ads and no analytics, so we never
+				receive your notes.
 			</p>
 			<p>
 				The app is open source, so you can check this in{" "}
@@ -122,14 +122,16 @@ const sections = {
 				explain this.
 			</p>
 			<p>
-				The app asks GitHub a few times a day whether there is a new version, and
-				downloads updates from there. Nothing about you or your notes is sent, but like
-				any website, GitHub sees your IP address. You can turn off automatic updates in
-				settings.{" "}
+				The app checks GitHub and this website (hosted on Vercel) for new versions, and
+				downloads updates from GitHub. It sends only the app version, build fingerprint,
+				update IDs and platform, with no account, device ID or notes, though like any
+				website Vercel and GitHub see your IP address. You can turn off automatic updates
+				in settings.{" "}
 				<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
 					GitHub’s privacy statement
 				</a>{" "}
-				explains what it does with that.
+				and <a href="https://vercel.com/legal/privacy-policy">Vercel’s privacy policy</a>{" "}
+				explain what they do with that.
 			</p>
 			<p>
 				When you share or export a note, it goes to the app or place you choose. This

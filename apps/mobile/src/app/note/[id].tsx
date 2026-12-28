@@ -40,6 +40,7 @@ import {
 } from "@/modules/riha-ink";
 import { pickPictures, takePhoto } from "@/services/files";
 import { pageEdited } from "@/services/indexer";
+import { deferOtaReload } from "@/lib/ota";
 import {
 	getDocument,
 	insertPages,
@@ -127,6 +128,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- records the open note in persisted settings
 	useEffect(() => openTab(id), [id]);
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- keeps background OTA reloads from wiping the open editor's undo stack
+	useEffect(() => deferOtaReload(), []);
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- Android's back button is outside React
 	useEffect(() => {
 		if (!overview && !fullScreen) return;

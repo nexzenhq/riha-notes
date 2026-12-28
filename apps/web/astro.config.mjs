@@ -1,10 +1,14 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
 	site: "https://rihanotes.nexzen.sh",
+	// Keep pages static; only routes with `prerender = false` (like /api/updates) run as Vercel functions.
+	output: "static",
+	adapter: vercel(),
 	integrations: [sitemap()],
 	// Every page keeps one URL with no trailing slash.
 	trailingSlash: "never",

@@ -204,6 +204,8 @@ type RihaInkEvents = {
 };
 
 declare class RihaInkModule extends NativeModule<RihaInkEvents> {
+	/** Saves any pending ink edits to disk immediately. */
+	flushPages: () => Promise<void>;
 	copyPages: (pairs: [from: string, to: string][]) => Promise<void>;
 	deletePages: (ids: string[]) => Promise<void>;
 	deleteAssets: (names: string[]) => Promise<void>;
