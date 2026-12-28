@@ -65,17 +65,23 @@ export const shouldCheckOta = (
 	return now - lastCheckedAt >= OTA_CHECK_INTERVAL_MS;
 };
 
-/** Checks for a matching JS update or rollback directive and downloads it quietly. Runs `beforeFetch` before downloading. */
+export interface FetchOtaOptions {
+	onChecked?: () => Promise<void>;
+	beforeFetch?: () => Promise<void>;
+}
+
+/** Checks for a matching JS update or rollback directive and downloads it quietly. */
 export const fetchOtaIfAvailable = async (
 	client: OtaClient,
 	alreadyReady: boolean,
-	beforeFetch?: () => Promise<void>,
+	options: FetchOtaOptions = {},
 ): Promise<boolean> => {
 	if (!client.isEnabled) return false;
 	if (alreadyReady) return true;
 	const check = await client.checkForUpdateAsync();
+	await options.onChecked?.();
 	if (!check.isAvailable && !check.isRollBackToEmbedded) return false;
-	await beforeFetch?.();
+	await options.beforeFetch?.();
 	const fetched = await client.fetchUpdateAsync();
 	return fetched.isNew || Boolean(fetched.isRollBackToEmbedded);
 };

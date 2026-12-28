@@ -35,7 +35,7 @@ interface UpdateState {
 	/** Part of the download that is done, from 0 to 1. */
 	done: number;
 	/** What the person wants to do without a backup. The dialog asks them to make one first. */
-	asking: { goal: "update" | "automatic"; problem?: string } | null;
+	asking: { goal: "update" | "ota" | "automatic"; problem?: string } | null;
 	/** Version whose banner was closed. */
 	hidden: string | null;
 	/** True once a signed JS update is downloaded and waiting to apply. */
@@ -109,13 +109,11 @@ const checkForOtaUpdate = async (beforeFetch?: () => Promise<void>): Promise<boo
 	if (__DEV__ || !Updates.isEnabled) return false;
 	if (useUpdateStore.getState().otaReady) return true;
 	if (otaInFlight) return otaInFlight;
-	const task = fetchOtaIfAvailable(
-		Updates,
-		useUpdateStore.getState().otaReady,
+	const task = fetchOtaIfAvailable(Updates, useUpdateStore.getState().otaReady, {
+		onChecked: () => recordOtaChecked(),
 		beforeFetch,
-	)
-		.then(async (ready) => {
-			await recordOtaChecked();
+	})
+		.then((ready) => {
 			if (ready) useUpdateStore.setState({ otaReady: true });
 			return ready;
 		})
@@ -124,6 +122,57 @@ const checkForOtaUpdate = async (beforeFetch?: () => Promise<void>): Promise<boo
 		});
 	otaInFlight = task;
 	return task;
+};
+
+const downloadOta = async (): Promise<boolean> => {
+	if (__DEV__ || !Updates.isEnabled) return false;
+	if (useUpdateStore.getState().otaReady) return true;
+	if (otaInFlight) return otaInFlight;
+	const task = Updates.fetchUpdateAsync()
+		.then((fetched) => {
+			const ready = fetched.isNew || Boolean(fetched.isRollBackToEmbedded);
+			if (ready) useUpdateStore.setState({ otaReady: true });
+			return ready;
+		})
+		.finally(() => {
+			if (otaInFlight === task) otaInFlight = null;
+		});
+	otaInFlight = task;
+	return task;
+};
+
+const installOtaWithBackupPrompt = async (): Promise<"ota" | "prompt" | "none"> => {
+	if (useUpdateStore.getState().otaReady) return "ota";
+	await waitForSettingsHydration();
+	if (hasNotes() && useSettingsStore.getState().autoUpdate !== "always") {
+		if (!useDriveStore.getState().email) {
+			await refreshDriveStatus().catch(() => undefined);
+		}
+		if (!useDriveStore.getState().email) {
+			useUpdateStore.setState({ asking: { goal: "ota" } });
+			return "prompt";
+		}
+		try {
+			await backUpToDrive();
+		} catch (error) {
+			const problem = error instanceof Error ? error.message : "Something went wrong";
+			useUpdateStore.setState({ asking: { goal: "ota", problem } });
+			return "prompt";
+		}
+	}
+	return (await downloadOta()) ? "ota" : "none";
+};
+
+const checkOtaAvailability = async (): Promise<boolean> => {
+	if (__DEV__ || !Updates.isEnabled) return false;
+	if (useUpdateStore.getState().otaReady) return true;
+	if (otaInFlight) {
+		await otaInFlight.catch(() => false);
+		if (useUpdateStore.getState().otaReady) return true;
+	}
+	const check = await Updates.checkForUpdateAsync();
+	await recordOtaChecked();
+	return check.isAvailable || Boolean(check.isRollBackToEmbedded);
 };
 
 const checkOtaIfDue = async (isStopped?: () => boolean) => {
@@ -141,10 +190,13 @@ const checkOtaIfDue = async (isStopped?: () => boolean) => {
 };
 
 /** Checks for both a full APK release and a smaller JS update. APK takes precedence. */
-export const checkForUpdate = async (): Promise<"apk" | "ota" | "none"> => {
-	const [apk, ota] = await Promise.allSettled([checkForApkUpdate(), checkForOtaUpdate()]);
+export const checkForUpdate = async (): Promise<"apk" | "ota" | "prompt" | "none"> => {
+	const [apk, ota] = await Promise.allSettled([
+		checkForApkUpdate(),
+		checkOtaAvailability(),
+	]);
 	if (apk.status === "fulfilled" && apk.value) return "apk";
-	if (ota.status === "fulfilled" && ota.value) return "ota";
+	if (ota.status === "fulfilled" && ota.value) return installOtaWithBackupPrompt();
 	if (apk.status === "rejected") throw apk.reason;
 	if (ota.status === "rejected") throw ota.reason;
 	return "none";
@@ -224,6 +276,10 @@ export const continueWithoutBackup = async () => {
 	const goal = useUpdateStore.getState().asking?.goal;
 	cancelAsking();
 	if (goal === "automatic") return setMode("always");
+	if (goal === "ota") {
+		if (await downloadOta()) notify("A small update is ready. Tap to restart.");
+		return;
+	}
 	try {
 		await install();
 	} finally {
@@ -235,10 +291,16 @@ export const continueWithoutBackup = async () => {
 export const backUpFirst = async () => {
 	const { asking } = useUpdateStore.getState();
 	cancelAsking();
-	if (!useDriveStore.getState().email && !(await logInAndBackUp())) return;
+	const wasLoggedIn = useDriveStore.getState().email !== null;
+	if (!wasLoggedIn && !(await logInAndBackUp())) return;
 	if (asking?.goal === "automatic") {
 		await setMode("backedUp");
 		notify("Updates now install by themselves");
+	} else if (asking?.goal === "ota") {
+		const ready = wasLoggedIn
+			? (await installOtaWithBackupPrompt()) === "ota"
+			: await downloadOta();
+		if (ready) notify("A small update is ready. Tap to restart.");
 	} else await updateNow();
 };
 

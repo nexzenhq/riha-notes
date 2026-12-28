@@ -117,8 +117,9 @@ describe("fetchOtaIfAvailable", () => {
 		expect(checked).toBe(false);
 	});
 
-	test("stops before downloading when beforeFetch fails, and skips beforeFetch if no update is available", async () => {
+	test("records check time even if beforeFetch fails, stops before downloading, and skips beforeFetch when up to date", async () => {
 		let fetched = false;
+		let checkedRecorded = 0;
 		await expect(
 			fetchOtaIfAvailable(
 				makeClient({
@@ -129,23 +130,35 @@ describe("fetchOtaIfAvailable", () => {
 					},
 				}),
 				false,
-				async () => {
-					throw new Error("Drive backup failed");
+				{
+					onChecked: async () => {
+						checkedRecorded += 1;
+					},
+					beforeFetch: async () => {
+						throw new Error("Drive backup failed");
+					},
 				},
 			),
 		).rejects.toThrow("Drive backup failed");
 		expect(fetched).toBe(false);
+		expect(checkedRecorded).toBe(1);
 
 		let beforeFetchCalled = false;
 		const ready = await fetchOtaIfAvailable(
 			makeClient({ checkForUpdateAsync: async () => ({ isAvailable: false }) }),
 			false,
-			async () => {
-				beforeFetchCalled = true;
+			{
+				onChecked: async () => {
+					checkedRecorded += 1;
+				},
+				beforeFetch: async () => {
+					beforeFetchCalled = true;
+				},
 			},
 		);
 		expect(ready).toBe(false);
 		expect(beforeFetchCalled).toBe(false);
+		expect(checkedRecorded).toBe(2);
 	});
 });
 
