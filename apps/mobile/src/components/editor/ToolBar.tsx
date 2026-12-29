@@ -9,9 +9,11 @@ import {
 	Minimize2,
 	PenLine,
 	Pointer,
+	Redo2,
 	Shapes,
 	Sticker,
 	Type,
+	Undo2,
 	ZoomIn,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
@@ -30,7 +32,7 @@ import type { ToolType } from "@/modules/riha-ink";
 import { selectTool, useToolStore } from "@/stores/tool-store";
 
 import { ElementsPanel } from "./ElementsPanel";
-import { ToolOptions } from "./ToolOptions";
+import { ToolOptions, ToolOptionsButton } from "./ToolOptions";
 import { TOOL_SETTINGS } from "./ToolSettings";
 
 interface ToolBarProps {
@@ -38,6 +40,10 @@ interface ToolBarProps {
 	onFullScreen: () => void;
 	zoomWindow: boolean;
 	onZoomWindow: () => void;
+	canUndo: boolean;
+	canRedo: boolean;
+	onUndo: () => void;
+	onRedo: () => void;
 	onPicture: () => void;
 	onCamera: () => void;
 	onElement: (id: string) => void;
@@ -65,6 +71,10 @@ export const ToolBar = ({
 	onFullScreen,
 	zoomWindow,
 	onZoomWindow,
+	canUndo,
+	canRedo,
+	onUndo,
+	onRedo,
 	onPicture,
 	onCamera,
 	onElement,
@@ -73,7 +83,7 @@ export const ToolBar = ({
 	const router = useRouter();
 	const active = useToolStore((state) => state.active);
 	const [panel, setPanel] = useState<{ id: SlotId; anchor: Anchor } | null>(null);
-	const wide = useWindowDimensions().width >= 840;
+	const tablet = useWindowDimensions().width >= 720;
 	const Settings =
 		panel && panel.id in TOOL_SETTINGS ? TOOL_SETTINGS[panel.id as ToolType] : undefined;
 
@@ -92,7 +102,7 @@ export const ToolBar = ({
 	};
 
 	const tools = (
-		<View className="flex-row items-center">
+		<View className="shrink-0 flex-row items-center">
 			{/* First, so it stays in the same place and in view on a narrow screen. */}
 			<IconButton
 				icon={fullScreen ? Minimize2 : Maximize2}
@@ -106,6 +116,20 @@ export const ToolBar = ({
 				label="Zoom window"
 				selected={zoomWindow}
 				onPress={onZoomWindow}
+			/>
+			<IconButton
+				icon={Undo2}
+				label="Undo"
+				size={20}
+				disabled={!canUndo}
+				onPress={onUndo}
+			/>
+			<IconButton
+				icon={Redo2}
+				label="Redo"
+				size={20}
+				disabled={!canRedo}
+				onPress={onRedo}
 			/>
 			<View className="mx-1 h-6 w-px bg-border" />
 			{SLOTS.map(({ id, label, icon }) => (
@@ -122,25 +146,31 @@ export const ToolBar = ({
 
 	return (
 		<View className="border-t border-border bg-bar">
-			{wide ? (
-				<View className="h-12 flex-row items-center justify-center gap-3 px-2">
+			{tablet ? (
+				<View className="h-12 flex-row items-center justify-center px-2">
 					{tools}
-					<View className="h-6 w-px bg-border" />
-					<ToolOptions />
-				</View>
-			) : (
-				<>
+					<View className="mx-1.5 h-6 w-px shrink-0 bg-border" />
 					<ScrollView
 						horizontal
 						showsHorizontalScrollIndicator={false}
-						contentContainerClassName="min-w-full justify-center px-1"
+						className="min-w-0 shrink grow-0"
+						contentContainerClassName="items-center"
+					>
+						<ToolOptions />
+					</ScrollView>
+				</View>
+			) : (
+				<View className="h-12 flex-row items-center">
+					<ScrollView
+						horizontal
+						showsHorizontalScrollIndicator={false}
+						className="min-w-0 flex-1"
+						contentContainerClassName="items-center px-1"
 					>
 						{tools}
 					</ScrollView>
-					<View className="h-11 items-center justify-center border-t border-border">
-						<ToolOptions />
-					</View>
-				</>
+					<ToolOptionsButton />
+				</View>
 			)}
 			<Popover anchor={panel?.anchor ?? null} onClose={() => setPanel(null)} width={330}>
 				{panel?.id === "eraser" && (

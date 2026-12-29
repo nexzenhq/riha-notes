@@ -5,9 +5,7 @@ import {
 	LayoutGrid,
 	PencilLine,
 	PencilOff,
-	Redo2,
 	Search,
-	Undo2,
 } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -22,15 +20,11 @@ interface TopBarProps {
 	position: string;
 	bookmarked: boolean;
 	reading: boolean;
-	canUndo: boolean;
-	canRedo: boolean;
 	onBack: () => void;
 	onOverview: () => void;
 	onSearch: () => void;
 	onBookmark: () => void;
 	onTitle: (anchor: Anchor) => void;
-	onUndo: () => void;
-	onRedo: () => void;
 	onReading: () => void;
 	/** Menus, placed where GoodNotes 5 has them: share on the left, add page and more on the right. */
 	shareMenu: ReactNode;
@@ -100,24 +94,6 @@ export const TopBar = (props: TopBarProps) => {
 				</AppText>
 			</Pressable>
 			<View className="shrink-0 grow flex-row justify-end">
-				<IconButton
-					icon={Undo2}
-					label="Undo"
-					tone="nav"
-					size={20}
-					disabled={!props.canUndo}
-					onPress={props.onUndo}
-				/>
-				{(wide || props.canRedo) && (
-					<IconButton
-						icon={Redo2}
-						label="Redo"
-						tone="nav"
-						size={20}
-						disabled={!props.canRedo}
-						onPress={props.onRedo}
-					/>
-				)}
 				{props.addMenu}
 				<IconButton
 					icon={props.reading ? PencilLine : PencilOff}
