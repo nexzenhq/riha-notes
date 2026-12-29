@@ -1,0 +1,21 @@
+# Expo artifacts
+.expo/
+
+# Generated native folders and build outputs
+android/
+ios/
+dist/
+web-build/
+
+# Dev tooling and tests (never reach the binary)
+oxlint-plugin-riha/
+scripts/
+modules/*/android/src/test/
+**/*.test.ts
+**/*.test.tsx
+*.md
+
+# Local env and TS caches
+.env
+.env.*
+*.tsbuildinfo

@@ -14,11 +14,13 @@
 		"lint": "oxlint",
 		"format": "oxfmt",
 		"format:check": "oxfmt --check",
-		"verify": "bun run format:check && bun run lint && bun run check && bun run check:unused",
+		"verify": "bun run format:check && bun run lint && bun run check && bun run check:unused && bun run test",
+		"test": "bun test src",
 		"generate:icons": "bun scripts/generate-icons.ts"
 	},
 	"dependencies": {
 		"@astrojs/sitemap": "3.7.8",
+		"@astrojs/vercel": "^12.0.3",
 		"@tailwindcss/vite": "^4.3.5",
 		"astro": "7.5.2",
 		"cn": "^0.5.2",
