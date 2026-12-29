@@ -218,15 +218,11 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					position={`${current + 1} of ${pages.length}`}
 					bookmarked={pages[current]?.bookmarked ?? false}
 					reading={reading}
-					canUndo={history.canUndo}
-					canRedo={history.canRedo}
 					onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
 					onOverview={() => setOverview(true)}
 					onSearch={() => setQuery(query === null ? "" : null)}
 					onBookmark={toggleBookmark}
 					onTitle={setTitleAnchor}
-					onUndo={() => void ink.current?.undo()}
-					onRedo={() => void ink.current?.redo()}
 					onReading={() => {
 						setReading(!reading);
 						setZoomWindow(false);
@@ -262,6 +258,10 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					onFullScreen={() => setFullScreen(!fullScreen)}
 					zoomWindow={zoomWindow}
 					onZoomWindow={() => setZoomWindow(!zoomWindow)}
+					canUndo={history.canUndo}
+					canRedo={history.canRedo}
+					onUndo={() => void ink.current?.undo()}
+					onRedo={() => void ink.current?.redo()}
 					onPicture={() =>
 						void attempt(async () => placePicture((await pickPictures(false))[0]))
 					}
