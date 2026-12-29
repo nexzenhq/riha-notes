@@ -423,7 +423,7 @@ const CompactInkOptions = ({ tool }: { tool: InkTool }) => {
 				/>
 			</View>
 			<ColorPicker
-				key={presets.color}
+				key={`${presets.color}:${presets.colors.length}`}
 				value={presets.colors[presets.color] ?? presets.colors[0]!}
 				onChange={(color) => editPreset(tool, { color })}
 			/>
