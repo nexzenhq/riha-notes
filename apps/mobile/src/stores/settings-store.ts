@@ -18,6 +18,8 @@ interface Settings {
 	layout: "grid" | "list";
 	lastPaper: PaperChoice;
 	recentSearches: string[];
+	/** Shows open notes as tabs and keeps their undo history. */
+	tabs: boolean;
 	openTabs: string[];
 	autoUpdate: AutoUpdate;
 }
@@ -33,6 +35,7 @@ export const useSettingsStore = create<Settings>()(
 			layout: "grid",
 			lastPaper: DEFAULT_PAPER,
 			recentSearches: [],
+			tabs: false,
 			openTabs: [],
 			autoUpdate: "backedUp",
 		}),

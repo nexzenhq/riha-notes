@@ -20,6 +20,7 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CompletableDeferred
@@ -50,6 +51,10 @@ class RihaInkModule : Module() {
 
     AsyncFunction("flushPages") { -> PageStore.flush() }
     AsyncFunction("copyPages") { pairs: List<List<String>> -> pairs.forEach { (from, to) -> PageStore.copy(from, to) } }
+    AsyncFunction("closeDocument") { id: String, pageIds: List<String> ->
+      History.close(id)
+      PageStore.forget(pageIds)
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("deletePages") { ids: List<String> -> ids.forEach(PageStore::delete) }
     AsyncFunction("deleteAssets") { names: List<String> ->
       Pdfs.close(); Recognizer.closePdf()
@@ -123,11 +128,12 @@ class RihaInkModule : Module() {
 
     View(InkEditorView::class) {
       Events(
-        "onHistoryChange", "onPageChange", "onPageSaved", "onSelectionChange", "onEmptyTap", "onPullPastEnd", "onToolFinished",
+        "onHistoryChange", "onPageChange", "onRest", "onPageSaved", "onSelectionChange", "onEmptyTap", "onPullPastEnd", "onToolFinished",
         "onTap", "onTextEditing", "onStylus", "onEraserToggle",
       )
       Prop("documentId") { view: InkEditorView, id: String -> view.next.documentId = id }
       Prop("initialPage") { view: InkEditorView, index: Int -> view.next.initialPage = index }
+      Prop("initialPosition") { view: InkEditorView, position: Position? -> view.next.initialPosition = position }
       Prop("vertical") { view: InkEditorView, vertical: Boolean -> view.next.vertical = vertical }
       Prop("pages") { view: InkEditorView, pages: List<PageSpec> -> view.next.pages = pages }
       Prop("tool") { view: InkEditorView, tool: ToolSpec -> view.next.tool = tool }

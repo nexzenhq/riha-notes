@@ -2,7 +2,7 @@ package expo.modules.rihaink
 
 class Edit(val pageId: String, val before: List<Item>, val after: List<Item>)
 
-/** Undo stack for one document. Survives switching between open tabs. */
+/** Undo stack for one document. Lasts until JS closes the document, so it survives switching between tabs. */
 class History {
   private val undo = ArrayDeque<Edit>()
   private val redo = ArrayDeque<Edit>()
@@ -28,6 +28,7 @@ class History {
     private const val LIMIT = 200
     private val open = HashMap<String, History>()
     fun of(documentId: String) = open.getOrPut(documentId) { History() }
+    fun close(documentId: String) { open.remove(documentId) }
   }
 }
 

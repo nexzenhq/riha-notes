@@ -96,6 +96,16 @@ class PageLayout {
     dx + dy
   } ?: 0
 
+  /** Puts a spot of page [i], in points, at the top left of the screen. */
+  fun show(i: Int, px: Float, py: Float, zoom: Float) {
+    this.zoom = max(zoom, minZoom)
+    x = minX(i)
+    y = pageY(i)
+    x += left(i) + px * scale(i)
+    y += top(i) + py * scale(i)
+    clamp(i)
+  }
+
   /** Zooms while keeping the paper under (fx, fy) in place. */
   fun zoomAround(fx: Float, fy: Float, next: Float) {
     if (pages.isEmpty()) return

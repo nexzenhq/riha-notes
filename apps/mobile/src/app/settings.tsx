@@ -10,7 +10,9 @@ import { AppText } from "@/components/ui/AppText";
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuHeading, MenuItem } from "@/components/ui/MenuItem";
 import { Segmented } from "@/components/ui/Segmented";
+import { SwitchRow } from "@/components/ui/SwitchRow";
 import { LANGUAGES } from "@/lib/languages";
+import { RihaInk } from "@/modules/riha-ink";
 import { useDriveStore } from "@/services/drive";
 import { pickBackup, shareBackup } from "@/services/files";
 import { addLanguage, removeLanguage } from "@/services/indexer";
@@ -37,7 +39,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 const SettingsScreen = () => {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	const { vertical, fingerMode, languages } = useSettingsStore();
+	const { vertical, fingerMode, languages, tabs, openTabs } = useSettingsStore();
 	const backedUp = useDriveStore((state) => state.email !== null);
 	const [busy, setBusy] = useState<string | null>(null);
 
@@ -102,6 +104,16 @@ const SettingsScreen = () => {
 							onChange={(value) => updateSettings({ vertical: value === "vertical" })}
 						/>
 					</View>
+					<MenuDivider />
+					<SwitchRow
+						label="Tabs"
+						detail="Keeps notes open side by side, with their undo history. Uses more memory."
+						value={tabs}
+						onChange={(value) => {
+							for (const id of openTabs) void RihaInk.closeDocument(id, []);
+							updateSettings({ tabs: value, openTabs: [] });
+						}}
+					/>
 				</Section>
 				<Section title="Handwriting languages">
 					<AppText variant="caption" tone="muted" className="px-4 pt-3 pb-1">

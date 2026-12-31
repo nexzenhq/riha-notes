@@ -1,3 +1,5 @@
+import type { PagePosition } from "@/modules/riha-ink";
+
 export interface Page {
 	id: string;
 	/** Points (1/72 inch). */
@@ -38,6 +40,8 @@ export interface NoteDocument extends ItemBase {
 	pages: Page[];
 	/** Where reading stopped, to reopen there. */
 	lastPage: number;
+	/** The exact spot on `lastPage`. Notes from before this was kept open at the top of the page. */
+	lastPosition?: PagePosition;
 	/** Set on deleted pages, which wait in the trash as a note of their own. */
 	deletedFrom?: { id: string; positions: number[] };
 }

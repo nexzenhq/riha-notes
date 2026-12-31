@@ -15,6 +15,13 @@ export interface PageSpec {
 	filePage: number;
 }
 
+/** Where the top left corner of the canvas is on a page, in points. */
+export interface PagePosition {
+	x: number;
+	y: number;
+	zoom: number;
+}
+
 export type ToolType =
 	| "pen"
 	| "highlighter"
@@ -135,6 +142,8 @@ export interface RihaInkViewProps extends ViewProps {
 	ref?: Ref<RihaInkRef>;
 	documentId: string;
 	initialPage: number;
+	/** Null opens at the top of `initialPage`. */
+	initialPosition: PagePosition | null;
 	pages: PageSpec[];
 	vertical: boolean;
 	tool: ToolSpec;
@@ -144,6 +153,8 @@ export interface RihaInkViewProps extends ViewProps {
 	accent: number;
 	onHistoryChange?: Native<{ canUndo: boolean; canRedo: boolean }>;
 	onPageChange?: Native<{ index: number }>;
+	/** Scrolling and zooming came to rest. */
+	onRest?: Native<PagePosition & { page: number }>;
 	onPageSaved?: Native<{ id: string }>;
 	onSelectionChange?: Native<SelectionEvent>;
 	onEmptyTap?: Native<{ x: number; y: number; canPaste: boolean }>;
@@ -207,6 +218,8 @@ declare class RihaInkModule extends NativeModule<RihaInkEvents> {
 	/** Saves any pending ink edits to disk immediately. */
 	flushPages: () => Promise<void>;
 	copyPages: (pairs: [from: string, to: string][]) => Promise<void>;
+	/** Frees the undo history and pages of a note that is no longer open. */
+	closeDocument: (id: string, pageIds: string[]) => Promise<void>;
 	deletePages: (ids: string[]) => Promise<void>;
 	deleteAssets: (names: string[]) => Promise<void>;
 	thumbnail: (page: PageSpec, width: number) => Promise<string>;

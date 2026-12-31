@@ -39,6 +39,7 @@ import kotlin.math.min
 class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   private val onHistoryChange by EventDispatcher()
   private val onPageChange by EventDispatcher()
+  private val onRest by EventDispatcher()
   private val onPageSaved by EventDispatcher()
   private val onSelectionChange by EventDispatcher()
   private val onEmptyTap by EventDispatcher()
@@ -59,6 +60,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
   private var documentId = ""
   private var history = History()
   private var initialPage = 0
+  private var initialPosition: Position? = null
   private var placed = false
   private var page = -1
   var tool = ToolSpec()
@@ -97,6 +99,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
   class Props {
     var documentId = ""
     var initialPage = 0
+    var initialPosition: Position? = null
     var vertical = true
     var pages: List<PageSpec> = emptyList()
     var tool = ToolSpec()
@@ -107,6 +110,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
   fun applyProps() {
     setDocument(next.documentId)
     initialPage = next.initialPage
+    initialPosition = next.initialPosition
     setVertical(next.vertical)
     setPages(next.pages)
     if (tool !== next.tool) setTool(next.tool)
@@ -206,7 +210,8 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     if (placed || width == 0 || layoutInfo.pages.isEmpty()) return
     placed = true
     layoutInfo.zoom = 1f
-    jumpTo(initialPage.coerceIn(0, layoutInfo.pages.size - 1))
+    val page = initialPage.coerceIn(0, layoutInfo.pages.size - 1)
+    initialPosition?.let { layoutInfo.show(page, it.x, it.y, it.zoom) } ?: jumpTo(page)
   }
 
   private fun jumpTo(index: Int) {
@@ -599,6 +604,10 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
 
   /** Renders the visible part of each page at the current zoom once the camera rests. */
   private val sharpen = Runnable {
+    if (layoutInfo.pages.isNotEmpty()) {
+      val at = layoutInfo.viewport(layoutInfo.current)
+      onRest(mapOf("page" to at.page, "x" to at.x(0f), "y" to at.y(0f), "zoom" to layoutInfo.zoom))
+    }
     val shown = layoutInfo.visible()
     for (i in shown) {
       val spec = layoutInfo.pages[i]; val scale = layoutInfo.scale(i)

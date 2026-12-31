@@ -162,6 +162,16 @@ class InkMathTest {
     assertTrue(again.contentEquals(file))
   }
 
+  @Test fun notesReopenWhereTheyWereLeft() {
+    fun layout() = PageLayout().apply { pages = List(5) { PageSpec() }; resize(800f, 1000f) }
+    val left = layout().apply { zoom = 1.7f; x = 210f; y = 4321f }
+    val corner = left.viewport(left.current)
+    val again = layout().apply { show(corner.page, corner.x(0f), corner.y(0f), left.zoom) }
+    assertEquals(left.x, again.x, 1f)
+    assertEquals(left.y, again.y, 1f)
+    assertEquals(left.current, again.current)
+  }
+
   @Test fun pencilPagesKeepTheirDarknessAndAskForANewerApp() {
     assertEquals(4, Pen.PENCIL.ordinal)
     val drawn = Stroke(Pen.PENCIL, -1, floatArrayOf(1f, 2f, 1.1f, 0f, 9f, 2f, 1.3f, 8f), nib = 1.2f)
