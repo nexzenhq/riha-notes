@@ -122,22 +122,22 @@ final class CoreTests: XCTestCase {
 
   /// Passes go to the page while the stroke is still being drawn, so they must be final by then.
   func testSettledPassesStayAsTheyAre() {
-    var builder = StrokeBuilder(PenSpec(pen: .pencil, color: 0, width: 2, stabilization: 0.6), hasPressure: true)
-    var early: (points: [Float], turns: [Int])?
-    for i in 0..<900 {
-      let across = abs(Float(i % 60) - 30)
-      builder.add(x: across * 2, y: Float(i) * 0.1, pressure: 0.5, time: Double(i) * 4, minGap: 0.1)
-      if i == 500 {
-        let points = builder.points(finished: false), settled = builder.settled
-        early = (Array(points.prefix(settled * inkStride)), StrokeGeometry.turnarounds(points, 2).filter { $0 + 1 < settled })
+    // Wide ink in tight swings: long tapers, and many points skipped when looking for turns.
+    for (width, swing) in [(Float(10), 30), (30, 60)] {
+      var builder = StrokeBuilder(PenSpec(pen: .pencil, color: 0, width: width, stabilization: 0.6, tipSharpness: 1), hasPressure: true)
+      var early: [(points: [Float], turns: [Int])] = []
+      for i in 0..<400 {
+        builder.add(x: abs(Float(i % swing - swing / 2)) * 2, y: Float(i) * 0.1, pressure: 0.5, time: Double(i) * 4, minGap: 0.1)
+        let points = builder.points(finished: false), settled = Array(points.prefix(builder.settled(points) * inkStride))
+        early.append((settled, StrokeGeometry.turnarounds(settled, width)))
       }
+      let points = builder.points(finished: false), turns = StrokeGeometry.turnarounds(points, width)
+      XCTAssertGreaterThan(early.last?.turns.count ?? 0, 2)
+      XCTAssertNil(early.firstIndex { !points.starts(with: $0.points) }, "a point moved, width \(width)")
+      XCTAssertNil(early.firstIndex { !turns.starts(with: $0.turns) }, "a turn moved, width \(width)")
+      // Looking from any pass on finds the same ones after it.
+      XCTAssertEqual(StrokeGeometry.turnarounds(points, width, from: turns[0]), Array(turns.dropFirst()))
     }
-    let points = builder.points(finished: false), turns = StrokeGeometry.turnarounds(points, 2)
-    XCTAssertGreaterThan(early?.turns.count ?? 0, 10)
-    XCTAssertEqual(early?.points, Array(points.prefix(early?.points.count ?? 0)))
-    XCTAssertEqual(early?.turns, Array(turns.prefix(early?.turns.count ?? 0)))
-    // Looking from any pass on finds the same ones after it.
-    XCTAssertEqual(StrokeGeometry.turnarounds(points, 2, from: turns[4]), Array(turns.dropFirst(5)))
   }
 
   func testNotesReopenWhereTheyWereLeft() {

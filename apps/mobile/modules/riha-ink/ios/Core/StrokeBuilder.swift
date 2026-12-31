@@ -71,12 +71,12 @@ struct StrokeBuilder {
     return finished ? StrokeBuilder.simplify(smooth) : smooth
   }
 
-  /// How many of the points will not change any more, however the stroke goes on.
-  var settled: Int {
+  /// How many of the unfinished `points` will not change any more, however the stroke goes on.
+  func settled(_ points: [Float]) -> Int {
     if size < StrokeBuilder.rateSamples { return 0 }
+    let still = max(0, size - StrokeBuilder.window(spec.stabilization, interval).radius)
     // The taper at the start grows with the stroke until this length.
-    if spec.pen != .ball && spec.pen != .highlighter && StrokeBuilder.length(raw) < 3 * reach { return 0 }
-    return max(0, size - StrokeBuilder.window(spec.stabilization, interval).radius)
+    return StrokeBuilder.length(Array(points.prefix(still * inkStride))) < max(3 * reach, 2 * spec.width) ? 0 : still
   }
 
   /// Length of a tapered end.

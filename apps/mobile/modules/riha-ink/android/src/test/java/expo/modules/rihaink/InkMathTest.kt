@@ -113,19 +113,25 @@ class InkMathTest {
 
   /** Passes are kept while the stroke is still being drawn, so they must be final by then. */
   @Test fun settledPassesStayAsTheyAre() {
-    val b = StrokeBuilder(PenSpec(Pen.PENCIL, 0, 2f, stabilization = 0.6f), hasPressure = true)
-    fun turns() = StrokeGeometry.turnarounds(b.points(false), b.size, 2f)
-    fun draw(samples: IntRange) { for (i in samples) b.add(abs(i % 60 - 30) * 2f, i * 0.1f, 0.5f, i * 4L, 0.1f) }
-    draw(0..500)
-    val settled = b.settled
-    val points = b.points(false).copyOf(settled * STRIDE)
-    val early = turns().filter { it + 1 < settled }
-    draw(501..899)
-    assertTrue(early.size > 10)
-    assertTrue(points.contentEquals(b.points(false).copyOf(settled * STRIDE)))
-    assertEquals(early, turns().take(early.size))
-    // Looking from any pass on finds the same ones after it.
-    assertEquals(turns().drop(5), StrokeGeometry.turnarounds(b.points(false), b.size, 2f, turns()[4]))
+    // Wide ink in tight swings: long tapers, and many points skipped when looking for turns.
+    for ((width, swing) in listOf(10f to 30, 30f to 60)) {
+      val b = StrokeBuilder(PenSpec(Pen.PENCIL, 0, width, stabilization = 0.6f, tipSharpness = 1f), hasPressure = true)
+      val early = (0 until 400).map { i ->
+        b.add(abs(i % swing - swing / 2) * 2f, i * 0.1f, 0.5f, i * 4L, 0.1f)
+        val points = b.points(false)
+        val settled = b.settled(points)
+        points.copyOf(settled * STRIDE) to StrokeGeometry.turnarounds(points, settled, width)
+      }
+      val points = b.points(false)
+      val turns = StrokeGeometry.turnarounds(points, b.size, width)
+      assertTrue(early.last().second.size > 2)
+      for ((settled, found) in early) {
+        assertTrue(settled.contentEquals(points.copyOf(settled.size)))
+        assertEquals(found, turns.take(found.size))
+      }
+      // Looking from any pass on finds the same ones after it.
+      assertEquals(turns.drop(1), StrokeGeometry.turnarounds(points, b.size, width, turns[0]))
+    }
   }
 
   @Test fun stabilizerCalmsShakeButKeepsBothEnds() {

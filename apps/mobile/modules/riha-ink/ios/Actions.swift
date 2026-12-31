@@ -154,8 +154,8 @@ final class InkAction: Action {
   /// The passes still in the making. Hands older ones to the page once there are enough of them.
   private func pencil(_ pts: [Float]) -> Stroke {
     var ends = [passStart] + StrokeGeometry.turnarounds(pts, nib, from: passStart)
-    // A pass also depends on the point after it.
-    let settled = builder.settled, done = ends.lastIndex { $0 + 1 < settled } ?? 0
+    // Only turns that settled points are enough to see are final.
+    let done = StrokeGeometry.turnarounds(Array(pts.prefix(builder.settled(pts) * inkStride)), nib, from: passStart).count
     if done >= InkAction.passBatch {
       let fresh = (0..<done).map { part(pts, Array(ends[$0...$0 + 1])) }
       passes += fresh

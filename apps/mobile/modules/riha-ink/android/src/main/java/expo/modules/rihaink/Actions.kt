@@ -150,13 +150,13 @@ class InkAction(editor: InkEditorView, viewport: Viewport, private val tool: Too
 
   /** All passes so far. Those that cannot change any more are only worked out once. */
   private fun pencil(pts: FloatArray, n: Int): List<InkPath> {
-    val settled = builder.settled
+    // Only turns that settled points are enough to see are final.
+    val done = StrokeGeometry.turnarounds(pts, builder.settled(pts), nib, passStart).size
     val ends = listOf(passStart) + StrokeGeometry.turnarounds(pts, n, nib, passStart) + (n - 1)
     val open = ArrayList<InkPath>()
-    ends.zipWithNext { from, to ->
+    ends.zipWithNext().forEachIndexed { i, (from, to) ->
       val pass = StrokeGeometry.pass(pts, n, nib, from, to)
-      // A pass also depends on the point after it.
-      if (to + 1 < settled) { passes.add(pass); passStart = to } else open.add(pass)
+      if (i < done) { passes.add(pass); passStart = to } else open.add(pass)
     }
     return passes + open
   }

@@ -83,12 +83,12 @@ class StrokeBuilder(private val spec: PenSpec, private val hasPressure: Boolean)
     return if (finished) simplify(smooth, n) else smooth
   }
 
-  /** How many of the points will not change any more, however the stroke goes on. */
-  val settled: Int get() {
+  /** How many of the unfinished [points] will not change any more, however the stroke goes on. */
+  fun settled(points: FloatArray): Int {
     if (size < RATE_SAMPLES) return 0
+    val still = max(0, size - radius(sigma(spec.stabilization, interval)))
     // The taper at the start grows with the stroke until this length.
-    if (spec.pen != Pen.BALL && spec.pen != Pen.HIGHLIGHTER && length(raw, size) < 3 * reach) return 0
-    return max(0, size - radius(sigma(spec.stabilization, interval)))
+    return if (length(points, still) < max(3 * reach, 2 * spec.width)) 0 else still
   }
 
   /** Length of a tapered end. */
