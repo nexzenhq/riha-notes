@@ -135,7 +135,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- records the open note in persisted settings
 	useEffect(() => {
-		if (tabs) openTab(id);
+		if (!tabs) return;
+		for (const closed of openTab(id)) void RihaInk.closeDocument(closed, []);
 	}, [id, tabs]);
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- frees native memory once the note is left, unless it stays open as a tab
 	useEffect(

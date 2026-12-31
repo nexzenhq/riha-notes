@@ -57,10 +57,13 @@ export const updateSettings = (change: Partial<Settings>) =>
 
 const MAX_TABS = 8;
 
+/** Returns the tabs that had to make room. */
 export const openTab = (id: string) => {
 	const { openTabs } = useSettingsStore.getState();
-	if (!openTabs.includes(id))
-		updateSettings({ openTabs: [...openTabs, id].slice(-MAX_TABS) });
+	if (openTabs.includes(id)) return [];
+	const next = [...openTabs, id];
+	updateSettings({ openTabs: next.slice(-MAX_TABS) });
+	return next.slice(0, -MAX_TABS);
 };
 
 export const closeTab = (id: string) =>
