@@ -27,6 +27,7 @@ import { usePageTextSearch } from "@/hooks/usePageTextSearch";
 import { cn } from "@/lib/cn";
 import { toArgb } from "@/lib/color";
 import { THEME_COLORS } from "@/lib/design-tokens";
+import { isIpad, notOnIpadYet } from "@/lib/ipad";
 import { LANGUAGES } from "@/lib/languages";
 import { nextPage } from "@/lib/next-page";
 import { pageSpec } from "@/lib/page-spec";
@@ -218,6 +219,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	/** The recognizer cannot tell languages apart, so it starts with the one used last. */
 	const handleConvert = (language = languages[0] ?? "en-US") =>
 		void attempt(async () => {
+			// Opens the empty dialog on iPad, to try its design before reading works there.
+			if (isIpad) return setConverted("");
 			const text = await ink.current?.readSelection(language);
 			// Even without a result, so another language can be tried.
 			if (text || languages.length > 1) setConverted(text ?? "");
@@ -285,7 +288,12 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					}
 					onCamera={() => void attempt(async () => placePicture(await takePhoto()))}
 					onClearPage={() => void ink.current?.clearPage(false)}
-					onElement={(element) => void ink.current?.insertElement(element)}
+					onElement={(element) =>
+						void attempt(async () => {
+							notOnIpadYet("Placing elements");
+							await ink.current?.insertElement(element);
+						})
+					}
 				/>
 			)}
 			{query !== null && (
@@ -362,17 +370,22 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						selection={selection}
 						canvas={canvas}
 						onAction={(action, color) =>
-							void ink.current?.selectionAction(action, color ?? null)
+							void attempt(async () => {
+								if (action === "resize") notOnIpadYet("Resizing");
+								await ink.current?.selectionAction(action, color ?? null);
+							})
 						}
 						onConvert={() => handleConvert()}
 						onShare={() =>
 							void attempt(async () => {
+								notOnIpadYet("Sharing a selection");
 								const uri = await ink.current?.shareSelection();
 								if (uri) await shareAsync(uri, { mimeType: "image/png" });
 							})
 						}
 						onSaveElement={() =>
 							void attempt(async () => {
+								notOnIpadYet("Saving elements");
 								await ink.current?.saveSelectionAsElement();
 								notify("Saved to Elements");
 							})
@@ -400,7 +413,12 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 				{zoomWindow && (
 					<ZoomWindowBar
 						canvasHeight={canvas.height}
-						onStep={(direction) => void ink.current?.zoomWindowStep(direction)}
+						onStep={(direction) =>
+							void attempt(async () => {
+								notOnIpadYet("Moving the zoom window");
+								await ink.current?.zoomWindowStep(direction);
+							})
+						}
 						onClose={() => setZoomWindow(false)}
 					/>
 				)}
@@ -457,7 +475,10 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 							label="Add to page"
 							tone="primary"
 							onPress={() => {
-								void ink.current?.insertText(converted);
+								void attempt(async () => {
+									notOnIpadYet("Adding text to the page");
+									await ink.current?.insertText(converted);
+								});
 								setConverted(null);
 							}}
 						/>

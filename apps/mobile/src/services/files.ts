@@ -7,6 +7,7 @@ import {
 import { shareAsync } from "expo-sharing";
 
 import { PAPER_COLORS } from "@/lib/design-tokens";
+import { notOnIpadYet } from "@/lib/ipad";
 import { withOtaDeferred } from "@/lib/ota";
 import { pageSpec } from "@/lib/page-spec";
 import { type ImportedPicture, RihaInk } from "@/modules/riha-ink";
@@ -61,6 +62,7 @@ export const importPdfDocument = async (uri: string, parentId: string | null) =>
 
 /** Null when the picker was cancelled. */
 export const pickPdfs = async () => {
+	notOnIpadYet("PDF import");
 	const result = await withOtaDeferred(() =>
 		getDocumentAsync({
 			type: "application/pdf",
@@ -74,6 +76,7 @@ export const pickPdfs = async () => {
 
 export const pickPictures = async (multiple: boolean): Promise<ImportedPicture[]> =>
 	withOtaDeferred(async () => {
+		notOnIpadYet("Adding pictures");
 		const result = await launchImageLibraryAsync({
 			mediaTypes: ["images"],
 			allowsMultipleSelection: multiple,
@@ -86,6 +89,7 @@ export const pickPictures = async (multiple: boolean): Promise<ImportedPicture[]
 
 export const takePhoto = async (): Promise<ImportedPicture | null> =>
 	withOtaDeferred(async () => {
+		notOnIpadYet("Taking photos");
 		const { granted } = await requestCameraPermissionsAsync();
 		if (!granted)
 			throw new Error("Allow camera access in Android settings to take photos");
@@ -96,6 +100,7 @@ export const takePhoto = async (): Promise<ImportedPicture | null> =>
 
 export const sharePdf = async (document: NoteDocument, pages: Page[] = document.pages) =>
 	withOtaDeferred(async () => {
+		notOnIpadYet("PDF export");
 		const uri = await RihaInk.exportPdf(pages.map(pageSpec), document.title);
 		await shareAsync(uri, { mimeType: "application/pdf" });
 	});
@@ -103,12 +108,14 @@ export const sharePdf = async (document: NoteDocument, pages: Page[] = document.
 /** For share sheets that offer no way to keep a file on the device. */
 export const savePdf = async (document: NoteDocument) =>
 	withOtaDeferred(async () => {
+		notOnIpadYet("PDF export");
 		const uri = await RihaInk.exportPdf(document.pages.map(pageSpec), document.title);
 		await RihaInk.saveToDownloads(uri, "application/pdf");
 	});
 
 export const sharePicture = async (page: Page, title: string) =>
 	withOtaDeferred(async () => {
+		notOnIpadYet("Picture export");
 		const uri = await RihaInk.exportPicture(pageSpec(page), title);
 		await shareAsync(uri, { mimeType: "image/png" });
 	});
@@ -125,6 +132,7 @@ export const applyBackup = (library: string) => {
 /** Keeps a copy in Downloads, then offers to send one elsewhere. */
 export const shareBackup = async () =>
 	withOtaDeferred(async () => {
+		notOnIpadYet("Backup");
 		const now = new Date();
 		const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
 			.map((part) => String(part).padStart(2, "0"))
@@ -137,6 +145,7 @@ export const shareBackup = async () =>
 /** False when the picker was cancelled. */
 export const pickBackup = async () =>
 	withOtaDeferred(async () => {
+		notOnIpadYet("Restoring a backup");
 		const result = await getDocumentAsync({ type: "*/*", copyToCacheDirectory: false });
 		const asset = result.assets?.[0];
 		if (!asset) return false;

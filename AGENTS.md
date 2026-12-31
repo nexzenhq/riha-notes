@@ -30,9 +30,9 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 ## Easy ways to break things here
 
 1. **Hermes is behind TypeScript.** `toSorted`, `toSpliced` and `Array.with` pass the type check and crash on the device. Use `src/lib/arrays.ts`.
-2. **Changing the ink file format.** `PageStore.kt` writes a version number. Old files must keep opening.
+2. **Changing the ink file format.** `PageStore.kt` writes a version number. Old files must keep opening. `PageFile.swift` reads and writes the same bytes, and both platforms' tests open the pages in `modules/riha-ink/fixtures`.
 3. **Changing the signing key.** Updates stop installing, and removing the app deletes the notes. Never regenerate `.keys/`. The Google Drive login (Cloud project `rune-note`, whose ID and the key's alias `rune` still have the app's first name) is tied to this key and the package name too. If the key is ever lost, follow "If the signing key is lost" in `README.md`. Backups must never depend on the key.
-4. **Hand-editing `android/`.** It is generated. Use `app.json`, or `modules/riha-ink` for native code.
+4. **Hand-editing `android/` or `ios/`.** They are generated. Use `app.json`, or `modules/riha-ink` for native code.
 5. **Drifting tokens.** Colours live in `src/global.css` with JS copies in `src/lib/design-tokens.ts`. Change both.
 6. **Updating without a backup.** An automatic update must finish a Google Drive backup first, unless the user chose to go without. A failed backup stops the update.
 7. **Deleting shared backup files.** Several backups use the same file in Drive. `DriveBackup.tidy` may only remove files that no kept backup of this install lists, and never those of another install.
@@ -42,6 +42,7 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 
 - `bun run verify` at the root, plus `./gradlew :riha-ink:testDebugUnitTest` in `android/` after Kotlin changes.
 - Debug and test the app only on the phone connected to T3 Code. Do not install or start an emulator, or use another device. If the phone is not connected, ask the user to connect it and wait.
+- The iPad app is tested on the user's own iPad. After Swift changes, run `swift test` in `modules/riha-ink/ios`.
 - Try ink changes there with a finger and, if possible, a stylus.
 - Install packages with `bunx expo install <package>` inside `apps/mobile`.
 - When permissions, network use or backups change, update the privacy policy in `apps/web` too.
@@ -53,6 +54,7 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 - `src/stores/`: Zustand. `library-store` owns notebooks and folders, `tool-store` the pens, `settings-store` the rest.
 - `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup), `updates` (new versions from GitHub).
 - `modules/riha-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `Pencil` the graphite look, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting (one language model in memory at a time) and picture text, `Backup` the zip and the snapshot format, `DriveBackup` the daily upload of what changed, `Updates` installs new versions.
+- `modules/riha-ink/ios/`: a thin iPad version of the engine. `Core/` ports the Kotlin files of the same names, so change both. What is not ported yet says so through `src/lib/ipad.ts`.
 - Page units are PDF points (1/72 inch), everywhere.
 
 ## Taste

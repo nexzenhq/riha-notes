@@ -7,7 +7,13 @@
 		"icon": "./assets/images/icon.png",
 		"scheme": "rihanotes",
 		"userInterfaceStyle": "automatic",
-		"platforms": ["android"],
+		"platforms": ["android", "ios"],
+		"ios": {
+			"bundleIdentifier": "com.nexzen.rihanotes",
+			"supportsTablet": true,
+			"isTabletOnly": true,
+			"requireFullScreen": false
+		},
 		"android": {
 			"package": "com.nexzen.rihanotes",
 			"adaptiveIcon": {

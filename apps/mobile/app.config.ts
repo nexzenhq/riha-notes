@@ -1,6 +1,14 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { withExpoPlist } from "expo/config-plugins";
 
 const DEFAULT_OTA_URL = "https://rihanotes.nexzen.sh/api/updates";
+
+/** JS updates are only published for Android, so an iPad must not look for them. */
+const withoutIosUpdates = (config: ExpoConfig) =>
+	withExpoPlist(config, (plist) => {
+		plist.modResults.EXUpdatesEnabled = false;
+		return plist;
+	});
 
 /**
  * Adds what app.json cannot hold: the version of this build and the OTA update settings.
@@ -9,7 +17,7 @@ const DEFAULT_OTA_URL = "https://rihanotes.nexzen.sh/api/updates";
 export default ({ config }: ConfigContext): ExpoConfig => {
 	const version = process.env.APP_VERSION ?? config.version ?? "0.0.0";
 	const [major = 0, minor = 0, patch = 0] = version.split(".").map(Number);
-	return {
+	return withoutIosUpdates({
 		...config,
 		name: config.name ?? "Riha Notes",
 		slug: config.slug ?? "riha-notes",
@@ -36,5 +44,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 			...config.android,
 			versionCode: major * 1_000_000 + minor * 1_000 + patch,
 		},
-	};
+	});
 };

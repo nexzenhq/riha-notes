@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuHeading, MenuItem } from "@/components/ui/MenuItem";
 import { Segmented } from "@/components/ui/Segmented";
 import { SwitchRow } from "@/components/ui/SwitchRow";
+import { isIpad } from "@/lib/ipad";
 import { LANGUAGES } from "@/lib/languages";
 import { RihaInk } from "@/modules/riha-ink";
 import { useDriveStore } from "@/services/drive";
@@ -91,8 +92,9 @@ const SettingsScreen = () => {
 							and your palm is ignored. Two fingers always scroll and zoom.
 						</AppText>
 						<AppText variant="caption" tone="muted">
-							Xiaomi pen buttons: one switches between the pen and the eraser, the other
-							undoes.
+							{isIpad
+								? "Double-tap the Apple Pencil to switch between the pen and the eraser."
+								: "Xiaomi pen buttons: one switches between the pen and the eraser, the other undoes."}
 						</AppText>
 						<AppText>Scroll direction</AppText>
 						<Segmented
@@ -115,37 +117,45 @@ const SettingsScreen = () => {
 						}}
 					/>
 				</Section>
-				<Section title="Handwriting languages">
-					<AppText variant="caption" tone="muted" className="px-4 pt-3 pb-1">
-						Choose every language you write in, so search can find it. Each one is a small
-						download.
-					</AppText>
-					{LANGUAGES.map(({ tag, label, detail }) => (
-						<MenuItem
-							key={tag}
-							label={label}
-							detail={detail}
-							checked={languages.includes(tag)}
-							disabled={busy !== null}
-							onPress={toggleLanguage(tag)}
-						/>
-					))}
-				</Section>
-				<Section title="Automatic backup">
-					<DriveSection busy={busy !== null} run={run} />
-				</Section>
+				{!isIpad && (
+					<>
+						<Section title="Handwriting languages">
+							<AppText variant="caption" tone="muted" className="px-4 pt-3 pb-1">
+								Choose every language you write in, so search can find it. Each one is a
+								small download.
+							</AppText>
+							{LANGUAGES.map(({ tag, label, detail }) => (
+								<MenuItem
+									key={tag}
+									label={label}
+									detail={detail}
+									checked={languages.includes(tag)}
+									disabled={busy !== null}
+									onPress={toggleLanguage(tag)}
+								/>
+							))}
+						</Section>
+						<Section title="Automatic backup">
+							<DriveSection busy={busy !== null} run={run} />
+						</Section>
+					</>
+				)}
 				<Section title="Your notes">
 					<MenuItem
 						icon={Upload}
 						label="Back up everything"
-						detail="Saves one file to Downloads and offers to send it"
+						detail={
+							isIpad
+								? "Coming to iPad"
+								: "Saves one file to Downloads and offers to send it"
+						}
 						disabled={busy !== null}
 						onPress={run("backup", shareBackup)}
 					/>
 					<MenuItem
 						icon={Download}
 						label="Restore a backup"
-						detail="Adds the backup to what is here"
+						detail={isIpad ? "Coming to iPad" : "Adds the backup to what is here"}
 						disabled={busy !== null}
 						onPress={run("restore", async () => {
 							if (await pickBackup()) notify("Backup restored");
@@ -154,9 +164,11 @@ const SettingsScreen = () => {
 					<MenuDivider />
 					<MenuItem icon={Trash2} label="Trash" onPress={() => router.push("/trash")} />
 				</Section>
-				<Section title="App updates">
-					<UpdateSection busy={busy !== null} run={run} />
-				</Section>
+				{!isIpad && (
+					<Section title="App updates">
+						<UpdateSection busy={busy !== null} run={run} />
+					</Section>
+				)}
 				<AppText variant="caption" tone="muted" className="pt-4 text-center">
 					{backedUp
 						? "Your notes are on this device and in your own Google Drive."
