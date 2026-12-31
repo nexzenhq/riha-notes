@@ -1,0 +1,126 @@
+import CoreGraphics
+import Foundation
+
+/// Maps view positions to one page and back. Fixed for the length of a gesture.
+struct Viewport {
+  let page: Int
+  let scale: CGFloat
+  let left: CGFloat
+  let top: CGFloat
+
+  func toPage(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - left) / scale, y: (p.y - top) / scale) }
+  func toView(_ p: CGPoint) -> CGPoint { CGPoint(x: left + p.x * scale, y: top + p.y * scale) }
+}
+
+/// Where every page sits and what part is on screen. At zoom 1 a page is as wide as the view.
+/// Vertical mode is one long scroll; horizontal mode gives each page its own slot.
+/// A port of PageLayout.kt; keep them alike.
+struct PageLayout {
+  var pages: [PageSpec] = [] { didSet { measure() } }
+  private(set) var size = CGSize.zero
+  var vertical = true
+  var zoom: CGFloat = 1
+  var x: CGFloat = 0
+  var y: CGFloat = 0
+  /// Pixels per view point. Pages land on whole pixels, so cached pictures stay sharp.
+  var pixels: CGFloat = 2
+  private let gap: CGFloat = 14
+
+  /// Page heights at zoom 1, summed. `offsets[i]` is where page i starts.
+  private var offsets: [CGFloat] = [0]
+
+  mutating func resize(_ size: CGSize) {
+    self.size = size
+    measure()
+  }
+
+  private mutating func measure() {
+    offsets = [0]
+    for i in pages.indices { offsets.append(offsets[i] + pages[i].height * base(i)) }
+  }
+
+  func base(_ i: Int) -> CGFloat { size.width / pages[i].width }
+  func scale(_ i: Int) -> CGFloat { base(i) * zoom }
+  private func pageHeight(_ i: Int) -> CGFloat { pages[i].height * scale(i) }
+  private var pageWidth: CGFloat { size.width * zoom }
+  private var slot: CGFloat { max(pageWidth, size.width) + gap }
+  private var contentHeight: CGFloat { offsets[pages.count] * zoom + gap * CGFloat(max(0, pages.count - 1)) }
+
+  /// Small enough to see one whole page, or half size when scrolling vertically.
+  var minZoom: CGFloat {
+    guard size.width > 0, let tallest = pages.indices.map({ pages[$0].height * base($0) }).max() else { return 1 }
+    let whole = min(1, size.height / tallest)
+    return vertical ? min(whole, 0.5) : whole
+  }
+
+  private func snap(_ value: CGFloat) -> CGFloat { (value * pixels).rounded() / pixels }
+
+  func left(_ i: Int) -> CGFloat {
+    snap((vertical ? 0 : CGFloat(i) * slot) + max(0, (size.width - pageWidth) / 2) - x)
+  }
+
+  func top(_ i: Int) -> CGFloat {
+    snap(
+      vertical
+        ? offsets[i] * zoom + gap * CGFloat(i) + max(0, (size.height - contentHeight) / 2) - y
+        : max(0, (size.height - pageHeight(i)) / 2) - y
+    )
+  }
+
+  func frame(_ i: Int) -> CGRect { CGRect(x: left(i), y: top(i), width: pageWidth, height: pageHeight(i)) }
+  func viewport(_ i: Int) -> Viewport { Viewport(page: i, scale: scale(i), left: left(i), top: top(i)) }
+
+  func minX(_ page: Int) -> CGFloat { vertical ? 0 : CGFloat(page) * slot }
+  func maxX(_ page: Int) -> CGFloat { minX(page) + max(0, pageWidth - size.width) }
+  func maxY(_ page: Int) -> CGFloat { max(0, (vertical ? contentHeight : pageHeight(page)) - size.height) }
+
+  mutating func clamp(_ page: Int) {
+    x = min(max(x, minX(page)), maxX(page))
+    y = min(max(y, 0), maxY(page))
+  }
+
+  /// Scroll offset that puts the top of page i at the top of the view.
+  func pageY(_ i: Int) -> CGFloat {
+    vertical ? min(max(offsets[i] * zoom + gap * CGFloat(i), 0), maxY(i)) : 0
+  }
+
+  var current: Int {
+    if pages.isEmpty { return 0 }
+    if !vertical { return min(max(Int((x + size.width / 2) / slot), 0), pages.count - 1) }
+    return nearest(CGPoint(x: size.width / 2, y: size.height / 2))
+  }
+
+  func isVisible(_ i: Int) -> Bool { frame(i).intersects(CGRect(origin: .zero, size: size)) }
+  var visible: [Int] { pages.indices.filter(isVisible) }
+
+  /// Page under a view point, or nil when the point is between or outside pages.
+  func page(at p: CGPoint) -> Int? { visible.first { frame($0).contains(p) } }
+
+  private func nearest(_ p: CGPoint) -> Int {
+    func distance(_ i: Int) -> CGFloat {
+      let f = frame(i)
+      return max(0, f.minX - p.x, p.x - f.maxX) + max(0, f.minY - p.y, p.y - f.maxY)
+    }
+    return visible.min { distance($0) < distance($1) } ?? 0
+  }
+
+  /// Puts a spot of page i, in points, at the top left of the view.
+  mutating func show(_ i: Int, at spot: CGPoint, zoom: CGFloat) {
+    self.zoom = max(zoom, minZoom)
+    x = minX(i)
+    y = pageY(i)
+    x += left(i) + spot.x * scale(i)
+    y += top(i) + spot.y * scale(i)
+    clamp(i)
+  }
+
+  /// Zooms while keeping the paper under `focus` in place.
+  mutating func zoomAround(_ focus: CGPoint, _ next: CGFloat) {
+    if pages.isEmpty { return }
+    let page = nearest(focus)
+    let paper = viewport(page).toPage(focus)
+    zoom = next
+    x += left(page) + paper.x * scale(page) - focus.x
+    y += top(page) + paper.y * scale(page) - focus.y
+  }
+}

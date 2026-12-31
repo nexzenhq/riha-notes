@@ -210,11 +210,15 @@ export interface Release {
 export type AutoUpdate = "backedUp" | "always" | "never";
 
 type RihaInkEvents = {
+	/** iPad only. */
+	onWindowControlsChange: () => void;
 	/** Part of the update that is downloaded, from 0 to 1. */
 	onUpdateProgress: (event: { done: number }) => void;
 };
 
 declare class RihaInkModule extends NativeModule<RihaInkEvents> {
+	/** iPad only: the room to leave for the window buttons at the top left, or 0. */
+	windowControlsWidth: () => number;
 	/** Saves any pending ink edits to disk immediately. */
 	flushPages: () => Promise<void>;
 	copyPages: (pairs: [from: string, to: string][]) => Promise<void>;

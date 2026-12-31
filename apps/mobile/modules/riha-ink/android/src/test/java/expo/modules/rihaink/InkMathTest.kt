@@ -162,6 +162,17 @@ class InkMathTest {
     assertTrue(again.contentEquals(file))
   }
 
+  /** The iPad tests open the same files. If this fails, notes stop moving between iPad and Android. */
+  @Test fun sharedPageFilesOpen() {
+    fun open(name: String) = PageStore.read(java.io.File("../fixtures/$name.ink").also { assertTrue(it.exists()) })
+    val (fountain, picture, text, card) = open("page-v1")
+    assertTrue((fountain as Stroke).pts.contentEquals(floatArrayOf(10f, 20f, 1.5f, 0f, 60f, 24f, 1.75f, 8f, 110f, 20f, 1.25f, 16f)))
+    assertEquals("photo.jpg", (picture as Picture).file)
+    assertEquals("Héllo ✏️", (text as TextBox).text)
+    assertTrue((card as Stroke).shape && card.pen == Pen.HIGHLIGHTER && card.fill == 0x40FFD15C)
+    assertEquals(1.125f, (open("page-v2")[1] as Stroke).nib, 0f)
+  }
+
   @Test fun notesReopenWhereTheyWereLeft() {
     fun layout() = PageLayout().apply { pages = List(5) { PageSpec() }; resize(800f, 1000f) }
     val left = layout().apply { zoom = 1.7f; x = 210f; y = 4321f }

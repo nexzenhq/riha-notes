@@ -80,3 +80,4 @@ apps/mobile/android/
 
 # local module build output
 apps/mobile/modules/*/android/build/
+apps/mobile/modules/*/ios/.build/
