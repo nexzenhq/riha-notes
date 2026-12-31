@@ -29,6 +29,21 @@ enum Pencil {
   static let tile = 128
   /// Side of the tile in page points. A texel is about one pixel at normal zoom.
   static let tileSize: CGFloat = 32
+
+  /// One place of the repeating tile on the page.
+  struct Cell: Hashable {
+    let row: Int, column: Int
+    var frame: CGRect { CGRect(x: CGFloat(column) * tileSize, y: CGFloat(row) * tileSize, width: tileSize, height: tileSize) }
+  }
+
+  /// The tiles that cover `area` of a page. Live and finished ink both use these, so their grain lines up.
+  static func cells(over area: CGRect) -> [Cell] {
+    if area.isNull || area.isInfinite { return [] }
+    let rows = Int(floor(area.minY / tileSize))...Int(floor(area.maxY / tileSize))
+    let columns = Int(floor(area.minX / tileSize))...Int(floor(area.maxX / tileSize))
+    return rows.flatMap { row in columns.map { Cell(row: row, column: $0) } }
+  }
+
   /// Opacity in the paper's hollows, where graphite barely reaches.
   private static let hollow: Float = 0.2
 

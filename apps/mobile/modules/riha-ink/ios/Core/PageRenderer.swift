@@ -58,8 +58,14 @@ enum PageRenderer {
         if part.width != nil { c.replacePathWithStrokedPath() }
         c.clip()
         c.setAlpha(part.alpha)
+        // Soft edges would leave faint lines where tiles meet. The clip above keeps its own.
+        c.setShouldAntialias(false)
         c.scaleBy(x: 1, y: -1)
-        c.draw(tile, in: CGRect(x: 0, y: -Pencil.tileSize, width: Pencil.tileSize, height: Pencil.tileSize), byTiling: true)
+        // Not `byTiling`: it rounds tiles to whole pixels, so the grain would jump when the pen lifts.
+        for cell in Pencil.cells(over: c.boundingBoxOfClipPath.applying(CGAffineTransform(scaleX: 1, y: -1))) {
+          let frame = cell.frame
+          c.draw(tile, in: CGRect(x: frame.minX, y: -frame.maxY, width: frame.width, height: frame.height))
+        }
         c.restoreGState()
       } else if part.width != nil {
         c.setStrokeColor(part.color.faded(part.alpha)); c.strokePath()
@@ -146,7 +152,7 @@ enum PageRenderer {
   private final class PartLayer: CALayer {
     let shape = CAShapeLayer()
     private let grain: CGImage?
-    private var tiles: Set<[Int]> = []
+    private var tiles: Set<Pencil.Cell> = []
     var hasGrain: Bool { grain != nil }
 
     init(grain: CGImage?) {
@@ -166,15 +172,12 @@ enum PageRenderer {
 
     /// Lays tiles where the stroke has grown to.
     func cover(_ area: CGRect) {
-      guard let grain, !area.isNull else { return }
-      let side = Pencil.tileSize
-      for row in Int(floor(area.minY / side))...Int(floor(area.maxY / side)) {
-        for column in Int(floor(area.minX / side))...Int(floor(area.maxX / side)) where tiles.insert([row, column]).inserted {
-          let tile = CALayer()
-          tile.frame = CGRect(x: CGFloat(column) * side, y: CGFloat(row) * side, width: side, height: side)
-          tile.contents = grain
-          addSublayer(tile)
-        }
+      guard let grain else { return }
+      for cell in Pencil.cells(over: area) where tiles.insert(cell).inserted {
+        let tile = CALayer()
+        tile.frame = cell.frame
+        tile.contents = grain
+        addSublayer(tile)
       }
     }
   }

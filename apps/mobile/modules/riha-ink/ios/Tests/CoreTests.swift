@@ -141,6 +141,27 @@ final class CoreTests: XCTestCase {
     XCTAssertGreaterThan(TextLayout.height("Hello\nthere", style, width: 400), TextLayout.height("Hello", style, width: 400) * 1.7)
   }
 
+  /// Live ink shows the grain at exact places, so finished ink may not round them to whole pixels.
+  func testGrainStaysInPlaceAcrossThePage() throws {
+    // A tile is 89.5 pixels wide here, so the grain falls on the same pixels again every second tile.
+    let scale: CGFloat = 89.5 / Pencil.tileSize
+    func pixels(movedBy tiles: (x: CGFloat, y: CGFloat)) throws -> Data {
+      let x = tiles.x * Pencil.tileSize, y = tiles.y * Pencil.tileSize
+      let line = Stroke(
+        pen: .pencil, color: -0x100_0000,
+        pts: [Float(x) + 12, Float(y) + 20, 16, 0, Float(x) + 70, Float(y) + 50, 16, 0], shape: true, nib: 16
+      )
+      let page = try Exporter.picture([line], on: nil, region: PageSpec().bounds, scale: scale)
+      let part = try XCTUnwrap(page.cropping(to: CGRect(x: x * scale, y: y * scale, width: 240, height: 180)))
+      let copy = try XCTUnwrap(Raster.context(width: part.width, height: part.height))
+      copy.draw(part, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+      return Data(bytes: try XCTUnwrap(copy.data), count: copy.bytesPerRow * copy.height)
+    }
+    let corner = try pixels(movedBy: (0, 0))
+    XCTAssertTrue(corner.contains { $0 != 0 })
+    XCTAssertEqual(try pixels(movedBy: (14, 20)), corner)
+  }
+
   func testGrainMatchesAndroid() {
     // Of what Pencil.grain() returns in Kotlin.
     let hash = SHA256.hash(data: Data(Pencil.grain)).map { String(format: "%02x", $0) }.joined()
