@@ -27,12 +27,14 @@ import { usePageTextSearch } from "@/hooks/usePageTextSearch";
 import { cn } from "@/lib/cn";
 import { toArgb } from "@/lib/color";
 import { THEME_COLORS } from "@/lib/design-tokens";
+import { isIpad } from "@/lib/ipad";
 import { LANGUAGES } from "@/lib/languages";
 import { nextPage } from "@/lib/next-page";
 import { pageSpec } from "@/lib/page-spec";
 import { matchPage } from "@/lib/search";
 import {
 	type ImportedPicture,
+	RihaInk,
 	type RihaInkRef,
 	RihaInkView,
 	type SelectionEvent,
@@ -45,6 +47,7 @@ import {
 	getDocument,
 	insertPages,
 	setLastPage,
+	setLastPosition,
 	touchDocument,
 	updatePages,
 	useLibraryStore,
@@ -77,7 +80,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const { id, pages } = document;
 	const ink = useRef<RihaInkRef>(null);
 
-	const { vertical, fingerMode, stylusSeen, languages, openTabs } = useSettingsStore();
+	const { vertical, fingerMode, stylusSeen, languages, tabs, openTabs } =
+		useSettingsStore();
 	const toolState = useToolStore();
 	const [reading, setReading] = useState(false);
 	const [zoomWindow, setZoomWindow] = useState(false);
@@ -104,6 +108,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	);
 	const requested = params.page ? pages.findIndex((page) => page.id === params.page) : -1;
 	const [initialPage] = useState(requested >= 0 ? requested : document.lastPage);
+	const [initialPosition] = useState(
+		requested >= 0 ? null : (document.lastPosition ?? null),
+	);
 	const found = usePageTextSearch(query ?? "");
 	const matches = useMemo(() => {
 		const lines = new Map(found.rows.map((row) => [row.pageId, row.lines]));
@@ -121,13 +128,26 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	);
 
 	const items = useLibraryStore((state) => state.items);
-	const tabs = openTabs.flatMap((tab) => {
+	const tabNotes = openTabs.flatMap((tab) => {
 		const item = items[tab];
 		return item?.kind === "document" && item.trashedAt === null ? [item] : [];
 	});
 
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- records the open note in persisted settings
-	useEffect(() => openTab(id), [id]);
+	useEffect(() => {
+		if (!tabs) return;
+		for (const closed of openTab(id)) void RihaInk.closeDocument(closed, []);
+	}, [id, tabs]);
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- frees native memory once the note is left, unless it stays open as a tab
+	useEffect(
+		() => () => {
+			const settings = useSettingsStore.getState();
+			if (settings.tabs && settings.openTabs.includes(id)) return;
+			const pageIds = getDocument(id)?.pages.map((page) => page.id) ?? [];
+			void RihaInk.closeDocument(id, pageIds);
+		},
+		[id],
+	);
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- keeps background OTA reloads from wiping the open editor's undo stack
 	useEffect(() => deferOtaReload(), []);
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- Android's back button is outside React
@@ -171,12 +191,12 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 		if (tab !== id) router.replace({ pathname: "/note/[id]", params: { id: tab } });
 	};
 	const handleCloseTab = (tab: string) => {
-		const others = tabs.filter((other) => other.id !== tab);
+		const others = tabNotes.filter((other) => other.id !== tab);
 		if (tab === id) {
 			const next = others.at(-1);
 			if (next) switchTo(next.id);
 			else router.back();
-		}
+		} else void RihaInk.closeDocument(tab, []);
 		closeTab(tab);
 	};
 	const placePicture = async (picture: ImportedPicture | null | undefined) => {
@@ -200,6 +220,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	/** The recognizer cannot tell languages apart, so it starts with the one used last. */
 	const handleConvert = (language = languages[0] ?? "en-US") =>
 		void attempt(async () => {
+			// Opens the empty dialog on iPad, to try its design before reading works there.
+			if (isIpad) return setConverted("");
 			const text = await ink.current?.readSelection(language);
 			// Even without a result, so another language can be tried.
 			if (text || languages.length > 1) setConverted(text ?? "");
@@ -244,9 +266,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					}
 				/>
 			)}
-			{tabs.length > 1 && !reading && !fullScreen && (
+			{tabs && tabNotes.length > 1 && !reading && !fullScreen && (
 				<TabStrip
-					documents={tabs}
+					documents={tabNotes}
 					activeId={id}
 					onSelect={switchTo}
 					onClose={handleCloseTab}
@@ -267,7 +289,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					}
 					onCamera={() => void attempt(async () => placePicture(await takePhoto()))}
 					onClearPage={() => void ink.current?.clearPage(false)}
-					onElement={(element) => void ink.current?.insertElement(element)}
+					onElement={(element) =>
+						void attempt(async () => ink.current?.insertElement(element))
+					}
 				/>
 			)}
 			{query !== null && (
@@ -291,6 +315,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					style={{ flex: 1 }}
 					documentId={id}
 					initialPage={initialPage}
+					initialPosition={initialPosition}
 					pages={specs}
 					vertical={vertical}
 					tool={tool}
@@ -303,6 +328,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						setCurrent(index);
 						setLastPage(id, index);
 					}}
+					onRest={({ nativeEvent: { page, x, y, zoom } }) =>
+						setLastPosition(id, page, { x, y, zoom })
+					}
 					onPageSaved={({ nativeEvent }) => {
 						bumpPage(nativeEvent.id);
 						pageEdited(nativeEvent.id);

@@ -129,7 +129,7 @@ class Layers(private val currentItems: (String) -> List<Item>, private val isBus
     val appended = items.size >= old.size && old.indices.all { old[it] === items[it] }
     if (appended && items.drop(old.size).all { PageRenderer.rank(it) == 2 }) {
       val fresh = items.subList(old.size, items.size).toList()
-      if (!merge && fresh.size <= MAX_LOOSE) {
+      if (!merge && fresh.sumOf { if (it is Stroke) it.paths.size else 1 } <= MAX_LOOSE) {
         layer.loose = fresh
         main.removeCallbacks(settle)
         main.postDelayed(settle, REST_MS)
@@ -181,6 +181,7 @@ class Layers(private val currentItems: (String) -> List<Item>, private val isBus
 
   private companion object {
     const val REST_MS = 700L
+    /** Paths, which all have to be drawn again every frame. */
     const val MAX_LOOSE = 40
   }
 }

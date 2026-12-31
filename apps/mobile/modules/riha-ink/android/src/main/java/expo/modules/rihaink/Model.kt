@@ -54,8 +54,8 @@ class Stroke(
     r
   }
 
-  /** Built once per stroke; Path is safe to draw from several threads once built. */
-  val path: InkPath by lazy { StrokeGeometry.path(this) }
+  /** See [StrokeGeometry.paths]. Built once per stroke; Path is safe to draw from several threads once built. */
+  val paths by lazy { StrokeGeometry.paths(this) }
 
   val constantWidth get() = shape || pen == Pen.BALL || pen == Pen.HIGHLIGHTER
 

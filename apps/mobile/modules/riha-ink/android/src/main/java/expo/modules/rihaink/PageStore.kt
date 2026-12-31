@@ -76,6 +76,12 @@ object PageStore {
     for (id in live.keys) if (id !in keep && !unsaved.containsKey(id)) live.remove(id)
   }
 
+  /** Drops the pages of a document that was closed. */
+  fun forget(ids: List<String>) {
+    flush()
+    for (id in ids) if (!unsaved.containsKey(id)) live.remove(id)
+  }
+
   fun forgetAll() { live.clear() }
 
   fun copy(from: String, to: String) {

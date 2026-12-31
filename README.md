@@ -68,6 +68,20 @@ cd apps/mobile/android && ./gradlew :riha-ink:testDebugUnitTest   # ink maths
 
 Expo Go does not work, because the drawing surface is native code.
 
+### On an iPad
+
+An early version for trying the UI with an Apple Pencil. It can do what the Android app does, except reading handwriting, searching inside notes and backing up to Google Drive. Until then, use "Back up everything" in Settings for notes you cannot lose. It does not update itself.
+
+Needs a Mac with Xcode, signed in to an Apple ID under Settings, Accounts, and CocoaPods (`brew install cocoapods`).
+
+```sh
+cd apps/mobile
+bunx expo run:ios --device --configuration Release
+swift test --package-path modules/riha-ink/ios   # ink, shapes, page files, PDFs and backups
+```
+
+With a free Apple ID the app stops opening after 7 days. Run the command again to renew it. The notes stay, as long as you do not delete the app.
+
 ## How it fits together
 
 | Part                                                      | Where                                          |

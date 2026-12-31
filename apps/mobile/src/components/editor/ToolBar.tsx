@@ -28,6 +28,7 @@ import {
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
 import { type Anchor, measure, Popover } from "@/components/ui/Popover";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import type { ToolType } from "@/modules/riha-ink";
 import { selectTool, useToolStore } from "@/stores/tool-store";
 
@@ -148,6 +149,7 @@ export const ToolBar = ({
 		<View className="border-t border-border bg-bar">
 			{tablet ? (
 				<View className="h-12 flex-row items-center justify-center px-2">
+					{fullScreen && <WindowControlsSpace />}
 					{tools}
 					<View className="mx-1.5 h-6 w-px shrink-0 bg-border" />
 					<ScrollView
@@ -161,6 +163,7 @@ export const ToolBar = ({
 				</View>
 			) : (
 				<View className="h-12 flex-row items-center">
+					{fullScreen && <WindowControlsSpace />}
 					<ScrollView
 						horizontal
 						showsHorizontalScrollIndicator={false}

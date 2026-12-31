@@ -7,7 +7,16 @@
 		"icon": "./assets/images/icon.png",
 		"scheme": "rihanotes",
 		"userInterfaceStyle": "automatic",
-		"platforms": ["android"],
+		"platforms": ["android", "ios"],
+		"ios": {
+			"bundleIdentifier": "com.nexzen.rihanotes",
+			"supportsTablet": true,
+			"isTabletOnly": true,
+			"requireFullScreen": false,
+			"infoPlist": {
+				"NSPhotoLibraryAddUsageDescription": "Allow Riha Notes to save pictures of your notes."
+			}
+		},
 		"android": {
 			"package": "com.nexzen.rihanotes",
 			"adaptiveIcon": {

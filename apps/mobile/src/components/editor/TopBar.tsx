@@ -14,6 +14,7 @@ import { AppText } from "@/components/ui/AppText";
 import { IconButton } from "@/components/ui/IconButton";
 import { type Anchor, measure } from "@/components/ui/Popover";
 import { Icon } from "@/components/ui/styled";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 
 interface TopBarProps {
 	title: string;
@@ -37,6 +38,7 @@ export const TopBar = (props: TopBarProps) => {
 	const wide = useWindowDimensions().width >= 700;
 	return (
 		<View className="h-12 flex-row items-center bg-nav px-1">
+			<WindowControlsSpace />
 			{/* The buttons keep their size and share the space left over, so a long title is what gives way. */}
 			<View className="shrink-0 grow flex-row">
 				<IconButton

@@ -10,9 +10,17 @@ export interface PageSpec {
 	paper: string;
 	/** Signed ARGB int. */
 	color: number;
-	file: string | null;
+	/** Left out when there is none: on iPad, Expo cannot read null inside a list of records. */
+	file?: string;
 	/** -1 when `file` is a picture. */
 	filePage: number;
+}
+
+/** Where the top left corner of the canvas is on a page, in points. */
+export interface PagePosition {
+	x: number;
+	y: number;
+	zoom: number;
 }
 
 export type ToolType =
@@ -135,6 +143,8 @@ export interface RihaInkViewProps extends ViewProps {
 	ref?: Ref<RihaInkRef>;
 	documentId: string;
 	initialPage: number;
+	/** Null opens at the top of `initialPage`. */
+	initialPosition: PagePosition | null;
 	pages: PageSpec[];
 	vertical: boolean;
 	tool: ToolSpec;
@@ -144,6 +154,8 @@ export interface RihaInkViewProps extends ViewProps {
 	accent: number;
 	onHistoryChange?: Native<{ canUndo: boolean; canRedo: boolean }>;
 	onPageChange?: Native<{ index: number }>;
+	/** Scrolling and zooming came to rest. */
+	onRest?: Native<PagePosition & { page: number }>;
 	onPageSaved?: Native<{ id: string }>;
 	onSelectionChange?: Native<SelectionEvent>;
 	onEmptyTap?: Native<{ x: number; y: number; canPaste: boolean }>;
@@ -199,14 +211,20 @@ export interface Release {
 export type AutoUpdate = "backedUp" | "always" | "never";
 
 type RihaInkEvents = {
+	/** iPad only. */
+	onWindowControlsChange: () => void;
 	/** Part of the update that is downloaded, from 0 to 1. */
 	onUpdateProgress: (event: { done: number }) => void;
 };
 
 declare class RihaInkModule extends NativeModule<RihaInkEvents> {
+	/** iPad only: the room to leave for the window buttons at the top left, or 0. */
+	windowControlsWidth: () => number;
 	/** Saves any pending ink edits to disk immediately. */
 	flushPages: () => Promise<void>;
 	copyPages: (pairs: [from: string, to: string][]) => Promise<void>;
+	/** Frees the undo history and pages of a note that is no longer open. */
+	closeDocument: (id: string, pageIds: string[]) => Promise<void>;
 	deletePages: (ids: string[]) => Promise<void>;
 	deleteAssets: (names: string[]) => Promise<void>;
 	thumbnail: (page: PageSpec, width: number) => Promise<string>;
@@ -221,6 +239,7 @@ declare class RihaInkModule extends NativeModule<RihaInkEvents> {
 	readHandwriting: (pageId: string, tag: string) => Promise<FoundText[]>;
 	listElements: () => Promise<{ id: string; preview: string; mine: boolean }[]>;
 	deleteElement: (id: string) => Promise<void>;
+	/** The iPad asks where in Files to put it, and returns once that is closed. */
 	saveToDownloads: (uri: string, mimeType: string) => Promise<void>;
 	createBackup: (library: string, title: string) => Promise<string>;
 	restoreBackup: (uri: string) => Promise<string>;

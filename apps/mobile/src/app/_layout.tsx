@@ -16,6 +16,7 @@ import { useColorScheme } from "react-native";
 import { UpdateDialog } from "@/components/UpdateDialog";
 import { NoticeHost } from "@/components/ui/NoticeHost";
 import { THEME_COLORS } from "@/lib/design-tokens";
+import { isIpad } from "@/lib/ipad";
 import { keepDriveBackedUp } from "@/services/drive";
 import { prepareLanguages } from "@/services/indexer";
 import { keepUpdated } from "@/services/updates";
@@ -40,6 +41,8 @@ const RootLayout = () => {
 		SplashScreen.hide();
 		// Offline on first launch is fine: Settings offers the download again.
 		prepareLanguages().catch(() => undefined);
+		// The iPad has no Drive backup yet, and Apple does not let apps install their own updates.
+		if (isIpad) return;
 		const stops = [keepDriveBackedUp(), keepUpdated()];
 		return () => stops.forEach((stop) => stop());
 	}, [ready]);
@@ -59,6 +62,8 @@ const RootLayout = () => {
 				<Stack.Screen name="index" options={{ animation: "none" }} />
 				<Stack.Screen name="search" options={{ animation: "none" }} />
 				<Stack.Screen name="favorites" options={{ animation: "none" }} />
+				{/* iPadOS would take strokes that start near the edge for a swipe back. */}
+				<Stack.Screen name="note/[id]" options={{ gestureEnabled: false }} />
 				<Stack.Screen name="folder/[id]" options={{ animation: "slide_from_right" }} />
 			</Stack>
 			<UpdateDialog />

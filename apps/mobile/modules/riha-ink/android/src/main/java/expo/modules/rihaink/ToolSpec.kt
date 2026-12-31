@@ -51,6 +51,13 @@ class ToolSpec : Record {
   val textStyle get() = TextStyle(color, fontSize, font, bold, italic, align, textBackground)
 }
 
+/** Where the top left corner of the screen is on a page, in points. */
+class Position : Record {
+  @Field val x: Float = 0f
+  @Field val y: Float = 0f
+  @Field val zoom: Float = 1f
+}
+
 class Highlight : Record {
   @Field val pageId: String = ""
   @Field val x: Float = 0f

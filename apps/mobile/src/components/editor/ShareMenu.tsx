@@ -2,6 +2,7 @@ import { Download, FileDown, Image, Share } from "lucide-react-native";
 
 import { MenuItem } from "@/components/ui/MenuItem";
 import { PopoverButton } from "@/components/ui/PopoverButton";
+import { isIpad } from "@/lib/ipad";
 import { savePdf, sharePdf, sharePicture } from "@/services/files";
 import { attempt, notify } from "@/stores/notice-store";
 import type { NoteDocument } from "@/types/library";
@@ -32,10 +33,11 @@ export const ShareItems = ({
 			/>
 			<MenuItem
 				icon={Download}
-				label="Save all as PDF to Downloads"
+				label={`Save all as PDF to ${isIpad ? "Files" : "Downloads"}`}
 				onPress={run(async () => {
 					await savePdf(document);
-					notify("Saved to Downloads");
+					// The iPad shows the folder itself, and closing that is not a save.
+					if (!isIpad) notify("Saved to Downloads");
 				})}
 			/>
 			{page && (

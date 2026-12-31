@@ -10,7 +10,11 @@ import { AppText } from "@/components/ui/AppText";
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuHeading, MenuItem } from "@/components/ui/MenuItem";
 import { Segmented } from "@/components/ui/Segmented";
+import { SwitchRow } from "@/components/ui/SwitchRow";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
+import { isIpad } from "@/lib/ipad";
 import { LANGUAGES } from "@/lib/languages";
+import { RihaInk } from "@/modules/riha-ink";
 import { useDriveStore } from "@/services/drive";
 import { pickBackup, shareBackup } from "@/services/files";
 import { addLanguage, removeLanguage } from "@/services/indexer";
@@ -37,7 +41,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 const SettingsScreen = () => {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	const { vertical, fingerMode, languages } = useSettingsStore();
+	const { vertical, fingerMode, languages, tabs, openTabs } = useSettingsStore();
 	const backedUp = useDriveStore((state) => state.email !== null);
 	const [busy, setBusy] = useState<string | null>(null);
 
@@ -61,6 +65,7 @@ const SettingsScreen = () => {
 	return (
 		<View className="flex-1 bg-screen" style={{ paddingTop: insets.top }}>
 			<View className="flex-row items-center border-b border-border px-2 pb-1">
+				<WindowControlsSpace />
 				<IconButton
 					icon={ChevronLeft}
 					label="Back"
@@ -89,8 +94,9 @@ const SettingsScreen = () => {
 							and your palm is ignored. Two fingers always scroll and zoom.
 						</AppText>
 						<AppText variant="caption" tone="muted">
-							Xiaomi pen buttons: one switches between the pen and the eraser, the other
-							undoes.
+							{isIpad
+								? "Double-tap the Apple Pencil to switch between the pen and the eraser."
+								: "Xiaomi pen buttons: one switches between the pen and the eraser, the other undoes."}
 						</AppText>
 						<AppText>Scroll direction</AppText>
 						<Segmented
@@ -102,31 +108,49 @@ const SettingsScreen = () => {
 							onChange={(value) => updateSettings({ vertical: value === "vertical" })}
 						/>
 					</View>
+					<MenuDivider />
+					<SwitchRow
+						label="Tabs"
+						detail="Keeps notes open side by side, with their undo history. Uses more memory."
+						value={tabs}
+						onChange={(value) => {
+							for (const id of openTabs) void RihaInk.closeDocument(id, []);
+							updateSettings({ tabs: value, openTabs: [] });
+						}}
+					/>
 				</Section>
-				<Section title="Handwriting languages">
-					<AppText variant="caption" tone="muted" className="px-4 pt-3 pb-1">
-						Choose every language you write in, so search can find it. Each one is a small
-						download.
-					</AppText>
-					{LANGUAGES.map(({ tag, label, detail }) => (
-						<MenuItem
-							key={tag}
-							label={label}
-							detail={detail}
-							checked={languages.includes(tag)}
-							disabled={busy !== null}
-							onPress={toggleLanguage(tag)}
-						/>
-					))}
-				</Section>
-				<Section title="Automatic backup">
-					<DriveSection busy={busy !== null} run={run} />
-				</Section>
+				{!isIpad && (
+					<>
+						<Section title="Handwriting languages">
+							<AppText variant="caption" tone="muted" className="px-4 pt-3 pb-1">
+								Choose every language you write in, so search can find it. Each one is a
+								small download.
+							</AppText>
+							{LANGUAGES.map(({ tag, label, detail }) => (
+								<MenuItem
+									key={tag}
+									label={label}
+									detail={detail}
+									checked={languages.includes(tag)}
+									disabled={busy !== null}
+									onPress={toggleLanguage(tag)}
+								/>
+							))}
+						</Section>
+						<Section title="Automatic backup">
+							<DriveSection busy={busy !== null} run={run} />
+						</Section>
+					</>
+				)}
 				<Section title="Your notes">
 					<MenuItem
 						icon={Upload}
 						label="Back up everything"
-						detail="Saves one file to Downloads and offers to send it"
+						detail={
+							isIpad
+								? "Makes one file to save or send"
+								: "Saves one file to Downloads and offers to send it"
+						}
 						disabled={busy !== null}
 						onPress={run("backup", shareBackup)}
 					/>
@@ -142,9 +166,11 @@ const SettingsScreen = () => {
 					<MenuDivider />
 					<MenuItem icon={Trash2} label="Trash" onPress={() => router.push("/trash")} />
 				</Section>
-				<Section title="App updates">
-					<UpdateSection busy={busy !== null} run={run} />
-				</Section>
+				{!isIpad && (
+					<Section title="App updates">
+						<UpdateSection busy={busy !== null} run={run} />
+					</Section>
+				)}
 				<AppText variant="caption" tone="muted" className="pt-4 text-center">
 					{backedUp
 						? "Your notes are on this device and in your own Google Drive."

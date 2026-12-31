@@ -111,6 +111,29 @@ class InkMathTest {
 
   @Test fun eraserLeavesMissedStrokesAlone() = assertNull(Eraser.cut(straight(100), 50f, 30f, 10f, 0.4f))
 
+  /** Passes are kept while the stroke is still being drawn, so they must be final by then. */
+  @Test fun settledPassesStayAsTheyAre() {
+    // Wide ink in tight swings: long tapers, and many points skipped when looking for turns.
+    for ((width, swing) in listOf(10f to 30, 30f to 60)) {
+      val b = StrokeBuilder(PenSpec(Pen.PENCIL, 0, width, stabilization = 0.6f, tipSharpness = 1f), hasPressure = true)
+      val early = (0 until 400).map { i ->
+        b.add(abs(i % swing - swing / 2) * 2f, i * 0.1f, 0.5f, i * 4L, 0.1f)
+        val points = b.points(false)
+        val settled = b.settled(points)
+        points.copyOf(settled * STRIDE) to StrokeGeometry.turnarounds(points, settled, width)
+      }
+      val points = b.points(false)
+      val turns = StrokeGeometry.turnarounds(points, b.size, width)
+      assertTrue(early.last().second.size > 2)
+      for ((settled, found) in early) {
+        assertTrue(settled.contentEquals(points.copyOf(settled.size)))
+        assertEquals(found, turns.take(found.size))
+      }
+      // Looking from any pass on finds the same ones after it.
+      assertEquals(turns.drop(1), StrokeGeometry.turnarounds(points, b.size, width, turns[0]))
+    }
+  }
+
   @Test fun stabilizerCalmsShakeButKeepsBothEnds() {
     fun shake(amount: Float): Float {
       val b = StrokeBuilder(PenSpec(Pen.BALL, 0, 1f, stabilization = amount), hasPressure = false)
@@ -160,6 +183,27 @@ class InkMathTest {
     assertTrue((items.single() as Stroke).pts.contentEquals(pts))
     val again = ByteArrayOutputStream().also { PageStore.encode(items, DataOutputStream(it)) }.toByteArray()
     assertTrue(again.contentEquals(file))
+  }
+
+  /** The iPad tests open the same files. If this fails, notes stop moving between iPad and Android. */
+  @Test fun sharedPageFilesOpen() {
+    fun open(name: String) = PageStore.read(java.io.File("../fixtures/$name.ink").also { assertTrue(it.exists()) })
+    val (fountain, picture, text, card) = open("page-v1")
+    assertTrue((fountain as Stroke).pts.contentEquals(floatArrayOf(10f, 20f, 1.5f, 0f, 60f, 24f, 1.75f, 8f, 110f, 20f, 1.25f, 16f)))
+    assertEquals("photo.jpg", (picture as Picture).file)
+    assertEquals("Héllo ✏️", (text as TextBox).text)
+    assertTrue((card as Stroke).shape && card.pen == Pen.HIGHLIGHTER && card.fill == 0x40FFD15C)
+    assertEquals(1.125f, (open("page-v2")[1] as Stroke).nib, 0f)
+  }
+
+  @Test fun notesReopenWhereTheyWereLeft() {
+    fun layout() = PageLayout().apply { pages = List(5) { PageSpec() }; resize(800f, 1000f) }
+    val left = layout().apply { zoom = 1.7f; x = 210f; y = 4321f }
+    val corner = left.viewport(left.current)
+    val again = layout().apply { show(corner.page, corner.x(0f), corner.y(0f), left.zoom) }
+    assertEquals(left.x, again.x, 1f)
+    assertEquals(left.y, again.y, 1f)
+    assertEquals(left.current, again.current)
   }
 
   @Test fun pencilPagesKeepTheirDarknessAndAskForANewerApp() {

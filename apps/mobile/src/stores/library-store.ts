@@ -6,7 +6,7 @@ import { isLive } from "@/lib/library-view";
 import { DEFAULT_PAPER, pageFromPaper } from "@/lib/papers";
 import { putBack } from "@/lib/put-back";
 import { deletePageText, loadItems, saveItems } from "@/services/db";
-import { RihaInk } from "@/modules/riha-ink";
+import { type PagePosition, RihaInk } from "@/modules/riha-ink";
 import type { Folder, LibraryItem, NoteDocument, Page } from "@/types/library";
 
 export type NewPage = Omit<Page, "id" | "bookmarked"> & { bookmarked?: boolean };
@@ -93,8 +93,17 @@ export const renameItem = (id: string, title: string) =>
 	patch(id, { title: title.trim() });
 export const recolorFolder = (id: string, color: string) => patch(id, { color });
 export const toggleStar = (id: string) => patch(id, { starred: !get()[id]?.starred });
+/** Pages go by while scrolling, so the spot on the page is unknown until `setLastPosition`. */
 export const setLastPage = (id: string, lastPage: number) => {
-	if (getDocument(id)?.lastPage !== lastPage) patch(id, { lastPage });
+	if (getDocument(id)?.lastPage !== lastPage)
+		patch(id, { lastPage, lastPosition: undefined });
+};
+export const setLastPosition = (id: string, lastPage: number, next: PagePosition) => {
+	const document = getDocument(id);
+	const last = document?.lastPosition;
+	const same = last?.x === next.x && last.y === next.y && last.zoom === next.zoom;
+	if (document?.lastPage !== lastPage || !same)
+		patch(id, { lastPage, lastPosition: next });
 };
 
 /** Bumps the modified date, at most once every few seconds while writing. */
@@ -142,7 +151,10 @@ export const restoreItem = (id: string) => {
 			const pages = putBack(source.pages, item.pages, deletedFrom.positions);
 			// The note then opens on what was just brought back.
 			const lastPage = pages.findIndex((page) => page.id === item.pages[0]?.id);
-			commit([{ ...source, pages, lastPage, updatedAt: Date.now() }], [id]);
+			commit(
+				[{ ...source, pages, lastPage, lastPosition: undefined, updatedAt: Date.now() }],
+				[id],
+			);
 			return;
 		}
 		commit([pagesOnly]);

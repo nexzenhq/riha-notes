@@ -83,8 +83,18 @@ class StrokeBuilder(private val spec: PenSpec, private val hasPressure: Boolean)
     return if (finished) simplify(smooth, n) else smooth
   }
 
+  /** How many of the unfinished [points] will not change any more, however the stroke goes on. */
+  fun settled(points: FloatArray): Int {
+    if (size < RATE_SAMPLES) return 0
+    val still = max(0, size - radius(sigma(spec.stabilization, interval)))
+    // The taper at the start grows with the stroke until this length.
+    return if (length(points, still) < max(3 * reach, 2 * spec.width)) 0 else still
+  }
+
+  /** Length of a tapered end. */
+  private val reach = spec.width * (when (spec.pen) { Pen.BRUSH -> 5f; Pen.PENCIL -> 2f; else -> 3f }) * spec.tipSharpness
+
   private fun taper(p: FloatArray, n: Int, finished: Boolean) {
-    val reach = spec.width * (when (spec.pen) { Pen.BRUSH -> 5f; Pen.PENCIL -> 2f; else -> 3f }) * spec.tipSharpness
     if (reach <= 0f || n < 3) return
     val total = length(p, n)
     // Dots and tiny ticks stay full weight, or commas and i-dots would vanish.
@@ -112,13 +122,16 @@ class StrokeBuilder(private val spec: PenSpec, private val hasPressure: Boolean)
       Pen.PENCIL -> spec.width * Pencil.widthRatio(pressure, spec.pressureSensitivity)
     }
 
+    private fun sigma(amount: Float, interval: Float) = 0.8f + amount.pow(1.5f) * 9f * (SAMPLE_MS / interval)
+    private fun radius(sigma: Float) = ceil(sigma * 2.2f).toInt()
+
     /**
      * Gaussian blur of x, y and width. [amount] 0 still removes sensor jitter; 1 irons out a shaky hand.
      * The window covers a span of time, so a 240 Hz stylus and a 120 Hz finger feel the same.
      */
     fun smooth(src: FloatArray, n: Int, amount: Float, interval: Float = SAMPLE_MS): FloatArray {
-      val sigma = 0.8f + amount.pow(1.5f) * 9f * (SAMPLE_MS / interval)
-      val radius = ceil(sigma * 2.2f).toInt()
+      val sigma = sigma(amount, interval)
+      val radius = radius(sigma)
       val kernel = FloatArray(radius + 1) { exp(-(it * it) / (2 * sigma * sigma)) }
       val out = src.copyOf(n * STRIDE)
       for (i in 0 until n) {

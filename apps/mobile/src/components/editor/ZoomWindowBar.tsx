@@ -10,7 +10,7 @@ interface ZoomWindowBarProps {
 	onClose: () => void;
 }
 
-/** Matches `ZoomWindow.layout` in Kotlin. */
+/** Matches `ZoomWindow.layout` in Kotlin and Swift. */
 const stripHeight = (canvasHeight: number) => Math.min(canvasHeight * 0.4, 280);
 
 /** Buttons that sit on top of the magnified writing strip. */

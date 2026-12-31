@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { Icon } from "@/components/ui/styled";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import { deleteForever, restoreItem, useLibraryStore } from "@/stores/library-store";
 
 const TrashScreen = () => {
@@ -28,6 +29,7 @@ const TrashScreen = () => {
 	return (
 		<View className="flex-1 bg-screen" style={{ paddingTop: insets.top }}>
 			<View className="flex-row items-center border-b border-border px-2 pb-1">
+				<WindowControlsSpace />
 				<IconButton
 					icon={ChevronLeft}
 					label="Back"

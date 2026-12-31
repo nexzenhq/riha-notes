@@ -7,6 +7,7 @@ import {
 import { shareAsync } from "expo-sharing";
 
 import { PAPER_COLORS } from "@/lib/design-tokens";
+import { isIpad } from "@/lib/ipad";
 import { withOtaDeferred } from "@/lib/ota";
 import { pageSpec } from "@/lib/page-spec";
 import { type ImportedPicture, RihaInk } from "@/modules/riha-ink";
@@ -59,9 +60,19 @@ export const importPdfDocument = async (uri: string, parentId: string | null) =>
 		return createDocument(title, parentId, pages);
 	});
 
+/**
+ * For tasks that open a picker, the camera or a share sheet. An iPad drops such a screen when it
+ * opens while the menu that asked for it is still closing.
+ */
+const withSystemScreen = <T>(task: () => Promise<T>) =>
+	withOtaDeferred(async () => {
+		if (isIpad) await new Promise((resolve) => setTimeout(resolve, 200));
+		return task();
+	});
+
 /** Null when the picker was cancelled. */
 export const pickPdfs = async () => {
-	const result = await withOtaDeferred(() =>
+	const result = await withSystemScreen(() =>
 		getDocumentAsync({
 			type: "application/pdf",
 			multiple: true,
@@ -73,7 +84,7 @@ export const pickPdfs = async () => {
 };
 
 export const pickPictures = async (multiple: boolean): Promise<ImportedPicture[]> =>
-	withOtaDeferred(async () => {
+	withSystemScreen(async () => {
 		const result = await launchImageLibraryAsync({
 			mediaTypes: ["images"],
 			allowsMultipleSelection: multiple,
@@ -85,30 +96,30 @@ export const pickPictures = async (multiple: boolean): Promise<ImportedPicture[]
 	});
 
 export const takePhoto = async (): Promise<ImportedPicture | null> =>
-	withOtaDeferred(async () => {
+	withSystemScreen(async () => {
 		const { granted } = await requestCameraPermissionsAsync();
 		if (!granted)
-			throw new Error("Allow camera access in Android settings to take photos");
+			throw new Error("Allow camera access in the device's settings to take photos");
 		const result = await launchCameraAsync({ mediaTypes: ["images"], quality: 1 });
 		const asset = result.assets?.[0];
 		return asset ? RihaInk.importPicture(asset.uri) : null;
 	});
 
 export const sharePdf = async (document: NoteDocument, pages: Page[] = document.pages) =>
-	withOtaDeferred(async () => {
+	withSystemScreen(async () => {
 		const uri = await RihaInk.exportPdf(pages.map(pageSpec), document.title);
 		await shareAsync(uri, { mimeType: "application/pdf" });
 	});
 
-/** For share sheets that offer no way to keep a file on the device. */
+/** For share sheets that offer no way to keep a file on the device. An iPad asks where in Files to put it. */
 export const savePdf = async (document: NoteDocument) =>
-	withOtaDeferred(async () => {
+	withSystemScreen(async () => {
 		const uri = await RihaInk.exportPdf(document.pages.map(pageSpec), document.title);
 		await RihaInk.saveToDownloads(uri, "application/pdf");
 	});
 
 export const sharePicture = async (page: Page, title: string) =>
-	withOtaDeferred(async () => {
+	withSystemScreen(async () => {
 		const uri = await RihaInk.exportPicture(pageSpec(page), title);
 		await shareAsync(uri, { mimeType: "image/png" });
 	});
@@ -122,21 +133,22 @@ export const applyBackup = (library: string) => {
 	indexNewPages();
 };
 
-/** Keeps a copy in Downloads, then offers to send one elsewhere. */
+/** Keeps a copy in Downloads, then offers to send one elsewhere. The iPad's share sheet can do both. */
 export const shareBackup = async () =>
-	withOtaDeferred(async () => {
+	withSystemScreen(async () => {
 		const now = new Date();
 		const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
 			.map((part) => String(part).padStart(2, "0"))
 			.join("-");
 		const uri = await RihaInk.createBackup(libraryJson(), `Riha Notes ${date}`);
-		await RihaInk.saveToDownloads(uri, "application/octet-stream");
-		await shareAsync(uri, { mimeType: "application/zip" });
+		if (!isIpad) await RihaInk.saveToDownloads(uri, "application/octet-stream");
+		// With a type, an iPad would add ".zip" to the name.
+		await shareAsync(uri, isIpad ? undefined : { mimeType: "application/zip" });
 	});
 
 /** False when the picker was cancelled. */
 export const pickBackup = async () =>
-	withOtaDeferred(async () => {
+	withSystemScreen(async () => {
 		const result = await getDocumentAsync({ type: "*/*", copyToCacheDirectory: false });
 		const asset = result.assets?.[0];
 		if (!asset) return false;
