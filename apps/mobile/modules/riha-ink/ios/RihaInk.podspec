@@ -11,6 +11,8 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
+  # The same version as in Package.swift.
+  s.dependency 'ZIPFoundation', '~> 0.9.21'
 
   s.source_files = '**/*.swift'
   # Core also builds as a Swift package, so its tests run without a device.

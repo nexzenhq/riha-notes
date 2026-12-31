@@ -7,6 +7,8 @@ class Action {
   let pageId: String
   /// What the gesture shows, in page points. The editor puts it on the page and takes it away again.
   let layer = CALayer()
+  /// The same again for the page or the zoom window, whichever the gesture is not in.
+  var mirror: CALayer?
 
   init(_ editor: InkEditorView, _ viewport: Viewport) {
     self.editor = editor
@@ -27,55 +29,122 @@ class Action {
   func isTentative(age: TimeInterval) -> Bool { age < 0.25 }
 }
 
-/// Pen and highlighter. The shape tool draws freehand until shapes are ported.
+/// Pen, highlighter and shape tool.
 final class InkAction: Action {
+  private static let holdSeconds = 0.48
+
+  private let tool: ToolSpec
   private let pen: PenSpec
+  private let isShapeTool: Bool
   private let straight: Bool
   private var builder: StrokeBuilder
-  private var start: CGPoint?
-  private var last = CGPoint.zero
+  private var raw: [Point] = []
+  private var start = Point.zero
+  private var last = Point.zero
+  private var snapped: Shape?
+  private var held = Point.zero
+  private var hold: DispatchWorkItem?
 
   init(_ editor: InkEditorView, _ viewport: Viewport, _ tool: ToolSpec, hasPressure: Bool) {
+    self.tool = tool
     pen = tool.penSpec
+    isShapeTool = tool.type == "shape"
     straight = pen.pen == .highlighter && tool.straight
     builder = StrokeBuilder(pen, hasPressure: hasPressure)
     super.init(editor, viewport)
   }
 
+  deinit { hold?.cancel() }
+
   override func move(_ p: CGPoint, pressure: Float, time: Double) {
-    if start == nil { start = p }
+    let p = Point(Float(p.x), Float(p.y))
+    if raw.isEmpty { start = p; restartHold(p) }
     last = p
-    builder.add(x: Float(p.x), y: Float(p.y), pressure: pressure, time: time, minGap: Float(0.35 * dp))
+    if let snapped {
+      // After a line snaps, its end keeps following the pen.
+      if snapped.kind == .line { self.snapped = line(to: p) }
+      return
+    }
+    builder.add(x: p.x, y: p.y, pressure: pressure, time: time, minGap: Float(0.35 * dp))
+    if raw.last != Point(builder.last.x, builder.last.y) { raw.append(Point(builder.last.x, builder.last.y)) }
+    if Polyline.distance(p, held) > Float(5 * dp) { restartHold(p) }
   }
 
+  private func restartHold(_ p: Point) {
+    held = p
+    hold?.cancel()
+    if !tool.holdForShape || isShapeTool || straight { return }
+    let next = DispatchWorkItem { [weak self] in self?.snap() }
+    hold = next
+    DispatchQueue.main.asyncAfter(deadline: .now() + InkAction.holdSeconds, execute: next)
+  }
+
+  private func snap() {
+    guard let shape = recognize(), shape.kind != .curve else { return }
+    // Letters are small bends and loops too, so those are only tidied when long.
+    let long = StrokeBuilder.length(builder.points(finished: false)) > Float(90 * dp)
+    if (shape.kind == .arc || shape.kind == .freeform) && !long { return }
+    snapped = shape
+    editor.tick(at: viewport.toView(CGPoint(x: CGFloat(last.x), y: CGFloat(last.y))))
+    editor.still { refresh(predicted: nil) }
+  }
+
+  private func recognize() -> Shape? {
+    guard let shape = ShapeRecognizer.recognize(raw), shape.kind == .line else { return ShapeRecognizer.recognize(raw) }
+    start = nearbyEnd(start) ?? start
+    return line(to: last)
+  }
+
+  private func line(to p: Point) -> Shape { ShapeRecognizer.line(start, p, target: nearbyEnd(p)) }
+
+  /// The closest stroke end within reach. Drawn shapes can be joined anywhere along their outline.
+  private func nearbyEnd(_ p: Point) -> Point? {
+    if !tool.snapEnds { return nil }
+    var reach = Float(12 * dp), best: Point?
+    for case let stroke as Stroke in PageStore.shared.load(pageId) where stroke.pen != .highlighter {
+      if !stroke.bounds.insetBy(dx: -CGFloat(reach), dy: -CGFloat(reach)).contains(CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))) { continue }
+      for i in stride(from: 0, to: stroke.count, by: stroke.shape ? 1 : max(1, stroke.count - 1)) {
+        let q = Point(stroke.pts[i * inkStride], stroke.pts[i * inkStride + 1]), d = Polyline.distance(p, q)
+        if d < reach { reach = d; best = q }
+      }
+    }
+    return best
+  }
+
+  private func stroke(_ shape: Shape) -> Stroke {
+    Stroke(
+      pen: pen.pen == .highlighter || pen.pen == .pencil ? pen.pen : .ball, color: pen.color,
+      pts: shape.points.flatMap { [$0.x, $0.y, pen.width, 0] }, shape: true,
+      fill: isShapeTool && tool.fillShapes && shape.closed ? 0x4000_0000 | (pen.color & 0xFFFFFF) : 0, nib: nib
+    )
+  }
+
+  /// See `Stroke.nib`.
+  private var nib: Float { pen.pen == .pencil ? pen.width : 0 }
+
   override func refresh(predicted: CGPoint?) {
-    guard let stroke = stroke(finished: false, predicted: predicted) else { return }
-    PageRenderer.show(stroke, in: layer)
+    if raw.isEmpty { return }
+    let stroke: Stroke
+    if let shape = snapped ?? straightLine { stroke = self.stroke(shape) } else {
+      stroke = Stroke(pen: pen.pen, color: pen.color, pts: builder.points(finished: false, tip: predicted.map(limited)), nib: nib)
+    }
+    for layer in [layer, mirror] { if let layer { PageRenderer.show(stroke, in: layer) } }
+  }
+
+  private var straightLine: Shape? {
+    straight && Polyline.distance(start, last) > 2 ? ShapeRecognizer.line(start, last) : nil
   }
 
   override func end() {
-    guard let stroke = stroke(finished: true, predicted: nil) else { return }
+    hold?.cancel()
+    if raw.isEmpty { return }
+    let shape = snapped ?? (isShapeTool ? recognize() : straightLine)
+    let stroke = shape.map(stroke) ?? Stroke(pen: pen.pen, color: pen.color, pts: builder.points(finished: true), nib: nib)
     editor.edit(pageId, PageStore.shared.load(pageId) + [stroke], loose: [stroke])
+    editor.strokeAdded(viewport, stroke)
   }
 
-  private func stroke(finished: Bool, predicted: CGPoint?) -> Stroke? {
-    guard builder.size > 0, let start else { return nil }
-    if straight && hypot(last.x - start.x, last.y - start.y) > 2 {
-      let end = levelled(from: start, to: last)
-      let pts = [start, end].flatMap { p -> [Float] in [Float(p.x), Float(p.y), pen.width, 0] }
-      return Stroke(pen: pen.pen, color: pen.color, pts: pts, shape: true)
-    }
-    let points = builder.points(finished: finished, tip: predicted.map(limited))
-    return Stroke(pen: pen.pen, color: pen.color, pts: points, nib: pen.pen == .pencil ? pen.width : 0)
-  }
-
-  /// Nearly level or upright lines become exactly that.
-  private func levelled(from a: CGPoint, to b: CGPoint) -> CGPoint {
-    let reach = tan(6 * CGFloat.pi / 180), dx = abs(b.x - a.x), dy = abs(b.y - a.y)
-    if dy < dx * reach { return CGPoint(x: b.x, y: a.y) }
-    if dx < dy * reach { return CGPoint(x: a.x, y: b.y) }
-    return b
-  }
+  override func cancel() { hold?.cancel() }
 
   /// Long guesses overshoot on sharp turns and look like flicker.
   private func limited(_ p: CGPoint) -> (x: Float, y: Float) {
@@ -149,13 +218,13 @@ final class EraseAction: Action {
 
 final class LassoAction: Action {
   private var points: [CGPoint] = []
-  private let picksInk: Bool
+  private let tool: ToolSpec
   private let outline = CAShapeLayer()
 
   init(_ editor: InkEditorView, _ viewport: Viewport, _ tool: ToolSpec) {
-    picksInk = tool.lassoInk
+    self.tool = tool
     super.init(editor, viewport)
-    Selection.style(outline, dp: dp, accent: editor.accent)
+    Selection.dash(outline, dp: dp, accent: editor.accent)
     outline.fillColor = nil
     layer.addSublayer(outline)
   }
@@ -180,86 +249,145 @@ final class LassoAction: Action {
     closed.closeSubpath()
     let box = closed.boundingBox
     if max(box.width, box.height) < 10 * dp { return editor.emptyTap(viewport.toView(first)) }
-    let picked = PageStore.shared.load(pageId).compactMap { $0 as? Stroke }.filter { stroke in
-      guard picksInk, stroke.bounds.intersects(box) else { return false }
+    func hit(_ p: CGPoint) -> Bool { closed.contains(p, using: .evenOdd) }
+    let picked = PageStore.shared.load(pageId).filter { item in
+      guard item.bounds.intersects(box) else { return false }
+      guard let stroke = item as? Stroke else {
+        return (item is Picture ? tool.lassoPictures : tool.lassoText) && hit(CGPoint(x: item.bounds.midX, y: item.bounds.midY))
+      }
+      if !tool.lassoInk { return false }
       let inside = stride(from: 0, to: stroke.pts.count, by: inkStride).filter {
-        closed.contains(CGPoint(x: CGFloat(stroke.pts[$0]), y: CGFloat(stroke.pts[$0 + 1])), using: .evenOdd)
+        hit(CGPoint(x: CGFloat(stroke.pts[$0]), y: CGFloat(stroke.pts[$0 + 1])))
       }
       return inside.count * 2 >= stroke.count
     }
-    if !picked.isEmpty { editor.select(Selection(page: viewport.page, strokes: picked, outline: closed)) }
+    if !picked.isEmpty { editor.select(Selection(page: viewport.page, items: picked, outline: closed, resizing: false)) }
   }
 }
 
-/// Strokes picked with the lasso. The iPad can move them; resizing and turning come with the full port.
-final class Selection {
-  let page: Int
-  var strokes: [Stroke]
-  /// Page points.
-  private(set) var outline: CGPath
-  let layer = CAShapeLayer()
-
-  init(page: Int, strokes: [Stroke], outline: CGPath) {
-    self.page = page
-    self.strokes = strokes
-    self.outline = outline
-  }
-
-  static func style(_ layer: CAShapeLayer, dp: CGFloat, accent: CGColor) {
-    layer.strokeColor = accent
-    layer.fillColor = accent.copy(alpha: 0.07)
-    layer.lineWidth = 1.5 * dp
-    layer.lineDashPattern = [6, 5].map { NSNumber(value: $0 * Double(dp)) }
-  }
-
-  func show(dp: CGFloat, accent: CGColor) {
-    Selection.style(layer, dp: dp, accent: accent)
-    layer.path = outline
-  }
-
-  func grabs(_ p: CGPoint, dp: CGFloat) -> Bool {
-    outline.boundingBox.insetBy(dx: -14 * dp, dy: -14 * dp).contains(p)
-  }
-
-  func move(by offset: CGPoint) {
-    var m = CGAffineTransform(translationX: offset.x, y: offset.y)
-    strokes = strokes.map { $0.transformed(m) }
-    outline = outline.copy(using: &m) ?? outline
-  }
-}
-
-final class MoveAction: Action {
+/// Drags, scales or rotates the current selection.
+final class TransformAction: Action {
   private let selection: Selection
+  private let handle: Selection.Handle
   private var start: CGPoint?
-  private var offset = CGPoint.zero
   private var moved = false
 
-  init(_ editor: InkEditorView, _ viewport: Viewport, _ selection: Selection) {
+  init(_ editor: InkEditorView, _ viewport: Viewport, _ selection: Selection, _ handle: Selection.Handle) {
     self.selection = selection
+    self.handle = handle
     super.init(editor, viewport)
+    layer.anchorPoint = .zero
   }
 
   override func move(_ p: CGPoint, pressure: Float, time: Double) {
     guard let start else { start = p; return }
-    offset = CGPoint(x: p.x - start.x, y: p.y - start.y)
     if !moved {
-      if hypot(offset.x, offset.y) < 4 * dp { return }
+      if hypot(p.x - start.x, p.y - start.y) < 4 * dp { return }
       moved = true
-      selection.strokes.map(PageRenderer.layer).forEach(layer.addSublayer)
+      for item in selection.items.sorted(by: { PageRenderer.rank($0) < PageRenderer.rank($1) }) {
+        layer.addSublayer(PageRenderer.layer(item, scale: viewport.scale * 2))
+      }
       editor.lift(selection)
     }
-    layer.position = offset
-    selection.layer.position = offset
+    func around(_ c: CGPoint, _ m: CGAffineTransform) -> CGAffineTransform {
+      CGAffineTransform(translationX: -c.x, y: -c.y).concatenating(m).concatenating(CGAffineTransform(translationX: c.x, y: c.y))
+    }
+    let frame = selection.frame
+    switch handle {
+    case .move: selection.live = CGAffineTransform(translationX: p.x - start.x, y: p.y - start.y)
+    case .rotate:
+      let c = selection.center
+      let turn = atan2(p.y - c.y, p.x - c.x) - atan2(start.y - c.y, start.x - c.x)
+      // Settle on right angles, which is what people usually aim for.
+      let tilt = atan2(frame[1].y - frame[0].y, frame[1].x - frame[0].x), quarter = CGFloat.pi / 2
+      let nearest = ((tilt + turn) / quarter).rounded() * quarter
+      let settled = abs(tilt + turn - nearest) < 4 * .pi / 180
+      selection.live = around(c, CGAffineTransform(rotationAngle: settled ? nearest - tilt : turn))
+    case .scale(let corner):
+      let o = frame[(corner + 2) % 4], d = CGPoint(x: frame[corner].x - o.x, y: frame[corner].y - o.y)
+      let s = min(max(((p.x - o.x) * d.x + (p.y - o.y) * d.y) / max(d.x * d.x + d.y * d.y, 0.01), 0.08), 20)
+      selection.live = around(o, CGAffineTransform(scaleX: s, y: s))
+    }
   }
 
-  override func end() {
-    selection.layer.position = .zero
-    editor.drop(selection, by: moved ? offset : nil)
+  override func refresh(predicted: CGPoint?) {
+    if !moved { return }
+    layer.setAffineTransform(selection.live)
+    editor.showSelection()
   }
+
+  override func end() { editor.drop(selection, moved: moved) }
 
   override func cancel() {
-    offset = .zero
-    end()
+    selection.live = .identity
+    editor.drop(selection, moved: false)
+  }
+}
+
+/// Pictures are picked with a tap; text boxes open for typing, or move when dragged.
+final class TapAction: Action {
+  private let isText: Bool
+  private var start: CGPoint?
+  private var drag: TransformAction?
+
+  init(_ editor: InkEditorView, _ viewport: Viewport, _ tool: ToolSpec) {
+    isText = tool.type == "text"
+    super.init(editor, viewport)
+  }
+
+  private func hit(_ p: CGPoint) -> Item? {
+    PageStore.shared.load(pageId).last {
+      (isText ? $0 is TextBox : $0 is Picture) && $0.bounds.insetBy(dx: -8 * dp, dy: -8 * dp).contains(p)
+    }
+  }
+
+  override func move(_ p: CGPoint, pressure: Float, time: Double) {
+    if let drag { return drag.move(p, pressure: pressure, time: time) }
+    guard let start else { start = p; return }
+    if hypot(p.x - start.x, p.y - start.y) < 8 * dp { return }
+    guard let item = hit(start) else { return }
+    let selection = Selection(page: viewport.page, items: [item], resizing: !isText)
+    editor.select(selection)
+    let drag = TransformAction(editor, viewport, selection, .move)
+    drag.move(start, pressure: pressure, time: time)
+    drag.move(p, pressure: pressure, time: time)
+    layer.addSublayer(drag.layer)
+    self.drag = drag
+  }
+
+  override func refresh(predicted: CGPoint?) { drag?.refresh(predicted: predicted) }
+
+  override func end() {
+    if let drag {
+      drag.end()
+      if isText { editor.clearSelection() }
+      return
+    }
+    guard let start else { return }
+    let item = hit(start)
+    if isText {
+      editor.editText(page: viewport.page, item as? TextBox, at: start)
+    } else if let item {
+      editor.select(Selection(page: viewport.page, items: [item], resizing: true))
+    } else { editor.emptyTap(viewport.toView(start)) }
+  }
+
+  override func cancel() { drag?.cancel() }
+}
+
+/// Moves or resizes the zoom window's frame on the page.
+final class ZoomBoxAction: Action {
+  private let resizing: Bool
+  private var last: CGPoint?
+
+  init(_ editor: InkEditorView, _ viewport: Viewport, resizing: Bool) {
+    self.resizing = resizing
+    super.init(editor, viewport)
+  }
+
+  override func move(_ p: CGPoint, pressure: Float, time: Double) {
+    if let last { editor.dragZoomBox(from: last, to: p, resizing: resizing) }
+    last = p
   }
 }
 

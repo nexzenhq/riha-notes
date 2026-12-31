@@ -25,7 +25,7 @@ final class PageTile {
   private let base = CALayer()
   private let detail = CALayer()
   private let loose = CALayer()
-  private var looseItems: [(stroke: Stroke, layer: CALayer)] = []
+  private var looseItems: [(item: Item, layer: CALayer)] = []
 
   private var items: [Item] = []
   private var baseScale: CGFloat = 0
@@ -94,11 +94,11 @@ final class PageTile {
     return abs(wanted.scale / scale - 1) < 0.001 && wanted.region.contains(view)
   }
 
-  /// Shows a finished stroke at once, until the pictures have caught up. It may be in place already.
-  func addLoose(_ stroke: Stroke) {
-    let layer = PageRenderer.layer(stroke)
+  /// Shows a finished item at once, until the pictures have caught up. It may be in place already.
+  func addLoose(_ item: Item) {
+    let layer = PageRenderer.layer(item, scale: viewScale * 2)
     loose.addSublayer(layer)
-    looseItems.append((stroke, layer))
+    looseItems.append((item, layer))
   }
 
   private func render() {
@@ -140,8 +140,8 @@ final class PageTile {
       detail.isHidden = false
     }
     let settled = Set(drawn.map(ObjectIdentifier.init)), current = Set(items.map(ObjectIdentifier.init))
-    looseItems.removeAll { stroke, layer in
-      let id = ObjectIdentifier(stroke)
+    looseItems.removeAll { item, layer in
+      let id = ObjectIdentifier(item)
       if !settled.contains(id) && current.contains(id) { return false }
       layer.removeFromSuperlayer()
       return true
