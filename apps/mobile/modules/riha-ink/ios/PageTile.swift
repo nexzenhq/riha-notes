@@ -95,8 +95,10 @@ final class PageTile {
   }
 
   /// Shows a finished item at once, until the pictures have caught up. It may be in place already.
-  func addLoose(_ item: Item) {
-    let layer = PageRenderer.layer(item, scale: viewScale * 2)
+  func addLoose(_ item: Item) { addLoose(item, PageRenderer.layer(item, scale: viewScale * 2)) }
+
+  /// The same with a ready `layer`, which may leave out what the pictures have already.
+  func addLoose(_ item: Item, _ layer: CALayer) {
     loose.addSublayer(layer)
     looseItems.append((item, layer))
   }
@@ -142,7 +144,8 @@ final class PageTile {
     let settled = Set(drawn.map(ObjectIdentifier.init)), current = Set(items.map(ObjectIdentifier.init))
     looseItems.removeAll { item, layer in
       let id = ObjectIdentifier(item)
-      if !settled.contains(id) && current.contains(id) { return false }
+      // An item that was replaced meanwhile stays until its replacement is drawn too.
+      if !settled.contains(id) && (current.contains(id) || stale) { return false }
       layer.removeFromSuperlayer()
       return true
     }

@@ -2,8 +2,13 @@ package expo.modules.rihaink
 
 import android.graphics.Path
 import kotlin.math.abs
+import kotlin.math.IEEErem
+import kotlin.math.PI
 import kotlin.math.acos
+import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 
 /** A stroke's outline or centre line. Handwritten pencil also has a [core], the darker middle. */
 class InkPath(hasCore: Boolean) {
@@ -16,14 +21,55 @@ object StrokeGeometry {
   /** Sharper than this between two segments and the outline is split, so corners never tear. */
   private const val CORNER_RADIANS = 0.5f
 
-  fun path(s: Stroke) = InkPath(s.nib > 0f && !s.constantWidth).also { path(s.pts, s.count, s.constantWidth, s.shape, s.nib, it) }
+  /**
+   * How far the pen may turn, all in all, before a new pass begins. Ink has to turn half way round to
+   * come back over itself, so with less than that no pass ever does.
+   */
+  private const val PASS_RADIANS = 2f
 
-  /** Replaces what is in [out], so a live stroke can keep using the same one. [nib] is only read for the core. */
-  fun path(p: FloatArray, n: Int, constantWidth: Boolean, polyline: Boolean, nib: Float, out: InkPath) {
-    out.line.rewind(); out.core?.rewind()
-    if (n == 0) return
-    if (constantWidth) centerLine(p, n, polyline, out.line) else outline(p, n, nib, out)
+  /**
+   * The paths to draw one after the other. Handwritten pencil gets one per pass, so going over the
+   * same spot again darkens it without lifting the pen. All other ink is a single path.
+   */
+  fun paths(s: Stroke): List<InkPath> {
+    if (s.count == 0) return emptyList()
+    if (s.constantWidth || s.nib <= 0f) return listOf(InkPath(false).also { path(s.pts, s.count, s.constantWidth, s.shape, it) })
+    val ends = listOf(0) + turnarounds(s.pts, s.count, s.nib) + (s.count - 1)
+    return ends.zipWithNext { from, to -> pass(s.pts, s.count, s.nib, from, to) }
   }
+
+  /** For ink of a single path. Replaces what is in [out], so a live stroke can keep using the same one. */
+  fun path(p: FloatArray, n: Int, constantWidth: Boolean, polyline: Boolean, out: InkPath) {
+    out.line.rewind()
+    if (n == 0) return
+    if (constantWidth) centerLine(p, n, polyline, out.line) else outline(p, n, 0, n - 1, 0f, out)
+  }
+
+  /** Where new passes begin. [start] is where one did, and only points after it are looked at. */
+  fun turnarounds(p: FloatArray, n: Int, nib: Float, start: Int = 0): List<Int> {
+    val out = ArrayList<Int>()
+    var anchor = start
+    var heading = Float.NaN
+    var turned = 0f; var least = 0f; var most = 0f
+    for (i in start + 1 until n) {
+      val dx = p[i * STRIDE] - p[anchor * STRIDE]; val dy = p[i * STRIDE + 1] - p[anchor * STRIDE + 1]
+      // Points close together say more about a shaky hand than about where it is going.
+      if (hypot(dx, dy) < nib / 4) continue
+      val next = atan2(dy, dx)
+      if (!heading.isNaN()) turned += (next - heading).IEEErem(2 * PI.toFloat())
+      heading = next
+      least = min(least, turned); most = max(most, turned)
+      if (most - least > PASS_RADIANS) {
+        out.add(anchor)
+        turned = 0f; least = 0f; most = 0f
+      }
+      anchor = i
+    }
+    return out
+  }
+
+  /** Passes share the edge they meet at, so smooth ink shows no joint. */
+  fun pass(p: FloatArray, n: Int, nib: Float, from: Int, to: Int) = InkPath(true).also { outline(p, n, from, to, nib, it) }
 
   /** For constant-width ink: a line that the paint strokes with round caps. */
   private fun centerLine(p: FloatArray, n: Int, polyline: Boolean, out: Path) {
@@ -49,27 +95,29 @@ object StrokeGeometry {
    * For variable-width ink: a filled ribbon. Smooth runs become one ribbon each and a disc
    * covers every run end. All pieces wind counter-clockwise, so overlaps stay solid.
    */
-  private fun outline(p: FloatArray, n: Int, nib: Float, out: InkPath) {
-    disc(p, 0, nib, out)
-    if (n == 1) return
-    val nx = FloatArray(n); val ny = FloatArray(n)
-    var start = 0
-    var i = 1
-    while (i < n) {
-      val end = i == n - 1
-      if (end || turn(p, i) > CORNER_RADIANS) {
-        normals(p, start, i, nx, ny)
+  private fun outline(p: FloatArray, n: Int, from: Int, to: Int, nib: Float, out: InkPath) {
+    if (from == 0) disc(p, 0, nib, out)
+    // Indexed like the points, so what comes before `from` stays unused.
+    val nx = FloatArray(to + 1); val ny = FloatArray(to + 1)
+    var start = from
+    var i = from + 1
+    while (i <= to) {
+      val runEnd = isRunEnd(p, n, i)
+      if (i == to || runEnd) {
+        normals(p, n, start, i, nx, ny)
         ribbon(p, start, i, nx, ny, out.line)
         out.core?.let {
           for (k in start..i) { val share = core(p, k, nib); nx[k] *= share; ny[k] *= share }
           ribbon(p, start, i, nx, ny, it)
         }
-        disc(p, i, nib, out)
+        if (runEnd) disc(p, i, nib, out)
         start = i
       }
       i++
     }
   }
+
+  private fun isRunEnd(p: FloatArray, n: Int, i: Int) = i == 0 || i == n - 1 || turn(p, i) > CORNER_RADIANS
 
   private fun turn(p: FloatArray, i: Int): Float {
     val a = (i - 1) * STRIDE; val b = i * STRIDE; val c = (i + 1) * STRIDE
@@ -82,10 +130,15 @@ object StrokeGeometry {
 
   private fun core(p: FloatArray, i: Int, nib: Float) = Pencil.core(p[i * STRIDE + 2] / nib)
 
-  /** Fills [nx] and [ny] with the way from each point to the edge of the ink. */
-  private fun normals(p: FloatArray, from: Int, to: Int, nx: FloatArray, ny: FloatArray) {
+  /**
+   * Fills [nx] and [ny] with the way from each point to the edge of the ink. Where smooth ink goes on
+   * past an end, so does its direction.
+   */
+  private fun normals(p: FloatArray, n: Int, from: Int, to: Int, nx: FloatArray, ny: FloatArray) {
+    val first = if (isRunEnd(p, n, from)) from else from - 1
+    val last = if (isRunEnd(p, n, to)) to else to + 1
     for (i in from..to) {
-      val a = maxOf(i - 1, from) * STRIDE; val b = minOf(i + 1, to) * STRIDE
+      val a = max(i - 1, first) * STRIDE; val b = min(i + 1, last) * STRIDE
       val dx = p[b] - p[a]; val dy = p[b + 1] - p[a + 1]
       val len = hypot(dx, dy)
       val half = p[i * STRIDE + 2] / 2

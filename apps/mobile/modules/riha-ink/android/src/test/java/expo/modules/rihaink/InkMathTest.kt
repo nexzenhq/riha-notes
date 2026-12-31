@@ -111,6 +111,23 @@ class InkMathTest {
 
   @Test fun eraserLeavesMissedStrokesAlone() = assertNull(Eraser.cut(straight(100), 50f, 30f, 10f, 0.4f))
 
+  /** Passes are kept while the stroke is still being drawn, so they must be final by then. */
+  @Test fun settledPassesStayAsTheyAre() {
+    val b = StrokeBuilder(PenSpec(Pen.PENCIL, 0, 2f, stabilization = 0.6f), hasPressure = true)
+    fun turns() = StrokeGeometry.turnarounds(b.points(false), b.size, 2f)
+    fun draw(samples: IntRange) { for (i in samples) b.add(abs(i % 60 - 30) * 2f, i * 0.1f, 0.5f, i * 4L, 0.1f) }
+    draw(0..500)
+    val settled = b.settled
+    val points = b.points(false).copyOf(settled * STRIDE)
+    val early = turns().filter { it + 1 < settled }
+    draw(501..899)
+    assertTrue(early.size > 10)
+    assertTrue(points.contentEquals(b.points(false).copyOf(settled * STRIDE)))
+    assertEquals(early, turns().take(early.size))
+    // Looking from any pass on finds the same ones after it.
+    assertEquals(turns().drop(5), StrokeGeometry.turnarounds(b.points(false), b.size, 2f, turns()[4]))
+  }
+
   @Test fun stabilizerCalmsShakeButKeepsBothEnds() {
     fun shake(amount: Float): Float {
       val b = StrokeBuilder(PenSpec(Pen.BALL, 0, 1f, stabilization = amount), hasPressure = false)

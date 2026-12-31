@@ -115,13 +115,15 @@ final class Stroke: Item {
   /// Chosen width of a pencil, 0 for other pens. Point widths are compared with it to tell how dark they are.
   let nib: Float
 
-  init(pen: Pen, color: Int32, pts: [Float], shape: Bool = false, fill: Int32 = 0, nib: Float = 0) {
+  /// `paths` is for ink still being drawn, where `pts` are only part of a stroke.
+  init(pen: Pen, color: Int32, pts: [Float], shape: Bool = false, fill: Int32 = 0, nib: Float = 0, paths: [InkPath]? = nil) {
     self.pen = pen
     self.color = color
     self.pts = pts
     self.shape = shape
     self.fill = fill
     self.nib = nib
+    builtPaths = paths
     super.init(bounds: Stroke.measure(pts))
   }
 
@@ -129,15 +131,15 @@ final class Stroke: Item {
   var constantWidth: Bool { shape || pen == .ball || pen == .highlighter }
 
   private static let pathLock = NSLock()
-  private var builtPath: InkPath?
-  /// Built once per stroke, on whichever thread draws it first.
-  var path: InkPath {
+  private var builtPaths: [InkPath]?
+  /// See `StrokeGeometry.paths`. Built once per stroke, on whichever thread draws it first.
+  var paths: [InkPath] {
     Stroke.pathLock.lock()
     defer { Stroke.pathLock.unlock() }
-    if let builtPath { return builtPath }
-    let path = StrokeGeometry.path(pts, constantWidth: constantWidth, polyline: shape, nib: nib)
-    builtPath = path
-    return path
+    if let builtPaths { return builtPaths }
+    let paths = StrokeGeometry.paths(pts, constantWidth: constantWidth, polyline: shape, nib: nib)
+    builtPaths = paths
+    return paths
   }
 
   override func transformed(_ m: CGAffineTransform) -> Stroke {

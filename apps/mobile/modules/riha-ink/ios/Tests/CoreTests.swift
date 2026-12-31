@@ -90,13 +90,54 @@ final class CoreTests: XCTestCase {
   /// Discs and ribbons must wind the same way, or their overlaps turn into holes.
   func testStrokeOutlinesHaveNoHoles() {
     let bent: [Float] = [0, 0, 10, 0, 50, 0, 10, 0, 50, 50, 10, 0, 0, 50, 10, 0]
-    let line = StrokeGeometry.path(bent, constantWidth: false, polyline: false, nib: 0).line
+    let line = StrokeGeometry.paths(bent, constantWidth: false, polyline: false, nib: 0)[0].line
     for x in stride(from: -4.0, through: 53, by: 1) {
       XCTAssertTrue(line.contains(CGPoint(x: x, y: 0.5), using: .winding), "hole at \(x)")
     }
     for y in stride(from: 0.0, through: 50, by: 1) {
       XCTAssertTrue(line.contains(CGPoint(x: 50.5, y: y), using: .winding), "hole at \(y)")
     }
+  }
+
+  func testPencilDarkensOnlyWhereItGoesOverItself() throws {
+    /// The darkest pixel of a pencil line through `points`.
+    func darkest(_ points: [CGPoint]) throws -> UInt8 {
+      let line = Stroke(pen: .pencil, color: -0x100_0000, pts: points.flatMap { [Float($0.x), Float($0.y), 6, 0] }, nib: 6)
+      let c = try XCTUnwrap(Raster.context(width: 400, height: 400))
+      // Not whole pixels per grain tile, so tiles that overlap where they meet would show too.
+      c.scaleBy(x: 3.9, y: 3.9)
+      PageRenderer.draw(c, [line], clip: CGRect(x: 0, y: 0, width: 100, height: 100))
+      let bytes = try XCTUnwrap(c.data).assumingMemoryBound(to: UInt8.self)
+      return stride(from: 3, to: c.bytesPerRow * c.height, by: 4).map { bytes[$0] }.max() ?? 0
+    }
+    // The line and its core in the thickest grain.
+    let once = UInt8((255 * (1 - (1 - Pencil.lineAlpha) * (1 - Pencil.coreAlpha))).rounded()) + 1
+    let there = stride(from: 20.0, through: 80, by: 2).map { CGPoint(x: $0, y: 50) }
+    XCTAssertLessThanOrEqual(try darkest(there), once)
+    XCTAssertGreaterThan(try darkest(there + there.reversed().dropFirst()), once + 15)
+    // Nearly a full circle, so it has joints between passes but never meets itself.
+    let round = stride(from: 0.0, through: 5.5, by: 0.05).map { CGPoint(x: 50 + 30 * cos($0), y: 50 + 30 * sin($0)) }
+    XCTAssertLessThanOrEqual(try darkest(round), once)
+  }
+
+  /// Passes go to the page while the stroke is still being drawn, so they must be final by then.
+  func testSettledPassesStayAsTheyAre() {
+    var builder = StrokeBuilder(PenSpec(pen: .pencil, color: 0, width: 2, stabilization: 0.6), hasPressure: true)
+    var early: (points: [Float], turns: [Int])?
+    for i in 0..<900 {
+      let across = abs(Float(i % 60) - 30)
+      builder.add(x: across * 2, y: Float(i) * 0.1, pressure: 0.5, time: Double(i) * 4, minGap: 0.1)
+      if i == 500 {
+        let points = builder.points(finished: false), settled = builder.settled
+        early = (Array(points.prefix(settled * inkStride)), StrokeGeometry.turnarounds(points, 2).filter { $0 + 1 < settled })
+      }
+    }
+    let points = builder.points(finished: false), turns = StrokeGeometry.turnarounds(points, 2)
+    XCTAssertGreaterThan(early?.turns.count ?? 0, 10)
+    XCTAssertEqual(early?.points, Array(points.prefix(early?.points.count ?? 0)))
+    XCTAssertEqual(early?.turns, Array(turns.prefix(early?.turns.count ?? 0)))
+    // Looking from any pass on finds the same ones after it.
+    XCTAssertEqual(StrokeGeometry.turnarounds(points, 2, from: turns[4]), Array(turns.dropFirst(5)))
   }
 
   func testNotesReopenWhereTheyWereLeft() {

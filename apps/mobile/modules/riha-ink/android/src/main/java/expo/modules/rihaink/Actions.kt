@@ -29,7 +29,10 @@ class InkAction(editor: InkEditorView, viewport: Viewport, private val tool: Too
   private val pen = tool.penSpec
   private val builder = StrokeBuilder(pen, hasPressure)
   private val renderer = PageRenderer()
-  private val livePath = InkPath(hasCore = pen.pen == Pen.PENCIL)
+  private val livePath = InkPath(hasCore = false)
+  /** Finished passes of a pencil, and the point where the next one begins. */
+  private val passes = ArrayList<InkPath>()
+  private var passStart = 0
   /** See [Stroke.nib]. */
   private val nib = if (pen.pen == Pen.PENCIL) pen.width else 0f
   private val isShapeTool = tool.type == "shape"
@@ -46,12 +49,15 @@ class InkAction(editor: InkEditorView, viewport: Viewport, private val tool: Too
     val shape = recognize()
     // Letters are small bends and loops too, so those are only tidied when long.
     val length = StrokeBuilder.length(builder.points(false), builder.size)
-    if (shape != null && shape.kind != Shape.Kind.CURVE && ((shape.kind != Shape.Kind.ARC && shape.kind != Shape.Kind.FREEFORM) || length > 90 * dp)) {
+    if (shape != null && shape.kind != Shape.Kind.CURVE && ((shape.kind != Shape.Kind.ARC && shape.kind != Shape.Kind.FREEFORM) || length > 90 * dp && !isColouringIn())) {
       snapped = shape
       editor.tick()
       editor.invalidate()
     }
   }
+
+  private fun isColouringIn() =
+    nib > 0f && StrokeGeometry.turnarounds(builder.points(false), builder.size, nib).size >= OUTLINE_PASSES
 
   private fun recognize(): Shape? {
     val shape = ShapeRecognizer.recognize(builder.rawPoints())
@@ -136,12 +142,30 @@ class InkAction(editor: InkEditorView, viewport: Viewport, private val tool: Too
     }
     val tip = editor.predictedTip(viewport, builder.lastX, builder.lastY)
     val pts = builder.points(false, tip?.first, tip?.second)
+    val n = pts.size / STRIDE
     val constant = pen.pen == Pen.BALL || pen.pen == Pen.HIGHLIGHTER
-    StrokeGeometry.path(pts, pts.size / STRIDE, constant, false, nib, livePath)
-    renderer.drawInk(c, pen.pen, livePath, pen.color, constant, pen.width)
+    val paths = if (nib > 0f) pencil(pts, n) else listOf(livePath.also { StrokeGeometry.path(pts, n, constant, false, it) })
+    renderer.drawInk(c, pen.pen, paths, pen.color, constant, pen.width)
   }
 
-  private companion object { const val HOLD_MS = 480L }
+  /** All passes so far. Those that cannot change any more are only worked out once. */
+  private fun pencil(pts: FloatArray, n: Int): List<InkPath> {
+    val settled = builder.settled
+    val ends = listOf(passStart) + StrokeGeometry.turnarounds(pts, n, nib, passStart) + (n - 1)
+    val open = ArrayList<InkPath>()
+    ends.zipWithNext { from, to ->
+      val pass = StrokeGeometry.pass(pts, n, nib, from, to)
+      // A pass also depends on the point after it.
+      if (to + 1 < settled) { passes.add(pass); passStart = to } else open.add(pass)
+    }
+    return passes + open
+  }
+
+  private companion object {
+    const val HOLD_MS = 480L
+    /** With more passes than this it is colouring in, not the outline of something. */
+    const val OUTLINE_PASSES = 8
+  }
 }
 
 class EraseAction(editor: InkEditorView, viewport: Viewport, private val tool: ToolSpec) : Action(editor, viewport) {

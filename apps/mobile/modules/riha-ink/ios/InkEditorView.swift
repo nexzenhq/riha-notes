@@ -231,13 +231,14 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
 
   // MARK: - Editing
 
-  private func refresh(_ pageId: String) {
+  func refresh(_ pageId: String) {
     let shown = tiles(of: pageId)
     if shown.isEmpty { return }
     var items = PageStore.shared.load(pageId)
     if !lifted.isEmpty || text.original != nil {
       items = items.filter { !lifted.contains(ObjectIdentifier($0)) && $0 !== text.original }
     }
+    if let action, action.pageId == pageId { items += action.settled }
     shown.forEach { $0.show(items) }
   }
 
@@ -246,7 +247,7 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     [tiles[pageId], zoom?.tile].compactMap { $0 }.filter { $0.spec.id == pageId }
   }
 
-  private func addLoose(_ items: [Item], to pageId: String) {
+  func addLoose(_ items: [Item], to pageId: String) {
     for tile in tiles(of: pageId) { items.forEach(tile.addLoose) }
   }
 
@@ -892,12 +893,14 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     action = next
     actionTouch = touch
     actionStarted = touch.timestamp
-    let page = tiles[next.pageId]?.overlay, panel = zoom?.window.page == viewport.page ? zoom?.tile.overlay : nil
-    (inPanel ? panel : page)?.addSublayer(next.layer)
+    let page = tiles[next.pageId], panel = zoom?.window.page == viewport.page ? zoom?.tile : nil
+    next.tile = inPanel ? panel : page
+    next.tile?.overlay.addSublayer(next.layer)
     if next is InkAction, let other = inPanel ? page : panel {
       let mirror = CALayer()
       next.mirror = mirror
-      other.addSublayer(mirror)
+      next.mirrorTile = other
+      other.overlay.addSublayer(mirror)
     }
     feed(touch, event)
   }

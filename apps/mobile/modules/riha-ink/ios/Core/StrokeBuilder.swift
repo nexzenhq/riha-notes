@@ -71,9 +71,18 @@ struct StrokeBuilder {
     return finished ? StrokeBuilder.simplify(smooth) : smooth
   }
 
+  /// How many of the points will not change any more, however the stroke goes on.
+  var settled: Int {
+    if size < StrokeBuilder.rateSamples { return 0 }
+    // The taper at the start grows with the stroke until this length.
+    if spec.pen != .ball && spec.pen != .highlighter && StrokeBuilder.length(raw) < 3 * reach { return 0 }
+    return max(0, size - StrokeBuilder.window(spec.stabilization, interval).radius)
+  }
+
+  /// Length of a tapered end.
+  private var reach: Float { spec.width * (spec.pen == .brush ? 5 : spec.pen == .pencil ? 2 : 3) * spec.tipSharpness }
+
   private func taper(_ p: inout [Float], finished: Bool) {
-    let factor: Float = spec.pen == .brush ? 5 : spec.pen == .pencil ? 2 : 3
-    let reach = spec.width * factor * spec.tipSharpness
     let n = p.count / inkStride
     if reach <= 0 || n < 3 { return }
     let total = StrokeBuilder.length(p)
@@ -103,12 +112,16 @@ struct StrokeBuilder {
     }
   }
 
+  private static func window(_ amount: Float, _ interval: Float) -> (sigma: Float, radius: Int) {
+    let sigma = 0.8 + pow(amount, 1.5) * 9 * (sampleMs / interval)
+    return (sigma, Int(ceil(sigma * 2.2)))
+  }
+
   /// Gaussian blur of x, y and width. `amount` 0 still removes sensor jitter; 1 irons out a shaky hand.
   /// The window covers a span of time, so a 240 Hz pen and a 120 Hz finger feel the same.
   static func smooth(_ src: [Float], _ amount: Float, interval: Float = sampleMs) -> [Float] {
     let n = src.count / inkStride
-    let sigma = 0.8 + pow(amount, 1.5) * 9 * (sampleMs / interval)
-    let radius = Int(ceil(sigma * 2.2))
+    let (sigma, radius) = window(amount, interval)
     let kernel = (0...radius).map { exp(-Float($0 * $0) / (2 * sigma * sigma)) }
     var out = src
     for i in 0..<n {

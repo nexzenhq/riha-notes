@@ -114,9 +114,9 @@ class PageRenderer(private val grain: Boolean = true) {
       is Stroke -> {
         if (item.fill != 0) {
           ink.style = Paint.Style.FILL; ink.color = item.fill
-          c.drawPath(item.path.line, ink)
+          for (path in item.paths) c.drawPath(path.line, ink)
         }
-        drawInk(c, item.pen, item.path, item.color, item.constantWidth, if (item.count > 0) item.pts[2] else 0f)
+        drawInk(c, item.pen, item.paths, item.color, item.constantWidth, if (item.count > 0) item.pts[2] else 0f)
       }
       is Picture -> Pictures.get(item.file)?.let { bitmap ->
         c.save(); c.concat(item.matrix)
@@ -137,19 +137,22 @@ class PageRenderer(private val grain: Boolean = true) {
   }
 
   /** Finished and live strokes both come through here, so ink never changes when the pen lifts. */
-  fun drawInk(c: Canvas, pen: Pen, path: InkPath, color: Int, constantWidth: Boolean, width: Float) {
+  fun drawInk(c: Canvas, pen: Pen, paths: List<InkPath>, color: Int, constantWidth: Boolean, width: Float) {
     if (color == 0) return
     val paint = if (pen == Pen.PENCIL) graphite else ink
     paint.color = color
     if (constantWidth) { paint.style = Paint.Style.STROKE; paint.strokeWidth = width } else paint.style = Paint.Style.FILL
-    if (pen != Pen.PENCIL) return c.drawPath(path.line, paint)
+    if (pen != Pen.PENCIL) return paths.forEach { c.drawPath(it.line, paint) }
     val alpha = Color.alpha(color) * if (grain) 1f else Pencil.flat
-    paint.alpha = (alpha * Pencil.LINE_ALPHA).toInt()
-    c.drawPath(path.line, paint)
-    paint.alpha = (alpha * Pencil.CORE_ALPHA).toInt()
-    // Shapes have an even width, so their core is the same line drawn thinner.
-    if (constantWidth) paint.strokeWidth = width * Pencil.core(1f)
-    c.drawPath(path.core ?: path.line, paint)
+    for (path in paths) {
+      paint.alpha = (alpha * Pencil.LINE_ALPHA).toInt()
+      paint.strokeWidth = width
+      c.drawPath(path.line, paint)
+      paint.alpha = (alpha * Pencil.CORE_ALPHA).toInt()
+      // Shapes have an even width, so their core is the same line drawn thinner.
+      paint.strokeWidth = width * Pencil.core(1f)
+      c.drawPath(path.core ?: path.line, paint)
+    }
   }
 
   /** Paper, PDF or picture under the ink. */

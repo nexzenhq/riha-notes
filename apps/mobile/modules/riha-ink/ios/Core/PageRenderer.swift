@@ -105,22 +105,27 @@ enum PageRenderer {
 
   /// Finished and live strokes both come through here, so ink never changes when the pen lifts.
   private static func parts(_ stroke: Stroke, grain: Bool) -> [Part] {
-    if stroke.pts.isEmpty { return [] }
-    let path = stroke.path, color = CGColor.argb(stroke.color)
+    guard let first = stroke.paths.first else { return [] }
+    let color = CGColor.argb(stroke.color)
     let width = stroke.constantWidth ? CGFloat(stroke.pts[2]) : nil
     var parts: [Part] = []
-    if stroke.fill != 0 { parts.append(Part(path: path.line, color: .argb(stroke.fill))) }
-    if stroke.pen != .pencil { return parts + [Part(path: path.line, color: color, width: width)] }
+    if stroke.fill != 0 { parts.append(Part(path: first.line, color: .argb(stroke.fill))) }
+    if stroke.pen != .pencil { return parts + [Part(path: first.line, color: color, width: width)] }
     let flat = grain ? 1 : Pencil.flat
     // Shapes have an even width, so their core is the same line drawn thinner.
-    return parts + [
-      Part(path: path.line, color: color, alpha: flat * Pencil.lineAlpha, width: width, grain: grain),
-      Part(path: path.core ?? path.line, color: color, alpha: flat * Pencil.coreAlpha,
-           width: width.map { $0 * CGFloat(Pencil.core(1)) }, grain: grain),
-    ]
+    return parts + stroke.paths.flatMap { path in
+      [
+        Part(path: path.line, color: color, alpha: flat * Pencil.lineAlpha, width: width, grain: grain),
+        Part(path: path.core ?? path.line, color: color, alpha: flat * Pencil.coreAlpha,
+             width: width.map { $0 * CGFloat(Pencil.core(1)) }, grain: grain),
+      ]
+    }
   }
 
   // MARK: - Layers
+
+  /// Every pencil path is a masked layer. A coloured in area has hundreds, so past this it moves as a picture.
+  private static let maxLivePaths = 24
 
   /// The item as a layer in page points, for things that are still moving. `scale` is pixels per
   /// point, for what has to be drawn as a picture.
@@ -128,7 +133,7 @@ enum PageRenderer {
     let layer = CALayer()
     layer.anchorPoint = .zero
     switch item {
-    case let stroke as Stroke: show(stroke, in: layer)
+    case let stroke as Stroke where stroke.paths.count <= maxLivePaths: show(stroke, in: layer)
     case let picture as Picture:
       layer.bounds = CGRect(x: 0, y: 0, width: 1, height: 1)
       layer.setAffineTransform(picture.matrix)
@@ -144,19 +149,24 @@ enum PageRenderer {
   static func show(_ stroke: Stroke, in layer: CALayer) {
     let parts = parts(stroke, grain: true)
     var shown = (layer.sublayers ?? []).compactMap { $0 as? PartLayer }
-    if shown.count != parts.count || zip(shown, parts).contains(where: { $0.hasGrain != $1.grain }) {
+    if zip(shown, parts).contains(where: { $0.hasGrain != $1.grain }) {
       shown.forEach { $0.removeFromSuperlayer() }
-      shown = parts.map { PartLayer(grain: $0.grain ? Pencil.image(stroke.color) : nil) }
-      shown.forEach(layer.addSublayer)
+      shown = []
     }
-    let area = stroke.bounds
+    while shown.count > parts.count { shown.removeLast().removeFromSuperlayer() }
+    for part in parts[shown.count...] {
+      let next = PartLayer(grain: part.grain ? Pencil.image(stroke.color) : nil)
+      layer.addSublayer(next)
+      shown.append(next)
+    }
     for (target, part) in zip(shown, parts) {
       target.opacity = Float(part.alpha)
       target.shape.path = part.path
       target.shape.fillColor = part.width == nil ? part.color : nil
       target.shape.strokeColor = part.width == nil ? nil : part.color
       target.shape.lineWidth = part.width ?? 0
-      target.cover(area)
+      let edge = (part.width ?? 0) / 2
+      target.cover(part.path.boundingBox.insetBy(dx: -edge, dy: -edge))
     }
   }
 
@@ -233,6 +243,13 @@ final class Raster {
 
   /// Nil when nothing changed inside the region.
   func update(_ next: [Item]) -> CGImage? {
+    if let added = addedOnTop(next) {
+      items = next
+      let seen = added.filter { $0.bounds.intersects(region) }
+      if seen.isEmpty { return nil }
+      PageRenderer.draw(context, seen, clip: region)
+      return context.makeImage()
+    }
     let dirty = changedArea(next).intersection(region)
     if items == nil && spec.file != nil {
       PageRenderer.drawBackground(context, spec, scale: scale)
@@ -254,6 +271,13 @@ final class Raster {
     PageRenderer.draw(context, next, clip: area)
     context.restoreGState()
     return context.makeImage()
+  }
+
+  /// The new items if they simply go over all there is, which spares drawing what is below them again.
+  private func addedOnTop(_ next: [Item]) -> [Item]? {
+    guard let items, next.count > items.count, Array(next.prefix(items.count)).isSame(as: items) else { return nil }
+    let added = Array(next.suffix(from: items.count))
+    return added.allSatisfy { PageRenderer.rank($0) == 2 } ? added : nil
   }
 
   private func changedArea(_ next: [Item]) -> CGRect {

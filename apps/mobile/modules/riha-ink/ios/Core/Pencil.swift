@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 
 /// Graphite is drawn in two passes through the same paper grain: the whole line lightly, then a
-/// darker core. Pressing harder widens the core much more than the line. Each pass is one path, so
-/// a stroke never darkens where it overlaps itself, but a second stroke on top does.
+/// darker core. Pressing harder widens the core much more than the line. Going back over a spot darkens
+/// it, with or without lifting the pen: see `StrokeGeometry.paths`.
 /// A port of Pencil.kt; keep them alike.
 enum Pencil {
   /// Opacity of the light pass. Alone it is what a very soft stroke looks like.

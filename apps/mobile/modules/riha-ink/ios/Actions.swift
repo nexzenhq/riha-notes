@@ -9,6 +9,11 @@ class Action {
   let layer = CALayer()
   /// The same again for the page or the zoom window, whichever the gesture is not in.
   var mirror: CALayer?
+  /// Where `layer` and `mirror` are shown.
+  weak var tile: PageTile?
+  weak var mirrorTile: PageTile?
+  /// Parts of the result that the page pictures show already, so `layer` stays light.
+  var settled: [Item] { [] }
 
   init(_ editor: InkEditorView, _ viewport: Viewport) {
     self.editor = editor
@@ -44,6 +49,15 @@ final class InkAction: Action {
   private var snapped: Shape?
   private var held = Point.zero
   private var hold: DispatchWorkItem?
+  /// Finished passes of a pencil, and the point where the ones in `layer` begin.
+  private var passes: [Stroke] = []
+  private var passStart = 0
+  /// Each batch costs new pictures of the page, but every pass in `layer` slows down drawing.
+  private static let passBatch = 12
+  /// With more passes than this it is colouring in, not the outline of something.
+  private static let outlinePasses = 8
+
+  override var settled: [Item] { passes }
 
   init(_ editor: InkEditorView, _ viewport: Viewport, _ tool: ToolSpec, hasPressure: Bool) {
     self.tool = tool
@@ -83,10 +97,15 @@ final class InkAction: Action {
     guard let shape = recognize(), shape.kind != .curve else { return }
     // Letters are small bends and loops too, so those are only tidied when long.
     let long = StrokeBuilder.length(builder.points(finished: false)) > Float(90 * dp)
-    if (shape.kind == .arc || shape.kind == .freeform) && !long { return }
+    if (shape.kind == .arc || shape.kind == .freeform) && (!long || isColouringIn) { return }
     snapped = shape
+    if !passes.isEmpty { passes = []; editor.refresh(pageId) }
     editor.tick(at: viewport.toView(CGPoint(x: CGFloat(last.x), y: CGFloat(last.y))))
     editor.still { refresh(predicted: nil) }
+  }
+
+  private var isColouringIn: Bool {
+    nib > 0 && StrokeGeometry.turnarounds(builder.points(finished: false), nib).count >= InkAction.outlinePasses
   }
 
   private func recognize() -> Shape? {
@@ -126,9 +145,34 @@ final class InkAction: Action {
     if raw.isEmpty { return }
     let stroke: Stroke
     if let shape = snapped ?? straightLine { stroke = self.stroke(shape) } else {
-      stroke = Stroke(pen: pen.pen, color: pen.color, pts: builder.points(finished: false, tip: predicted.map(limited)), nib: nib)
+      let pts = builder.points(finished: false, tip: predicted.map(limited))
+      stroke = nib > 0 ? pencil(pts) : Stroke(pen: pen.pen, color: pen.color, pts: pts)
     }
     for layer in [layer, mirror] { if let layer { PageRenderer.show(stroke, in: layer) } }
+  }
+
+  /// The passes still in the making. Hands older ones to the page once there are enough of them.
+  private func pencil(_ pts: [Float]) -> Stroke {
+    var ends = [passStart] + StrokeGeometry.turnarounds(pts, nib, from: passStart)
+    // A pass also depends on the point after it.
+    let settled = builder.settled, done = ends.lastIndex { $0 + 1 < settled } ?? 0
+    if done >= InkAction.passBatch {
+      let fresh = (0..<done).map { part(pts, Array(ends[$0...$0 + 1])) }
+      passes += fresh
+      passStart = ends[done]
+      ends.removeFirst(done)
+      editor.addLoose(fresh, to: pageId)
+      editor.refresh(pageId)
+    }
+    return part(pts, ends + [pts.count / inkStride - 1])
+  }
+
+  /// The passes between `ends`.
+  private func part(_ pts: [Float], _ ends: [Int]) -> Stroke {
+    Stroke(
+      pen: pen.pen, color: pen.color, pts: Array(pts[ends[0] * inkStride..<(ends[ends.count - 1] + 1) * inkStride]), nib: nib,
+      paths: zip(ends, ends.dropFirst()).map { StrokeGeometry.pass(pts, nib, from: $0, to: $1) }
+    )
   }
 
   private var straightLine: Shape? {
@@ -140,11 +184,21 @@ final class InkAction: Action {
     if raw.isEmpty { return }
     let shape = snapped ?? (isShapeTool ? recognize() : straightLine)
     let stroke = shape.map(stroke) ?? Stroke(pen: pen.pen, color: pen.color, pts: builder.points(finished: true), nib: nib)
-    editor.edit(pageId, PageStore.shared.load(pageId) + [stroke], loose: [stroke])
+    if passes.isEmpty {
+      editor.edit(pageId, PageStore.shared.load(pageId) + [stroke], loose: [stroke])
+    } else {
+      // The page shows the rest of the stroke already, and swaps it for the whole one later.
+      tile?.addLoose(stroke, layer)
+      if let mirror { mirrorTile?.addLoose(stroke, mirror) }
+      editor.edit(pageId, PageStore.shared.load(pageId) + [stroke])
+    }
     editor.strokeAdded(viewport, stroke)
   }
 
-  override func cancel() { hold?.cancel() }
+  override func cancel() {
+    hold?.cancel()
+    if !passes.isEmpty { editor.refresh(pageId) }
+  }
 
   /// Long guesses overshoot on sharp turns and look like flicker.
   private func limited(_ p: CGPoint) -> (x: Float, y: Float) {
