@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 struct PageFileError: Error { let message: String }
@@ -12,16 +13,32 @@ enum PageFile {
   static func encode(_ items: [Item]) -> Data {
     var out = Data()
     func write<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.bigEndian) { out.append(contentsOf: $0) } }
+    func float(_ value: Float) { write(value.bitPattern) }
+    func flag(_ value: Bool) { write(UInt8(value ? 1 : 0)) }
+    /// The nine numbers of Android's Matrix, row by row.
+    func matrix(_ m: CGAffineTransform) { [m.a, m.c, m.tx, m.b, m.d, m.ty, 0, 0, 1].forEach { float(Float($0)) } }
     write(magic)
     write(items.contains { ($0 as? Stroke)?.pen == .pencil } ? version : 1)
     write(Int32(items.count))
     for item in items {
-      if let foreign = item as? ForeignItem { out.append(foreign.bytes) }
-      guard let stroke = item as? Stroke else { continue }
-      write(UInt8(0)); write(stroke.pen.rawValue); write(stroke.color)
-      write(UInt8(stroke.shape ? 1 : 0)); write(stroke.fill); write(Int32(stroke.pts.count))
-      stroke.pts.forEach { write($0.bitPattern) }
-      if stroke.pen == .pencil { write(stroke.nib.bitPattern) }
+      switch item {
+      case let stroke as Stroke:
+        write(UInt8(0)); write(stroke.pen.rawValue); write(stroke.color)
+        flag(stroke.shape); write(stroke.fill); write(Int32(stroke.pts.count))
+        stroke.pts.forEach(float)
+        if stroke.pen == .pencil { float(stroke.nib) }
+      case let picture as Picture:
+        let name = Data(picture.file.utf8)
+        write(UInt8(1)); write(UInt16(name.count)); out.append(name)
+        float(picture.aspect); matrix(picture.matrix)
+      case let box as TextBox:
+        let text = Data(box.text.utf8), style = box.style
+        write(UInt8(2)); write(Int32(text.count)); out.append(text)
+        write(style.color); float(style.size); write(style.font); flag(style.bold); flag(style.italic)
+        write(style.align); write(style.background)
+        float(box.width); matrix(box.matrix)
+      default: preconditionFailure("Unknown item")
+      }
     }
     return out
   }
@@ -39,7 +56,6 @@ enum PageFile {
   }
 
   private static func item(_ reader: inout Reader) throws -> Item {
-    let start = reader.position
     let kind = try reader.byte()
     switch kind {
     case 0:
@@ -48,25 +64,26 @@ enum PageFile {
       let pts = try reader.floats(Int(try reader.int()))
       return Stroke(pen: pen, color: color, pts: pts, shape: shape, fill: fill, nib: pen == .pencil ? try reader.floats(1)[0] : 0)
     case 1:
-      // File name, aspect, 9 matrix values.
-      let name = Int(try reader.byte()) << 8 | Int(try reader.byte())
-      try reader.skip(name + 4 + 36)
+      let length = Int(try reader.byte()) << 8 | Int(try reader.byte())
+      return Picture(file: try reader.text(length), aspect: try reader.floats(1)[0], matrix: try reader.matrix())
     case 2:
-      // Text, then colour, size, font, bold, italic, align, background, width, 9 matrix values.
-      try reader.skip(Int(try reader.int()))
-      try reader.skip(4 + 4 + 4 + 1 + 1 + 4 + 4 + 4 + 36)
+      let text = try reader.text(Int(try reader.int()))
+      let style = TextStyle(
+        color: try reader.int(), size: try reader.floats(1)[0], font: try reader.int(), bold: try reader.byte() != 0,
+        italic: try reader.byte() != 0, align: try reader.int(), background: try reader.int()
+      )
+      return TextBox(text: text, style: style, width: try reader.floats(1)[0], matrix: try reader.matrix())
     default: throw PageFileError(message: "Unknown item \(kind)")
     }
-    return ForeignItem(bytes: reader.bytes(from: start))
   }
 
   private struct Reader {
     private let bytes: [UInt8]
-    private(set) var position = 0
+    private var position = 0
 
     init(data: Data) { bytes = [UInt8](data) }
 
-    mutating func skip(_ count: Int) throws {
+    private mutating func skip(_ count: Int) throws {
       guard count >= 0, count <= bytes.count - position else { throw PageFileError(message: "Page file ends too soon") }
       position += count
     }
@@ -84,7 +101,15 @@ enum PageFile {
       return try (0..<count).map { _ in Float(bitPattern: try word()) }
     }
 
-    func bytes(from start: Int) -> Data { Data(bytes[start..<position]) }
+    mutating func text(_ length: Int) throws -> String {
+      try skip(length)
+      return String(decoding: bytes[position - length..<position], as: UTF8.self)
+    }
+
+    mutating func matrix() throws -> CGAffineTransform {
+      let v = try floats(9).map { CGFloat($0) }
+      return CGAffineTransform(a: v[0], b: v[3], c: v[1], d: v[4], tx: v[2], ty: v[5])
+    }
 
     private mutating func word() throws -> UInt32 {
       try skip(4)

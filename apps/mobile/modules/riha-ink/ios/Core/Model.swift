@@ -19,18 +19,88 @@ struct PageSpec: Equatable {
   var paper = "blank"
   /// Paper colour as an ARGB int.
   var color: Int32 = -1
+  /// PDF or picture in the assets folder shown under the ink.
+  var file: String?
+  /// Page inside the PDF, or -1 when `file` is a picture.
+  var filePage = -1
 
   var bounds: CGRect { CGRect(x: 0, y: 0, width: width, height: height) }
 }
 
 /// Everything on a page. Items are immutable: every edit makes new items and a new list,
 /// which is what lets undo keep plain before/after lists and rendering run on other threads.
-class Item {}
+class Item {
+  /// Page points.
+  let bounds: CGRect
+  fileprivate init(bounds: CGRect) { self.bounds = bounds }
+  func transformed(_ m: CGAffineTransform) -> Item { fatalError("Every kind of item has its own") }
+}
 
-/// A picture or typed text from Android. The iPad cannot show these yet, so they are kept byte for byte.
-final class ForeignItem: Item {
-  let bytes: Data
-  init(bytes: Data) { self.bytes = bytes }
+/// A picture placed on the page. `matrix` maps the unit square onto the page.
+final class Picture: Item {
+  let file: String
+  let aspect: Float
+  let matrix: CGAffineTransform
+
+  init(file: String, aspect: Float, matrix: CGAffineTransform) {
+    self.file = file
+    self.aspect = aspect
+    self.matrix = matrix
+    super.init(bounds: CGRect(x: 0, y: 0, width: 1, height: 1).applying(matrix))
+  }
+
+  override func transformed(_ m: CGAffineTransform) -> Picture {
+    Picture(file: file, aspect: aspect, matrix: matrix.concatenating(m))
+  }
+}
+
+struct TextStyle: Equatable {
+  var color: Int32
+  var size: Float
+  /// Place in the text toolbar's font list.
+  var font: Int32 = 0
+  var bold = false
+  var italic = false
+  /// 0 start, 1 centre, 2 end.
+  var align: Int32 = 0
+  /// Box background colour, 0 for none.
+  var background: Int32 = 0
+}
+
+/// Typed text. `matrix` places the box's own coordinates (origin top left, `width` wide) on the page.
+final class TextBox: Item {
+  let text: String
+  let style: TextStyle
+  let width: Float
+  let matrix: CGAffineTransform
+  /// Of the text, without the padding around it.
+  let height: CGFloat
+
+  init(text: String, style: TextStyle, width: Float, matrix: CGAffineTransform) {
+    self.text = text
+    self.style = style
+    self.width = width
+    self.matrix = matrix
+    height = TextLayout.height(text, style, width: CGFloat(width))
+    super.init(bounds: TextBox.box(CGFloat(width), height).applying(matrix))
+  }
+
+  /// The text with the padding around it, in the box's own coordinates.
+  var box: CGRect { TextBox.box(CGFloat(width), height) }
+
+  private static func box(_ width: CGFloat, _ height: CGFloat) -> CGRect {
+    CGRect(x: 0, y: 0, width: width, height: height).insetBy(dx: -TextLayout.padding, dy: -TextLayout.padding)
+  }
+
+  override func transformed(_ m: CGAffineTransform) -> TextBox {
+    TextBox(text: text, style: style, width: width, matrix: matrix.concatenating(m))
+  }
+
+  func recolored(_ color: Int32) -> TextBox {
+    var style = style
+    style.color = color
+    return TextBox(text: text, style: style, width: width, matrix: matrix)
+  }
 }
 
 final class Stroke: Item {
@@ -44,7 +114,6 @@ final class Stroke: Item {
   let fill: Int32
   /// Chosen width of a pencil, 0 for other pens. Point widths are compared with it to tell how dark they are.
   let nib: Float
-  let bounds: CGRect
 
   init(pen: Pen, color: Int32, pts: [Float], shape: Bool = false, fill: Int32 = 0, nib: Float = 0) {
     self.pen = pen
@@ -53,7 +122,7 @@ final class Stroke: Item {
     self.shape = shape
     self.fill = fill
     self.nib = nib
-    bounds = Stroke.measure(pts)
+    super.init(bounds: Stroke.measure(pts))
   }
 
   var count: Int { pts.count / inkStride }
@@ -71,8 +140,8 @@ final class Stroke: Item {
     return path
   }
 
-  func transformed(_ m: CGAffineTransform) -> Stroke {
-    let scale = Float(sqrt(abs(m.a * m.d - m.b * m.c)))
+  override func transformed(_ m: CGAffineTransform) -> Stroke {
+    let scale = Float(m.meanScale)
     var out = pts
     for i in Swift.stride(from: 0, to: out.count, by: inkStride) {
       let p = CGPoint(x: CGFloat(out[i]), y: CGFloat(out[i + 1])).applying(m)
@@ -112,6 +181,10 @@ extension Array where Element: AnyObject {
   }
 }
 
-extension Array where Element == Stroke {
+extension CGAffineTransform {
+  var meanScale: CGFloat { sqrt(abs(a * d - b * c)) }
+}
+
+extension Array where Element: Item {
   func unionBounds() -> CGRect { reduce(.null) { $0.union($1.bounds) } }
 }

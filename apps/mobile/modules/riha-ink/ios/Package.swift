@@ -5,8 +5,10 @@ import PackageDescription
 let package = Package(
   name: "RihaInkCore",
   platforms: [.macOS(.v13)],
+  // The app gets the same version through RihaInk.podspec.
+  dependencies: [.package(url: "https://github.com/weichsel/ZIPFoundation.git", .upToNextMinor(from: "0.9.21"))],
   targets: [
-    .target(name: "RihaInkCore", path: "Core"),
-    .testTarget(name: "RihaInkCoreTests", dependencies: ["RihaInkCore"], path: "Tests"),
+    .target(name: "RihaInkCore", dependencies: ["ZIPFoundation"], path: "Core"),
+    .testTarget(name: "RihaInkCoreTests", dependencies: ["RihaInkCore", "ZIPFoundation"], path: "Tests"),
   ]
 )

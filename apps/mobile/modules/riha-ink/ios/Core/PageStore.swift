@@ -35,14 +35,18 @@ final class PageStore {
   }
 
   /// Pictures and PDFs. Referenced by file name so backups stay portable.
-  func asset(_ name: String) throws -> URL { folder(root, "assets").appendingPathComponent(try safe(name)) }
+  func asset(_ name: String) throws -> URL { assetsDir.appendingPathComponent(try safe(name)) }
+  var pagesDir: URL { folder(root, "pages") }
+  var assetsDir: URL { folder(root, "assets") }
+  var elementsDir: URL { folder(root, "elements") }
+  func element(_ id: String) throws -> URL { elementsDir.appendingPathComponent("\(try safe(id)).ink") }
   var thumbsDir: URL { folder(cacheRoot, "thumbs") }
   var elementPreviewsDir: URL { folder(cacheRoot, "elements") }
   func file(_ pageId: String) throws -> URL {
-    folder(root, "pages").appendingPathComponent("\(try safe(pageId)).ink")
+    pagesDir.appendingPathComponent("\(try safe(pageId)).ink")
   }
 
-  /// Ids come from JS; never let one point outside its folder.
+  /// Ids come from JS or a backup file; never let one point outside its folder.
   func safe(_ name: String) throws -> String {
     guard !name.isEmpty, name != "..", !name.contains("/"), !name.contains("\\") else {
       throw PageFileError(message: "Bad file name")
@@ -99,6 +103,8 @@ final class PageStore {
     flush()
     lock.withLock { for id in ids where unsaved[id] == nil { live[id] = nil } }
   }
+
+  func forgetAll() { lock.withLock { live = [:] } }
 
   func copy(from: String, to: String) throws {
     flush()

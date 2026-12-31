@@ -1,4 +1,5 @@
 import CoreGraphics
+import CryptoKit
 import XCTest
 
 @testable import RihaInkCore
@@ -8,14 +9,18 @@ final class CoreTests: XCTestCase {
   func testSharedPageFilesOpenAndSaveUnchanged() throws {
     let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .appendingPathComponent("../../fixtures").standardized
-    for (name, strokes, foreign) in [("page-v1", 2, 2), ("page-v2", 2, 1)] {
+    func open(_ name: String) throws -> [Item] {
       let data = try Data(contentsOf: fixtures.appendingPathComponent("\(name).ink"))
       let items = try PageFile.decode(data)
-      XCTAssertEqual(items.filter { $0 is Stroke }.count, strokes)
-      XCTAssertEqual(items.filter { $0 is ForeignItem }.count, foreign)
       XCTAssertEqual(PageFile.encode(items), data)
+      return items
     }
-    let pencil = try XCTUnwrap(PageFile.decode(Data(contentsOf: fixtures.appendingPathComponent("page-v2.ink")))[1] as? Stroke)
+    let page = try open("page-v1")
+    XCTAssertEqual((page[0] as? Stroke)?.pts, [10, 20, 1.5, 0, 60, 24, 1.75, 8, 110, 20, 1.25, 16])
+    XCTAssertEqual((page[1] as? RihaInkCore.Picture)?.file, "photo.jpg")
+    XCTAssertEqual((page[2] as? TextBox)?.text, "Héllo ✏️")
+    XCTAssertEqual((page[3] as? Stroke)?.fill, 0x40FF_D15C)
+    let pencil = try XCTUnwrap(open("page-v2")[1] as? Stroke)
     XCTAssertEqual(pencil.pen, .pencil)
     XCTAssertEqual(pencil.nib, 1.125)
     XCTAssertEqual(pencil.pts, [10, 140, 1, 0, 90, 150, 1.25, 8])
@@ -123,5 +128,22 @@ final class CoreTests: XCTestCase {
     let after = layout.viewport(before.page)
     XCTAssertEqual(after.toPage(focus).x, before.toPage(focus).x, accuracy: 1)
     XCTAssertEqual(after.toPage(focus).y, before.toPage(focus).y, accuracy: 1)
+  }
+
+  func testTextIsAsWideAsItsLongestLine() {
+    let style = TextStyle(color: -1, size: 16)
+    let one = TextLayout.extent("Hello there", style, width: 400)
+    XCTAssertEqual(one.lines, 1)
+    // Boxes are saved this wide, so the text must still fit on its line.
+    XCTAssertEqual(TextLayout.extent("Hello there", style, width: one.width + 3).lines, 1)
+    XCTAssertEqual(TextLayout.extent("Hello\nthere", style, width: 400).lines, 2)
+    XCTAssertEqual(TextLayout.extent("Hello there", style, width: one.width * 0.7).lines, 2)
+    XCTAssertGreaterThan(TextLayout.height("Hello\nthere", style, width: 400), TextLayout.height("Hello", style, width: 400) * 1.7)
+  }
+
+  func testGrainMatchesAndroid() {
+    // Of what Pencil.grain() returns in Kotlin.
+    let hash = SHA256.hash(data: Data(Pencil.grain)).map { String(format: "%02x", $0) }.joined()
+    XCTAssertEqual(hash, "82d453f7474878f28845def15d7df3d0210ad2e8ce7ddcc210e9c316d93270ca")
   }
 }

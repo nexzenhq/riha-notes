@@ -24,6 +24,8 @@ struct PageLayout {
   var y: CGFloat = 0
   /// Pixels per view point. Pages land on whole pixels, so cached pictures stay sharp.
   var pixels: CGFloat = 2
+  /// Space the keyboard or the zoom window covers, so the end of a note can still scroll into view.
+  var bottomInset: CGFloat = 0
   private let gap: CGFloat = 14
 
   /// Page heights at zoom 1, summed. `offsets[i]` is where page i starts.
@@ -72,7 +74,7 @@ struct PageLayout {
 
   func minX(_ page: Int) -> CGFloat { vertical ? 0 : CGFloat(page) * slot }
   func maxX(_ page: Int) -> CGFloat { minX(page) + max(0, pageWidth - size.width) }
-  func maxY(_ page: Int) -> CGFloat { max(0, (vertical ? contentHeight : pageHeight(page)) - size.height) }
+  func maxY(_ page: Int) -> CGFloat { max(0, (vertical ? contentHeight : pageHeight(page)) - size.height + bottomInset) }
 
   mutating func clamp(_ page: Int) {
     x = min(max(x, minX(page)), maxX(page))

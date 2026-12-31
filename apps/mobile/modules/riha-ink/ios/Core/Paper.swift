@@ -1,4 +1,5 @@
-import UIKit
+import CoreGraphics
+import Foundation
 
 extension CGColor {
   /// From the signed ARGB ints that JS sends and page files store.
@@ -23,8 +24,8 @@ enum Paper {
     if spec.paper.hasPrefix("cover-") { return cover(c, String(spec.paper.dropFirst(6)), spec) }
 
     let dark = luminance(spec.color) < 0.4
-    let line = Pencil(c, color: dark ? 0x33FF_FFFF : 0x4050_6A85, width: max(0.6, 0.9 / scale))
-    let strong = Pencil(c, color: dark ? 0x66FF_FFFF : argb(0x8050_6A85), width: max(0.9, 1 / scale))
+    let line = Line(c, color: dark ? 0x33FF_FFFF : 0x4050_6A85, width: max(0.6, 0.9 / scale))
+    let strong = Line(c, color: dark ? 0x66FF_FFFF : argb(0x8050_6A85), width: max(0.9, 1 / scale))
 
     switch spec.paper {
     case "dotted": dots(c, w, h, 5 * mm, line)
@@ -34,7 +35,7 @@ enum Paper {
     case "ruled-wide": rules(0, w, 28 * mm, h - 8 * mm, 9 * mm, line)
     case "ruled-margin":
       rules(0, w, 28 * mm, h - 8 * mm, 7 * mm, line)
-      Pencil(c, color: argb(0x80D9_684F), width: strong.width).line(28 * mm, 0, 28 * mm, h)
+      Line(c, color: argb(0x80D9_684F), width: strong.width).line(28 * mm, 0, 28 * mm, h)
     case "cornell":
       let top = 26 * mm, foot = h - 52 * mm, cue = w * 0.3
       rules(cue, w, top + 7 * mm, foot - 1, 7 * mm, line)
@@ -59,7 +60,7 @@ enum Paper {
   }
 
   /// One line colour and width.
-  private struct Pencil {
+  private struct Line {
     let c: CGContext
     let color: Int32
     let width: CGFloat
@@ -89,26 +90,20 @@ enum Paper {
 
     /// `y` is the baseline.
     func text(_ text: String, _ x: CGFloat, _ y: CGFloat) {
-      let font = UIFont.systemFont(ofSize: 9)
-      UIGraphicsPushContext(c)
-      (text as NSString).draw(
-        at: CGPoint(x: x, y: y - font.ascender),
-        withAttributes: [.font: font, .foregroundColor: UIColor(cgColor: .argb(color))]
-      )
-      UIGraphicsPopContext()
+      TextLayout.draw(c, text, size: 9, color: .argb(color), x: x, y: y)
     }
   }
 
-  private static func rules(_ x0: CGFloat, _ x1: CGFloat, _ from: CGFloat, _ to: CGFloat, _ step: CGFloat, _ p: Pencil) {
+  private static func rules(_ x0: CGFloat, _ x1: CGFloat, _ from: CGFloat, _ to: CGFloat, _ step: CGFloat, _ p: Line) {
     for y in stride(from: from, through: to, by: step) { p.line(x0, y, x1, y) }
   }
 
-  private static func grid(_ w: CGFloat, _ h: CGFloat, _ step: CGFloat, _ p: Pencil) {
+  private static func grid(_ w: CGFloat, _ h: CGFloat, _ step: CGFloat, _ p: Line) {
     for x in stride(from: w.truncatingRemainder(dividingBy: step) / 2, through: w, by: step) { p.line(x, 0, x, h) }
     rules(0, w, h.truncatingRemainder(dividingBy: step) / 2, h, step, p)
   }
 
-  private static func dots(_ c: CGContext, _ w: CGFloat, _ h: CGFloat, _ step: CGFloat, _ p: Pencil) {
+  private static func dots(_ c: CGContext, _ w: CGFloat, _ h: CGFloat, _ step: CGFloat, _ p: Line) {
     let size = max(1.5, p.width * 1.5)
     c.setFillColor(CGColor.argb(p.color).faded(2))
     for y in stride(from: h.truncatingRemainder(dividingBy: step) / 2, through: h, by: step) {
@@ -119,7 +114,7 @@ enum Paper {
     c.fillPath()
   }
 
-  private static func weekly(_ w: CGFloat, _ h: CGFloat, _ line: Pencil, _ strong: Pencil) {
+  private static func weekly(_ w: CGFloat, _ h: CGFloat, _ line: Line, _ strong: Line) {
     let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Notes"]
     let m = 12 * mm, top = 26 * mm
     let cw = (w - m * 2) / 2, ch = (h - top - m) / 4
@@ -131,7 +126,7 @@ enum Paper {
     }
   }
 
-  private static func monthly(_ w: CGFloat, _ h: CGFloat, _ strong: Pencil) {
+  private static func monthly(_ w: CGFloat, _ h: CGFloat, _ strong: Line) {
     let m = 12 * mm, top = 34 * mm
     let cw = (w - m * 2) / 7, ch = (h - top - m) / 6
     for (i, day) in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].enumerated() {
@@ -141,7 +136,7 @@ enum Paper {
     for i in 0...6 { strong.line(m, top + CGFloat(i) * ch, w - m, top + CGFloat(i) * ch) }
   }
 
-  private static func daily(_ w: CGFloat, _ h: CGFloat, _ line: Pencil, _ strong: Pencil) {
+  private static func daily(_ w: CGFloat, _ h: CGFloat, _ line: Line, _ strong: Line) {
     let m = 12 * mm, top = 26 * mm, split = w * 0.55
     let rows = 17, rh = (h - top - m) / CGFloat(rows)
     for i in 0..<rows {
