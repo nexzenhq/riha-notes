@@ -54,7 +54,7 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 - `src/stores/`: Zustand. `library-store` owns notebooks and folders, `tool-store` the pens, `settings-store` the rest.
 - `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup), `updates` (new versions from GitHub).
 - `modules/riha-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `Pencil` the graphite look, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting (one language model in memory at a time) and picture text, `Backup` the zip and the snapshot format, `DriveBackup` the daily upload of what changed, `Updates` installs new versions.
-- `modules/riha-ink/ios/`: a thin iPad version of the engine. `Core/` ports the Kotlin files of the same names, so change both. What is not ported yet says so through `src/lib/ipad.ts`.
+- `modules/riha-ink/ios/`: the engine for iPad, in Swift. `Core/` ports the Kotlin files of the same names, so change both. It must build without UIKit, as its tests run on the Mac. Still Android only: reading handwriting, search inside notes and Google Drive backup. Android only for good: installing updates.
 - Page units are PDF points (1/72 inch), everywhere.
 
 ## Taste
