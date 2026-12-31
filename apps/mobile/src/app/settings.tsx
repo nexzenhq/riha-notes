@@ -148,7 +148,7 @@ const SettingsScreen = () => {
 						label="Back up everything"
 						detail={
 							isIpad
-								? "Coming to iPad"
+								? "Makes one file to save or send"
 								: "Saves one file to Downloads and offers to send it"
 						}
 						disabled={busy !== null}
@@ -157,7 +157,7 @@ const SettingsScreen = () => {
 					<MenuItem
 						icon={Download}
 						label="Restore a backup"
-						detail={isIpad ? "Coming to iPad" : "Adds the backup to what is here"}
+						detail="Adds the backup to what is here"
 						disabled={busy !== null}
 						onPress={run("restore", async () => {
 							if (await pickBackup()) notify("Backup restored");

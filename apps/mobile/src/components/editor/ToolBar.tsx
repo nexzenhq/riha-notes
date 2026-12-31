@@ -29,9 +29,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
 import { type Anchor, measure, Popover } from "@/components/ui/Popover";
 import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
-import { isIpad } from "@/lib/ipad";
 import type { ToolType } from "@/modules/riha-ink";
-import { notify } from "@/stores/notice-store";
 import { selectTool, useToolStore } from "@/stores/tool-store";
 
 import { ElementsPanel } from "./ElementsPanel";
@@ -101,8 +99,6 @@ export const ToolBar = ({
 			return;
 		}
 		selectTool(id);
-		if (isIpad && id === "shape") notify("Shapes stay freehand on iPad for now");
-		if (isIpad && id === "text") notify("Typing on the page is coming to iPad");
 		if (id === "picture") onPicture();
 	};
 

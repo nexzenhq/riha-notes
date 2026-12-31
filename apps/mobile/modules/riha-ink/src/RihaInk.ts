@@ -10,7 +10,8 @@ export interface PageSpec {
 	paper: string;
 	/** Signed ARGB int. */
 	color: number;
-	file: string | null;
+	/** Left out when there is none: on iPad, Expo cannot read null inside a list of records. */
+	file?: string;
 	/** -1 when `file` is a picture. */
 	filePage: number;
 }
@@ -238,6 +239,7 @@ declare class RihaInkModule extends NativeModule<RihaInkEvents> {
 	readHandwriting: (pageId: string, tag: string) => Promise<FoundText[]>;
 	listElements: () => Promise<{ id: string; preview: string; mine: boolean }[]>;
 	deleteElement: (id: string) => Promise<void>;
+	/** The iPad asks where in Files to put it, and returns once that is closed. */
 	saveToDownloads: (uri: string, mimeType: string) => Promise<void>;
 	createBackup: (library: string, title: string) => Promise<string>;
 	restoreBackup: (uri: string) => Promise<string>;

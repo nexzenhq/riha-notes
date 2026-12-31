@@ -10,6 +10,6 @@ export const pageSpec = (page: Page): PageSpec => ({
 	height: page.height,
 	paper: page.paper,
 	color: toArgb(page.color),
-	file: page.file ?? null,
+	file: page.file,
 	filePage: page.filePage ?? -1,
 });
