@@ -58,20 +58,32 @@ enum PageRenderer {
         if part.width != nil { c.replacePathWithStrokedPath() }
         c.clip()
         c.setAlpha(part.alpha)
-        // Soft edges would leave faint lines where tiles meet. The clip above keeps its own.
-        c.setShouldAntialias(false)
-        c.scaleBy(x: 1, y: -1)
-        // Not `byTiling`: it rounds tiles to whole pixels, so the grain would jump when the pen lifts.
-        for cell in Pencil.cells(over: c.boundingBoxOfClipPath.applying(CGAffineTransform(scaleX: 1, y: -1))) {
-          let frame = cell.frame
-          c.draw(tile, in: CGRect(x: frame.minX, y: -frame.maxY, width: frame.width, height: frame.height))
-        }
+        drawGrain(c, tile)
         c.restoreGState()
       } else if part.width != nil {
         c.setStrokeColor(part.color.faded(part.alpha)); c.strokePath()
       } else {
         c.setFillColor(part.color.faded(part.alpha)); c.fillPath()
       }
+    }
+  }
+
+  /// Fills the clipped area. Not `byTiling`: it rounds tiles to whole pixels, so the grain would jump
+  /// when the pen lifts.
+  private static func drawGrain(_ c: CGContext, _ tile: CGImage) {
+    c.setShouldAntialias(false)
+    for cell in Pencil.cells(over: c.boundingBoxOfClipPath) {
+      let frame = cell.frame, pixels = c.convertToDeviceSpace(frame)
+      // Tiles end between pixels. Each pixel belongs to one of them, or lines would show where they meet.
+      let left = pixels.minX.rounded(), top = pixels.minY.rounded()
+      let own = CGRect(x: left, y: top, width: pixels.maxX.rounded() - left, height: pixels.maxY.rounded() - top)
+      c.saveGState()
+      // A clip takes in every pixel it touches, so it stays just clear of the neighbours.
+      c.clip(to: c.convertToUserSpace(own.insetBy(dx: 0.25, dy: 0.25)))
+      c.translateBy(x: frame.minX, y: frame.maxY)
+      c.scaleBy(x: 1, y: -1)
+      c.draw(tile, in: CGRect(origin: .zero, size: frame.size))
+      c.restoreGState()
     }
   }
 

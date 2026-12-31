@@ -159,7 +159,9 @@ final class CoreTests: XCTestCase {
     }
     let corner = try pixels(movedBy: (0, 0))
     XCTAssertTrue(corner.contains { $0 != 0 })
-    XCTAssertEqual(try pixels(movedBy: (14, 20)), corner)
+    let far = try pixels(movedBy: (14, 20))
+    // One step is rounding. Grain that is out of place differs by dozens.
+    XCTAssertLessThanOrEqual(zip(corner, far).map { abs(Int($0) - Int($1)) }.max() ?? 255, 1)
   }
 
   func testGrainMatchesAndroid() {
