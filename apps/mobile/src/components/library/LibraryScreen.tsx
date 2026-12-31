@@ -22,6 +22,7 @@ import { type Anchor, measure } from "@/components/ui/Popover";
 import { PopoverButton } from "@/components/ui/PopoverButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { Icon } from "@/components/ui/styled";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import { cn } from "@/lib/cn";
 import { itemDetail, sortItems } from "@/lib/library-view";
 import { toggleStar, trashItems, useLibraryStore } from "@/stores/library-store";
@@ -144,6 +145,7 @@ export const LibraryScreen = ({
 					paddingRight: insets.right + 8,
 				}}
 			>
+				<WindowControlsSpace />
 				{selection ? (
 					<>
 						<IconButton

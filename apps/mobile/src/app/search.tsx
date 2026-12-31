@@ -10,6 +10,7 @@ import { AppText } from "@/components/ui/AppText";
 import { MenuHeading, MenuItem } from "@/components/ui/MenuItem";
 import { Icon } from "@/components/ui/styled";
 import { TextField } from "@/components/ui/TextField";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
 import { fold } from "@/lib/fold";
 import { isLive } from "@/lib/library-view";
@@ -67,10 +68,11 @@ const SearchScreen = () => {
 	return (
 		<View className="flex-1 bg-screen">
 			<View
-				className="border-b border-border bg-bar px-4 pb-3"
+				className="flex-row justify-center border-b border-border bg-bar px-4 pb-3"
 				style={{ paddingTop: insets.top + 10 }}
 			>
-				<View className="w-full max-w-2xl justify-center self-center">
+				<WindowControlsSpace />
+				<View className="max-w-2xl flex-1 justify-center">
 					<TextField
 						className="pl-11"
 						value={text}

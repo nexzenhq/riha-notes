@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuHeading, MenuItem } from "@/components/ui/MenuItem";
 import { Segmented } from "@/components/ui/Segmented";
 import { SwitchRow } from "@/components/ui/SwitchRow";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import { isIpad } from "@/lib/ipad";
 import { LANGUAGES } from "@/lib/languages";
 import { RihaInk } from "@/modules/riha-ink";
@@ -64,6 +65,7 @@ const SettingsScreen = () => {
 	return (
 		<View className="flex-1 bg-screen" style={{ paddingTop: insets.top }}>
 			<View className="flex-row items-center border-b border-border px-2 pb-1">
+				<WindowControlsSpace />
 				<IconButton
 					icon={ChevronLeft}
 					label="Back"

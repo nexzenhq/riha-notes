@@ -12,6 +12,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { SwitchRow } from "@/components/ui/SwitchRow";
 import { TextField } from "@/components/ui/TextField";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import { cn } from "@/lib/cn";
 import { COVER_COLORS } from "@/lib/design-tokens";
 import {
@@ -65,6 +66,7 @@ const NewNotebookScreen = () => {
 	return (
 		<View className="flex-1 bg-screen" style={{ paddingTop: insets.top }}>
 			<View className="flex-row items-center border-b border-border px-2 pb-1">
+				<WindowControlsSpace />
 				<IconButton icon={X} label="Cancel" onPress={() => router.back()} />
 				<AppText variant="headline" className="flex-1 px-2">
 					New notebook

@@ -23,6 +23,7 @@ import { type Anchor, measure, Popover } from "@/components/ui/Popover";
 import { PromptDialog } from "@/components/ui/PromptDialog";
 import { Segmented } from "@/components/ui/Segmented";
 import { Icon } from "@/components/ui/styled";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import { cn } from "@/lib/cn";
 import { sharePdf } from "@/services/files";
 import {
@@ -163,6 +164,7 @@ export const PagesOverview = ({
 	return (
 		<View className="absolute inset-0 bg-screen" style={{ paddingTop: insets.top }}>
 			<View className="flex-row items-center gap-1 border-b border-border px-2 pb-1">
+				<WindowControlsSpace />
 				<IconButton
 					icon={X}
 					label={selection ? "Stop selecting" : "Close"}
