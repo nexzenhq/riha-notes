@@ -86,18 +86,23 @@ export const ToolStrip = <Id extends string>({
 					>
 						{pinned && selected && (
 							<View pointerEvents="none" className="absolute inset-y-0 -inset-x-1 bg-bar">
-								<Animated.View
-									className="absolute inset-y-0 left-0 justify-center"
-									style={{ opacity: pinned.heldRight }}
-								>
-									<BarDivider />
-								</Animated.View>
-								<Animated.View
-									className="absolute inset-y-0 right-0 justify-center"
-									style={{ opacity: pinned.heldLeft }}
-								>
-									<BarDivider />
-								</Animated.View>
+								{/* Nothing to separate it from while it is alone. */}
+								{width >= 2 * BAR_BUTTON && (
+									<>
+										<Animated.View
+											className="absolute inset-y-0 left-0 justify-center"
+											style={{ opacity: pinned.heldRight }}
+										>
+											<BarDivider />
+										</Animated.View>
+										<Animated.View
+											className="absolute inset-y-0 right-0 justify-center"
+											style={{ opacity: pinned.heldLeft }}
+										>
+											<BarDivider />
+										</Animated.View>
+									</>
+								)}
 							</View>
 						)}
 						<BarButton

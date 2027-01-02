@@ -29,7 +29,8 @@ import {
 	useToolStore,
 } from "@/stores/tool-store";
 
-import { BarButton, BarDivider } from "./Bar";
+import { BarButton, BarScroll } from "./Bar";
+import { BarSplit } from "./BarSplit";
 import { ColorWheel } from "./ColorWheel";
 import { ToolStrip } from "./ToolStrip";
 import { FontPanel, FONTS, TextBackgroundPanel } from "./ToolSettings";
@@ -62,7 +63,7 @@ const FEW_COLORS = 3;
 interface ToolOptionsProps {
 	/** Only the first colours, and the selected one in place of the last of them if it is not there. */
 	few?: boolean;
-	/** Adds the eyedropper, and scrolls the colours on their own so that it stays in view. */
+	/** Adds the eyedropper, and lets every section scroll on its own. */
 	eyedropper?: { active: boolean; onPress: () => void };
 }
 
@@ -93,6 +94,19 @@ const InkPresetRow = ({
 			<ColorWheel />
 		</BarButton>
 	);
+	const pressWidth = (index: number, event: GestureResponderEvent) =>
+		index === presets.width ? edit("width", event) : updateTool(tool, { width: index });
+	const widths = presets.widths.map((width, index) => ({
+		id: String(index),
+		label: `Thickness ${millimetres(width)}`,
+		hint: index === presets.width ? "Opens the thickness slider" : undefined,
+		content: (
+			<View
+				className="w-[22px] rounded-full bg-foreground"
+				style={{ height: 1 + (width / MAX_WIDTH[tool]) * 9 }}
+			/>
+		),
+	}));
 	const pressColor = (index: number, event: GestureResponderEvent) =>
 		index === presets.color ? edit("color", event) : updateTool(tool, { color: index });
 	const colors = presets.colors.map((color, index) => ({
@@ -110,31 +124,34 @@ const InkPresetRow = ({
 
 	return (
 		<View className="h-full min-w-0 shrink flex-row items-center">
-			{presets.widths.map((width, index) => {
-				const selected = index === presets.width;
-				return (
-					<BarButton
-						key={index}
-						label={`Thickness ${millimetres(width)}`}
-						hint={selected ? "Opens the thickness slider" : undefined}
-						selected={selected}
-						onPress={(event) =>
-							selected ? edit("width", event) : updateTool(tool, { width: index })
-						}
-					>
-						<View
-							className="w-[22px] rounded-full bg-foreground"
-							style={{ height: 1 + (width / MAX_WIDTH[tool]) * 9 }}
-						/>
-					</BarButton>
-				);
-			})}
 			{eyedropper ? (
-				<>
-					{/* The colours have room of their own on the other side. */}
-					<View className="shrink-0 pl-2">
-						<BarDivider />
-					</View>
+				<BarSplit
+					start={{
+						id: "widths",
+						content: (
+							<ToolStrip
+								tools={widths}
+								active={String(presets.width)}
+								onPress={(id, event) => pressWidth(Number(id), event)}
+							/>
+						),
+					}}
+					end={{
+						id: "picker",
+						className: "shrink-0",
+						content: (
+							<BarScroll>
+								<BarButton
+									icon={PipetteIcon}
+									label="Pick a colour from the page"
+									selected={eyedropper.active}
+									onPress={eyedropper.onPress}
+								/>
+								{wheel}
+							</BarScroll>
+						),
+					}}
+				>
 					<ToolStrip
 						tools={[
 							...colors,
@@ -145,19 +162,19 @@ const InkPresetRow = ({
 							id === "add" ? openAdd(event) : pressColor(Number(id), event)
 						}
 					/>
-					<View className="shrink-0 pr-2">
-						<BarDivider />
-					</View>
-					<BarButton
-						icon={PipetteIcon}
-						label="Pick a colour from the page"
-						selected={eyedropper.active}
-						onPress={eyedropper.onPress}
-					/>
-					{wheel}
-				</>
+				</BarSplit>
 			) : (
 				<>
+					{widths.map(({ id, content, ...width }, index) => (
+						<BarButton
+							key={id}
+							{...width}
+							selected={index === presets.width}
+							onPress={(event) => pressWidth(index, event)}
+						>
+							{content}
+						</BarButton>
+					))}
 					{wheel}
 					{colors.map(({ id, content, ...color }, index) =>
 						few && index >= FEW_COLORS - 1 && index !== lastShown ? null : (

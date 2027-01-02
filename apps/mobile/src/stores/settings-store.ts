@@ -9,6 +9,9 @@ import type { AutoUpdate } from "@/modules/riha-ink";
 /** What one finger does on the page. `auto` draws until a stylus is used, then scrolls. */
 export type FingerMode = "auto" | "draw" | "scroll";
 
+/** Sections of the editor's bars that can be made wider or narrower. */
+export type BarSection = "history" | "options" | "dockedOptions" | "widths" | "picker";
+
 interface Settings {
 	vertical: boolean;
 	fingerMode: FingerMode;
@@ -19,6 +22,8 @@ interface Settings {
 	layout: "grid" | "list";
 	/** How the editor shows its toolbars. Focus is left out, as a note would open without a way back in sight. */
 	editorLayout: Exclude<EditorLayout, "focus">;
+	/** Width the user dragged a section of a bar to, in dp. */
+	barRoom: Partial<Record<BarSection, number>>;
 	lastPaper: PaperChoice;
 	recentSearches: string[];
 	/** Shows open notes as tabs and keeps their undo history. */
@@ -37,6 +42,7 @@ export const useSettingsStore = create<Settings>()(
 			sort: "date",
 			layout: "grid",
 			editorLayout: "docked",
+			barRoom: {},
 			lastPaper: DEFAULT_PAPER,
 			recentSearches: [],
 			tabs: false,

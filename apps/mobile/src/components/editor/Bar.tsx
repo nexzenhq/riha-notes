@@ -114,6 +114,11 @@ export const Pill = ({
 	</View>
 );
 
+/** Tells a `BarSplit` how wide the row in one of its sections is. */
+export const ContentWidth = createContext<((width: number) => void) | undefined>(
+	undefined,
+);
+
 /** Row that scrolls sideways when it does not fit, and fades out at both ends. */
 export const BarScroll = ({
 	children,
@@ -121,24 +126,28 @@ export const BarScroll = ({
 }: Pick<
 	ComponentProps<typeof Animated.ScrollView>,
 	"children" | "onLayout" | "onScroll"
->) => (
-	<View className="h-full min-w-0 shrink">
-		<Animated.ScrollView
-			{...props}
-			horizontal
-			showsHorizontalScrollIndicator={false}
-			keyboardShouldPersistTaps="handled"
-			contentContainerClassName="h-full items-center px-2"
-		>
-			{children}
-		</Animated.ScrollView>
-		<View
-			pointerEvents="none"
-			className="absolute inset-y-0 left-0 w-2 bg-linear-to-r from-bar to-bar/0"
-		/>
-		<View
-			pointerEvents="none"
-			className="absolute inset-y-0 right-0 w-2 bg-linear-to-l from-bar to-bar/0"
-		/>
-	</View>
-);
+>) => {
+	const onContentWidth = useContext(ContentWidth);
+	return (
+		<View className="h-full min-w-0 shrink">
+			<Animated.ScrollView
+				{...props}
+				onContentSizeChange={onContentWidth}
+				horizontal
+				showsHorizontalScrollIndicator={false}
+				keyboardShouldPersistTaps="handled"
+				contentContainerClassName="h-full items-center px-2"
+			>
+				{children}
+			</Animated.ScrollView>
+			<View
+				pointerEvents="none"
+				className="absolute inset-y-0 left-0 w-2 bg-linear-to-r from-bar to-bar/0"
+			/>
+			<View
+				pointerEvents="none"
+				className="absolute inset-y-0 right-0 w-2 bg-linear-to-l from-bar to-bar/0"
+			/>
+		</View>
+	);
+};

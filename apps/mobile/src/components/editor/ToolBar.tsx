@@ -26,6 +26,7 @@ import type { ToolType } from "@/modules/riha-ink";
 import { isInkTool, selectTool, useToolStore } from "@/stores/tool-store";
 
 import { BarButton, BarDivider, BarScroll, Pill } from "./Bar";
+import { BarSplit } from "./BarSplit";
 import { ElementsPanel } from "./ElementsPanel";
 import { ToolOptions } from "./ToolOptions";
 import { TOOL_SETTINGS } from "./ToolSettings";
@@ -72,7 +73,7 @@ const SLOTS: { id: SlotId; label: string; icon: SolarIcon }[] = [
 export const MoreBar = (props: ComponentProps<typeof ToolOptions>) => {
 	const scrollsItself = useToolStore((state) => isInkTool(state.active));
 	return scrollsItself ? (
-		<Pill className="max-w-full">
+		<Pill className="max-w-full overflow-hidden px-0">
 			<ToolOptions {...props} />
 		</Pill>
 	) : (
@@ -118,34 +119,63 @@ export const ToolBar = ({
 			measure(event, (anchor) => setPanel({ id, anchor }), 32);
 	};
 
-	const row = (
-		<>
-			<View className="h-full shrink-0 flex-row pr-2">
-				<BarButton
-					icon={MicroscopeIcon}
-					label="Zoom window"
-					selected={zoomWindow}
-					onPress={onZoomWindow}
-				/>
-				<BarButton icon={UndoIcon} label="Undo" disabled={!canUndo} onPress={onUndo} />
-				<BarButton icon={RedoIcon} label="Redo" disabled={!canRedo} onPress={onRedo} />
-			</View>
-			<BarDivider />
-			<ToolStrip tools={SLOTS} active={active} onPress={handlePress} />
-			<BarDivider />
-			{docked && (
+	// Keyed by tool, as Android keeps a row scrolled when what is in it gets shorter.
+	const options = docked
+		? {
+				id: "dockedOptions" as const,
 				// As wide whatever the tool, so the tools stay where they are. Gives way before they do.
-				<View className="h-full min-w-40 shrink-100 grow basis-114 flex-row">
-					<BarScroll>
+				className: "min-w-40 shrink-100 grow basis-114",
+				fills: true,
+				content: (
+					<BarScroll key={active}>
 						<ToolOptions />
 					</BarScroll>
-				</View>
-			)}
-			{!docked && oneBar && (
-				<BarScroll>
-					<ToolOptions few />
-				</BarScroll>
-			)}
+				),
+			}
+		: oneBar
+			? {
+					id: "options" as const,
+					content: (
+						<BarScroll key={active}>
+							<ToolOptions few />
+						</BarScroll>
+					),
+				}
+			: undefined;
+
+	const row = (
+		<>
+			<BarSplit
+				start={{
+					id: "history",
+					content: (
+						<BarScroll>
+							<BarButton
+								icon={MicroscopeIcon}
+								label="Zoom window"
+								selected={zoomWindow}
+								onPress={onZoomWindow}
+							/>
+							<BarButton
+								icon={UndoIcon}
+								label="Undo"
+								disabled={!canUndo}
+								onPress={onUndo}
+							/>
+							<BarButton
+								icon={RedoIcon}
+								label="Redo"
+								disabled={!canRedo}
+								onPress={onRedo}
+							/>
+						</BarScroll>
+					),
+				}}
+				end={options}
+			>
+				<ToolStrip tools={SLOTS} active={active} onPress={handlePress} />
+			</BarSplit>
+			{!docked && !oneBar && <BarDivider />}
 			{!docked && (
 				<BarButton
 					icon={place === "bottom" ? AltArrowUpIcon : AltArrowDownIcon}
@@ -161,12 +191,12 @@ export const ToolBar = ({
 	return (
 		<>
 			{docked ? (
-				<View className="h-[47px] flex-row items-center border-b border-border bg-bar px-2">
+				<View className="h-[47px] flex-row items-center border-b border-border bg-bar pr-2">
 					<View className="grow" />
 					{row}
 				</View>
 			) : (
-				<Pill className="min-w-0 shrink" onLayout={onLayout}>
+				<Pill className="min-w-0 shrink overflow-hidden pl-0" onLayout={onLayout}>
 					{row}
 				</Pill>
 			)}
