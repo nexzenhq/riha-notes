@@ -10,7 +10,10 @@ import { AppText } from "@/components/ui/AppText";
 import { MenuHeading, MenuItem } from "@/components/ui/MenuItem";
 import { Icon } from "@/components/ui/styled";
 import { TextField } from "@/components/ui/TextField";
-import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
+import {
+	useWindowControls,
+	WindowControlsSpace,
+} from "@/components/ui/WindowControlsSpace";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
 import { fold } from "@/lib/fold";
 import { isLive } from "@/lib/library-view";
@@ -22,6 +25,7 @@ import type { NoteDocument, Page } from "@/types/library";
 const SearchScreen = () => {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
+	const controls = useWindowControls();
 	const [text, setText] = useState("");
 	const { query, rows } = usePageTextSearch(text);
 	const items = useLibraryStore((state) => state.items);
@@ -69,7 +73,7 @@ const SearchScreen = () => {
 		<View className="flex-1 bg-screen">
 			<View
 				className="flex-row justify-center border-b border-border bg-bar px-4 pb-3"
-				style={{ paddingTop: insets.top + 10 }}
+				style={{ paddingTop: controls.middle > 0 ? insets.top : insets.top + 10 }}
 			>
 				<WindowControlsSpace />
 				<View className="max-w-2xl flex-1 justify-center">

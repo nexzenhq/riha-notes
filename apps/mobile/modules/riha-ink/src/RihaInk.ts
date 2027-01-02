@@ -225,8 +225,11 @@ type RihaInkEvents = {
 };
 
 declare class RihaInkModule extends NativeModule<RihaInkEvents> {
-	/** iPad only: the room to leave for the window buttons at the top left, or 0. */
-	windowControlsWidth: () => number;
+	/**
+	 * iPad only: the room to leave for the window buttons at the top left, and how far their middle
+	 * is from the top of the window. Both 0 when there are none.
+	 */
+	windowControls: () => [width: number, middle: number];
 	/** Saves any pending ink edits to disk immediately. */
 	flushPages: () => Promise<void>;
 	copyPages: (pairs: [from: string, to: string][]) => Promise<void>;

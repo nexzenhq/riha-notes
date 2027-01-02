@@ -6,11 +6,12 @@ const insets = { top: 30, bottom: 24 };
 const arrange = (
 	width: number,
 	choice: "docked" | "floating" | "focus",
-	input: { strip?: number; more?: boolean; reading?: boolean } = {},
+	input: { controls?: number; strip?: number; more?: boolean; reading?: boolean } = {},
 ) =>
 	arrangeEditor({
 		width,
 		insets,
+		controls: 0,
 		choice,
 		strip: 0,
 		more: false,
@@ -28,6 +29,14 @@ test("a phone floats its bars at both ends of the screen", () => {
 
 test("the bottom bar moves above the zoom window", () => {
 	expect(arrange(412, "floating", { strip: 280 }).bottom).toBe(288);
+});
+
+test("floating bars line up with the window buttons of an iPad", () => {
+	for (const width of [427, 1000]) {
+		const { top, barTop } = arrange(width, "floating", { controls: 54 });
+		expect(top + 48 / 2).toBe(54);
+		expect(barTop).toBe(top + 48 + 8);
+	}
 });
 
 test("a second bar counts as covered while it shows", () => {

@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddPageMenu } from "@/components/editor/AddPageMenu";
-import { BarDivider, Pill } from "@/components/editor/Bar";
+import { BarDivider, NarrowButtons, Pill } from "@/components/editor/Bar";
 import { Eyedropper } from "@/components/editor/Eyedropper";
 import { MoreMenu } from "@/components/editor/MoreMenu";
 import { NavBar, NavEnd, NavStart } from "@/components/editor/NavBar";
@@ -32,7 +32,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { type Anchor, CloseOpenPanel, measure } from "@/components/ui/Popover";
 import { Segmented } from "@/components/ui/Segmented";
 import { TextField } from "@/components/ui/TextField";
-import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
+import { useWindowControls } from "@/components/ui/WindowControlsSpace";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
 import { toArgb } from "@/lib/color";
 import { THEME_COLORS } from "@/lib/design-tokens";
@@ -94,6 +94,7 @@ const NoteScreen = () => {
 const Editor = ({ document }: { document: NoteDocument }) => {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
+	const windowControls = useWindowControls();
 	const window = useWindowDimensions();
 	const params = useLocalSearchParams<{ page?: string; q?: string }>();
 	const { id, pages } = document;
@@ -165,14 +166,18 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const strip = zoomWindow ? stripHeight(canvas.height) : 0;
 	const { layout, phone, top, bottom, barTop, barBottom, oneBar } = arrangeEditor({
 		width: window.width,
-		// The tab strip already keeps clear of the status bar.
+		// The tab strip already keeps clear of the status bar and the window buttons.
 		insets: tabStrip ? { ...insets, top: 0 } : insets,
+		controls: tabStrip ? 0 : windowControls.middle,
 		choice: focus ? "focus" : editorLayout,
 		strip,
 		more,
 		reading,
 	});
 	const docked = layout === "docked";
+	/** The window buttons sit left of the floating bars. */
+	const besideControls = windowControls.width > 0 && !tabStrip;
+	const barsLeft = (besideControls ? windowControls.width : 0) + 12;
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- records the open note in persisted settings
 	useEffect(() => {
 		if (!tabs) return;
@@ -393,6 +398,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 				{tabStrip && (
 					<View className="bg-screen" style={{ paddingTop: docked ? 0 : insets.top }}>
 						<TabStrip
+							first={!docked}
 							documents={tabNotes}
 							activeId={id}
 							onSelect={switchTo}
@@ -525,13 +531,15 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						(phone ? (
 							<>
 								<Pill
-									className="absolute inset-x-3 justify-between"
-									style={{ top }}
+									className="absolute right-3 justify-between"
+									style={{ top, left: barsLeft }}
 									onLayout={handleNavMove}
 								>
-									{navStart}
-									<BarDivider />
-									{navEnd}
+									<NarrowButtons value={besideControls}>
+										{navStart}
+										<BarDivider />
+										{navEnd}
+									</NarrowButtons>
 								</Pill>
 								<View
 									pointerEvents="box-none"
@@ -550,9 +558,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 							>
 								<View
 									pointerEvents="box-none"
-									className="flex-row justify-center gap-2 px-3"
+									className="flex-row justify-center gap-2 pr-3"
+									style={{ paddingLeft: barsLeft }}
 								>
-									<WindowControlsSpace />
 									<Pill onLayout={handleNavMove}>{navStart}</Pill>
 									{toolBar || <View pointerEvents="none" className="grow" />}
 									<Pill>{navEnd}</Pill>

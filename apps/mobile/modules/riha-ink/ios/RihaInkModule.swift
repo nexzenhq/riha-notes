@@ -9,7 +9,8 @@ private final class NotPortedException: Exception, @unchecked Sendable {
 private func notPorted() throws { throw NotPortedException() }
 
 public final class RihaInkModule: Module {
-  private var windowControlsWidth: CGFloat = 0
+  /// Width and middle, see `WindowControls.Place`.
+  private var windowControls: [CGFloat] = [0, 0]
 
   public func definition() -> ModuleDefinition {
     Name("RihaInk")
@@ -20,13 +21,13 @@ public final class RihaInkModule: Module {
       PageStore.shared.start(files: files, cache: cache)
       guard #available(iOS 26.0, *) else { return }
       DispatchQueue.main.async { [weak self] in
-        WindowControls.watch { width in
-          self?.windowControlsWidth = width
+        WindowControls.watch { place in
+          self?.windowControls = [place.width, place.middle]
           self?.sendEvent("onWindowControlsChange")
         }
       }
     }
-    Function("windowControlsWidth") { self.windowControlsWidth }
+    Function("windowControls") { self.windowControls }
     OnAppEntersBackground { PageStore.shared.flush() }
 
     // Page files

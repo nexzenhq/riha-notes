@@ -20,6 +20,8 @@ interface EditorLayoutInput {
 	/** Of the window. */
 	width: number;
 	insets: { top: number; bottom: number };
+	/** How far down the middle of the iPad's window buttons is, or 0 without them. */
+	controls: number;
 	choice: EditorLayout;
 	/** Height of the magnified writing strip, or 0 while it is closed. */
 	strip: number;
@@ -33,6 +35,7 @@ interface EditorLayoutInput {
 export const arrangeEditor = ({
 	width,
 	insets,
+	controls,
 	choice,
 	strip,
 	more,
@@ -43,7 +46,7 @@ export const arrangeEditor = ({
 	const layout = phone && choice === "docked" ? "floating" : choice;
 	const floating = layout === "floating";
 	const margin = phone ? 12 : 16;
-	const top = insets.top + margin;
+	const top = controls > 0 ? Math.max(0, controls - BAR / 2) : insets.top + margin;
 	const bottom = strip > 0 ? strip + CLEARANCE : Math.max(insets.bottom, margin);
 	const oneBar = layout === "docked" || (!phone && width - SIDE_BARS >= ONE_BAR);
 	const second = !reading && more ? SECOND_BAR : 0;

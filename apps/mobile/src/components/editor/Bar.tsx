@@ -25,6 +25,9 @@ export const NavTone = ({ children }: { children: ReactNode }) => (
 	<BarTone value="nav">{children}</BarTone>
 );
 
+/** Makes buttons as narrow as they look, for a bar that shares a small window with the iPad's window buttons. */
+export const NarrowButtons = createContext(false);
+
 interface BarButtonProps {
 	label: string;
 	hint?: string;
@@ -47,6 +50,7 @@ export const BarButton = ({
 	onPress,
 }: BarButtonProps) => {
 	const nav = useContext(BarTone) === "nav";
+	const narrow = useContext(NarrowButtons);
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -56,7 +60,8 @@ export const BarButton = ({
 			disabled={disabled}
 			onPress={onPress}
 			className={cn(
-				"h-full w-10 items-center justify-center active:opacity-60",
+				"h-full items-center justify-center active:opacity-60",
+				narrow ? "w-8" : "w-10",
 				disabled && "opacity-40",
 			)}
 		>
