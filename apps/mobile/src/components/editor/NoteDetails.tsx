@@ -3,13 +3,13 @@ import { Pressable, View } from "react-native";
 
 import { FolderList } from "@/components/library/MoveDialog";
 import { AppText } from "@/components/ui/AppText";
-import { MoveToFolderIcon, TrashIcon } from "@/components/ui/icons";
-import { MenuHeading, MenuItem, MenuList } from "@/components/ui/MenuItem";
+import { MoveToFolderIcon } from "@/components/ui/icons";
+import { MenuHeading, MenuList } from "@/components/ui/MenuItem";
 import { Icon } from "@/components/ui/styled";
 import { TextField } from "@/components/ui/TextField";
 import { LANGUAGES } from "@/lib/languages";
 import { timeAgo } from "@/lib/time-ago";
-import { renameItem, trashItems, useLibraryStore } from "@/stores/library-store";
+import { renameItem, useLibraryStore } from "@/stores/library-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { NoteDocument } from "@/types/library";
 
@@ -38,10 +38,6 @@ export const NoteDetails = ({ document, current, onClose }: NoteDetailsProps) =>
 	const [moving, setMoving] = useState(false);
 	const folder = useLibraryStore((state) => parentId && state.items[parentId]?.title);
 	const languages = useSettingsStore((state) => state.languages);
-	const run = (action: () => void) => () => {
-		onClose();
-		action();
-	};
 
 	if (moving)
 		return (
@@ -51,7 +47,7 @@ export const NoteDetails = ({ document, current, onClose }: NoteDetailsProps) =>
 			</View>
 		);
 	return (
-		<View className="pt-3.5 pb-1.5">
+		<View className="py-3.5">
 			<TextField
 				accessibilityLabel="Name of the note"
 				className="mx-3 mb-2.5 rounded-lg font-sans-semibold"
@@ -77,19 +73,13 @@ export const NoteDetails = ({ document, current, onClose }: NoteDetailsProps) =>
 			<Pressable
 				accessibilityRole="button"
 				onPress={() => setMoving(true)}
-				className="mx-3 mt-2.5 mb-1.5 min-h-11 flex-row items-center justify-center gap-2 rounded-lg bg-accent-soft active:opacity-70"
+				className="mx-3 mt-2.5 min-h-11 flex-row items-center justify-center gap-2 rounded-lg bg-accent-soft active:opacity-70"
 			>
 				<Icon icon={MoveToFolderIcon} colorClassName="accent-foreground" />
 				<AppText variant="callout" className="font-sans-semibold">
 					Move to different folder
 				</AppText>
 			</Pressable>
-			<MenuItem
-				icon={TrashIcon}
-				danger
-				label="Move note to trash"
-				onPress={run(() => trashItems([id]))}
-			/>
 		</View>
 	);
 };
