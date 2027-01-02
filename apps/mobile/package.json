@@ -19,7 +19,8 @@
 		"check:unused": "knip"
 	},
 	"dependencies": {
-		"@expo-google-fonts/inter": "^0.4.3",
+		"@expo-google-fonts/atkinson-hyperlegible-next": "^0.4.1",
+		"@solar-icons/react-native": "2.8.0",
 		"clsx": "^2.1.1",
 		"expo": "~58.1.4",
 		"expo-build-properties": "~58.0.12",
@@ -38,7 +39,6 @@
 		"expo-status-bar": "~58.0.6",
 		"expo-system-ui": "~58.0.7",
 		"expo-updates": "~58.0.25",
-		"lucide-react-native": "^1.96.0",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
 		"react-native": "0.88.2",
