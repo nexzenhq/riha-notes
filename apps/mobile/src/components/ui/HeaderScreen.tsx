@@ -19,7 +19,7 @@ const FADE = 0.625;
 interface HeaderScreenProps {
 	/** Everything that stays at the top. */
 	header: ReactNode;
-	/** Everything that stays at the bottom. */
+	/** Floats at the bottom. The list can be touched beside it. */
 	footer?: ReactNode;
 	/** The list, which has to leave `top` free above its first item and `bottom` below its last one. */
 	children: (top: number, bottom: number) => ReactNode;
@@ -60,8 +60,9 @@ export const HeaderScreen = ({ header, footer, children }: HeaderScreenProps) =>
 			</View>
 			{footer && (
 				<View
-					className="absolute inset-x-0 bottom-0"
-					style={{ paddingBottom: insets.bottom }}
+					pointerEvents="box-none"
+					className="absolute inset-x-0"
+					style={{ bottom: Math.max(insets.bottom, 12) }}
 				>
 					{footer}
 				</View>

@@ -11,11 +11,15 @@ const TABS: { href: "/" | "/search" | "/favorites"; label: string; icon: SolarIc
 	{ href: "/favorites", label: "Favourites", icon: StarIcon },
 ];
 
+/** Floating pill, see-through like the menus. It has no blur of its own: `HeaderScreen` already blurs what is behind it. */
 export const LibraryTabs = () => {
 	const pathname = usePathname();
 	const router = useRouter();
 	return (
-		<View accessibilityRole="tablist" className="flex-row justify-center">
+		<View
+			accessibilityRole="tablist"
+			className="flex-row self-center rounded-full border border-border bg-menu p-1"
+		>
 			{TABS.map(({ href, label, icon }) => {
 				const selected =
 					href === "/"
@@ -28,13 +32,17 @@ export const LibraryTabs = () => {
 						accessibilityLabel={label}
 						accessibilityState={{ selected }}
 						onPress={() => router.navigate(href)}
-						className="h-14 max-w-40 flex-1 items-center justify-center gap-0.5"
+						className="h-12 w-22 items-center justify-center gap-0.5 active:opacity-60"
 					>
+						{/* A view of its own: on Android a background that appears later loses its round corners. */}
+						{selected && (
+							<View className="absolute inset-0 rounded-full bg-accent-soft" />
+						)}
 						<Icon
 							icon={icon}
-							colorClassName={selected ? "accent-accent" : "accent-muted"}
+							colorClassName={selected ? "accent-accent" : "accent-foreground"}
 						/>
-						<AppText variant="label" tone={selected ? "accent" : "muted"}>
+						<AppText variant="label" tone={selected ? "accent" : "default"}>
 							{label}
 						</AppText>
 					</Pressable>
