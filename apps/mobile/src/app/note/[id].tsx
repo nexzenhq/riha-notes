@@ -422,12 +422,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 				>
 					<TopFade
 						height={fade}
-						fade={fade / 2}
-						tint={
-							isIpad
-								? ["from-bar/70 to-bar/45", "from-bar/45 to-bar/0"]
-								: ["from-bar/50 to-bar/25", "from-bar/25 to-bar/0"]
-						}
+						fade={fade}
+						tint="bar"
+						opacity={isIpad ? 0.7 : 0.5}
 						className="bg-canvas"
 					>
 						<RihaInkView

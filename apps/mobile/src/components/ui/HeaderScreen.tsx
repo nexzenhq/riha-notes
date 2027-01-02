@@ -4,8 +4,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TopFade } from "./TopFade";
 
-/** Half of the fade is over the bottom of the header, half below it. */
-const FADE = 40;
+/**
+ * How far below the status bar the fade ends: where a list starts under a header of one row, so that nothing
+ * is blurred before it scrolls. A taller header does not make it longer, as its other rows have backgrounds.
+ */
+const END = 72;
+const FADE = 60;
 
 interface HeaderScreenProps {
 	/** Everything that stays at the top. */
@@ -25,9 +29,10 @@ export const HeaderScreen = ({ header, children }: HeaderScreenProps) => {
 	return (
 		<View className="flex-1">
 			<TopFade
-				height={height + FADE / 2}
+				height={insets.top + END}
 				fade={FADE}
-				tint={["from-screen/90 to-screen/75", "from-screen/75 to-screen/0"]}
+				tint="screen"
+				opacity={0.9}
 				className="bg-screen"
 			>
 				{children(height)}

@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
+import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import android.view.View
@@ -23,6 +24,47 @@ internal fun blurEffect(density: Float): RenderEffect {
   // Android turns a radius into a sigma of 0.57735 * radius + 0.5.
   val radius = (BLUR * density - 0.5f) / 0.57735f
   return RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+}
+
+/** The blur is worked out on a picture this many times smaller, which nobody can see and is far less work. */
+private const val SHRINK = 2
+
+/** Blurs in one direction, and less and less from `start` to `end`. Where hardly any blur is left, the sharp page takes over. */
+private const val PROGRESSIVE = """
+  uniform shader content;
+  uniform float start;
+  uniform float end;
+  uniform float sigma;
+  uniform float2 direction;
+  half4 main(float2 at) {
+    float s = sigma * (1 - smoothstep(start, end, at.y));
+    half4 sum = content.eval(at);
+    float total = 1;
+    for (int i = 1; i <= 11; i++) {
+      float x = float(i) / 4.4;
+      float weight = exp(-0.5 * x * x);
+      float2 off = direction * x * s;
+      sum += (content.eval(float2(at.x - off.x, max(at.y - off.y, 0.5))) + content.eval(float2(at.x + off.x, min(at.y + off.y, end - 0.5)))) * weight;
+      total += 2 * weight;
+    }
+    return sum / total * smoothstep(0, 1, s);
+  }
+"""
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun progressiveBlur(start: Float, end: Float, sigma: Float): RenderEffect {
+  fun along(x: Float, y: Float) = RenderEffect.createRuntimeShaderEffect(
+    RuntimeShader(PROGRESSIVE).apply {
+      setFloatUniform("start", start); setFloatUniform("end", end); setFloatUniform("sigma", sigma); setFloatUniform("direction", x, y)
+    }, "content")
+  return RenderEffect.createChainEffect(along(0f, 1f), along(1f, 0f))
+}
+
+/** For Android 12, which has no shaders of our own: one blur that fades into the sharp page. */
+@RequiresApi(Build.VERSION_CODES.S)
+private fun fadedBlur(start: Float, end: Float, density: Float): RenderEffect {
+  val mask = LinearGradient(0f, start, 0f, end, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+  return RenderEffect.createBlendModeEffect(blurEffect(density), RenderEffect.createShaderEffect(mask), BlendMode.DST_IN)
 }
 
 /**
@@ -44,9 +86,11 @@ class TopBlurView(context: Context, appContext: AppContext) : ExpoView(context, 
     if (next.height == blurHeight && next.fade == fade) return
     blurHeight = next.height; fade = next.fade
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurHeight > 0) {
-      val dp = resources.displayMetrics.density
-      val mask = LinearGradient(0f, (blurHeight - fade) * dp, 0f, blurHeight * dp, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
-      blurred.setRenderEffect(RenderEffect.createBlendModeEffect(blurEffect(dp), RenderEffect.createShaderEffect(mask), BlendMode.DST_IN))
+      val dp = resources.displayMetrics.density / SHRINK
+      blurred.setRenderEffect(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) progressiveBlur((blurHeight - fade) * dp, blurHeight * dp, BLUR * dp)
+        else fadedBlur((blurHeight - fade) * dp, blurHeight * dp, dp)
+      )
     }
     invalidate()
   }
@@ -70,10 +114,18 @@ class TopBlurView(context: Context, appContext: AppContext) : ExpoView(context, 
     super.dispatchDraw(page.beginRecording())
     page.endRecording()
     canvas.drawRenderNode(page)
-    blurred.setPosition(0, 0, width, ceil(blurHeight * resources.displayMetrics.density).toInt())
+    val strip = blurHeight * resources.displayMetrics.density
+    blurred.setPosition(0, 0, ceil(width / SHRINK.toFloat()).toInt(), ceil(strip / SHRINK).toInt())
     // Without the background, the edges of what is inside would glow instead of blur.
-    blurred.beginRecording().apply { background?.draw(this); drawRenderNode(page) }
+    blurred.beginRecording().apply {
+      scale(1f / SHRINK, 1f / SHRINK)
+      background?.draw(this)
+      drawRenderNode(page)
+    }
     blurred.endRecording()
+    canvas.save()
+    canvas.scale(SHRINK.toFloat(), SHRINK.toFloat())
     canvas.drawRenderNode(blurred)
+    canvas.restore()
   }
 }

@@ -284,6 +284,8 @@ export const RihaInkView: ComponentType<RihaInkViewProps> =
 interface BackdropBlurProps extends ViewProps {
 	/** iPad only: how much of the bottom goes from blurred to sharp. */
 	fade?: number;
+	/** iPad only: how far out of focus, in points. 7.7 when left out. */
+	strength?: number;
 }
 
 export const BackdropBlur: ComponentType<BackdropBlurProps> =
