@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddPageMenu } from "@/components/editor/AddPageMenu";
 import { BarDivider, Pill } from "@/components/editor/Bar";
+import { Eyedropper } from "@/components/editor/Eyedropper";
 import { MoreMenu } from "@/components/editor/MoreMenu";
 import { NavBar, NavEnd, NavStart } from "@/components/editor/NavBar";
 import { NoteSearch } from "@/components/editor/NoteSearch";
@@ -22,7 +23,7 @@ import { PagesOverview } from "@/components/editor/PagesOverview";
 import { SelectionMenu } from "@/components/editor/SelectionMenu";
 import { ShareMenu } from "@/components/editor/ShareMenu";
 import { TabStrip } from "@/components/editor/TabStrip";
-import { ToolBar } from "@/components/editor/ToolBar";
+import { MoreBar, ToolBar } from "@/components/editor/ToolBar";
 import { ViewMenu } from "@/components/editor/ViewMenu";
 import { stripHeight, ZoomWindowBar } from "@/components/editor/ZoomWindowBar";
 import { AppText } from "@/components/ui/AppText";
@@ -69,7 +70,15 @@ import {
 	updateSettings,
 	useSettingsStore,
 } from "@/stores/settings-store";
-import { selectTool, toolSpec, updateTool, useToolStore } from "@/stores/tool-store";
+import {
+	addColor,
+	type InkTool,
+	isInkTool,
+	selectTool,
+	toolSpec,
+	updateTool,
+	useToolStore,
+} from "@/stores/tool-store";
 import type { NoteDocument } from "@/types/library";
 
 const hexOf = (argb: number) => `#${(argb & 0xffffff).toString(16).padStart(6, "0")}`;
@@ -97,8 +106,11 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const [zoomWindow, setZoomWindow] = useState(false);
 	/** Hides the toolbars. */
 	const [focus, setFocus] = useState(false);
-	/** Whether the colours and widths show. Null until the user decides. */
-	const [optionsChoice, setOptionsChoice] = useState<boolean | null>(null);
+	/** Whether the second bar shows, with all colours and widths. */
+	const [more, setMore] = useState(false);
+	/** The tool the eyedropper picks a colour for, while it is on. */
+	const [picking, setPicking] = useState<InkTool | null>(null);
+	if (picking && picking !== toolState.active) setPicking(null);
 	const [overview, setOverview] = useState(false);
 	const [query, setQuery] = useState<string | null>(params.q ?? null);
 	const [current, setCurrent] = useState(document.lastPage);
@@ -149,16 +161,15 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 
 	const tabStrip = tabs && tabNotes.length > 1 && !reading && !focus;
 	const strip = zoomWindow ? stripHeight(canvas.height) : 0;
-	const { layout, phone, top, bottom, barTop, barBottom, oneBar, options } =
-		arrangeEditor({
-			width: window.width,
-			// The tab strip already keeps clear of the status bar.
-			insets: tabStrip ? { ...insets, top: 0 } : insets,
-			choice: focus ? "focus" : editorLayout,
-			strip,
-			options: optionsChoice,
-			reading,
-		});
+	const { layout, phone, top, bottom, barTop, barBottom, oneBar } = arrangeEditor({
+		width: window.width,
+		// The tab strip already keeps clear of the status bar.
+		insets: tabStrip ? { ...insets, top: 0 } : insets,
+		choice: focus ? "focus" : editorLayout,
+		strip,
+		more,
+		reading,
+	});
 	const docked = layout === "docked";
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- records the open note in persisted settings
 	useEffect(() => {
@@ -310,14 +321,38 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 			}
 		/>
 	);
+	// The other tools have nothing to add to what is next to the tools already.
+	const hasMore = !oneBar || isInkTool(toolState.active) || toolState.active === "text";
+	const moreBar = !reading && more && hasMore && (
+		<MoreBar
+			eyedropper={
+				phone
+					? undefined
+					: {
+							active: picking !== null,
+							onPress: () =>
+								setPicking(
+									picking || !isInkTool(toolState.active) ? null : toolState.active,
+								),
+						}
+			}
+		/>
+	);
 	const toolBar = !reading && (
 		<ToolBar
 			// A bar that moves closes its open panel, which would point at the old place.
 			key={`${layout} ${oneBar}`}
 			place={docked ? "docked" : phone ? "bottom" : "top"}
 			oneBar={oneBar}
-			options={options}
-			onOptions={() => setOptionsChoice(!options)}
+			more={more && hasMore}
+			onMore={
+				hasMore
+					? () => {
+							setMore(!more);
+							setPicking(null);
+						}
+					: undefined
+			}
 			zoomWindow={zoomWindow}
 			onZoomWindow={() => setZoomWindow(!zoomWindow)}
 			canUndo={history.canUndo}
@@ -427,6 +462,15 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 							if (!stylusSeen) updateSettings({ stylusSeen: true });
 						}}
 					/>
+					{picking && !reading && (
+						<Eyedropper
+							colorAt={async (x, y) => (await ink.current?.colorAt(x, y)) ?? null}
+							onPick={(color) => {
+								addColor(picking, color);
+								setPicking(null);
+							}}
+						/>
+					)}
 					{selection.active && (
 						<SelectionMenu
 							selection={selection}
@@ -489,22 +533,29 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 								</Pill>
 								<View
 									pointerEvents="box-none"
-									className="absolute inset-x-3 items-center"
+									className="absolute inset-x-3 items-center gap-1"
 									style={{ bottom }}
 								>
+									{moreBar}
 									{toolBar}
 								</View>
 							</>
 						) : (
 							<View
 								pointerEvents="box-none"
-								className="absolute inset-x-0 flex-row justify-center gap-2 px-3"
+								className="absolute inset-x-0 items-center gap-1 px-3"
 								style={{ top }}
 							>
-								<WindowControlsSpace />
-								<Pill onLayout={handleNavMove}>{navStart}</Pill>
-								{toolBar || <View pointerEvents="none" className="grow" />}
-								<Pill>{navEnd}</Pill>
+								<View
+									pointerEvents="box-none"
+									className="w-full flex-row justify-center gap-2"
+								>
+									<WindowControlsSpace />
+									<Pill onLayout={handleNavMove}>{navStart}</Pill>
+									{toolBar || <View pointerEvents="none" className="grow" />}
+									<Pill>{navEnd}</Pill>
+								</View>
+								{moreBar}
 							</View>
 						))}
 					{layout === "focus" && (

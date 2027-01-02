@@ -8,11 +8,15 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.RenderNode
+import android.os.Handler
+import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.PixelCopy
 import android.view.VelocityTracker
 import android.view.ViewConfiguration
 import android.view.WindowInsets
@@ -311,6 +315,21 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
   fun itemsHiddenChanged(page: Int) {
     layoutInfo.pages.getOrNull(page)?.let { layers.update(it.id) }
     invalidate()
+  }
+
+  /** What a page shows at a point of the view, in px. Null beside the pages. */
+  fun colorAt(x: Float, y: Float, done: (Int?) -> Unit) {
+    val window = appContext.currentActivity?.window
+    if (window == null || layoutInfo.pageAt(x, y) == null) return done(null)
+    val corner = IntArray(2).also(::getLocationInWindow)
+    val left = corner[0] + x.toInt(); val top = corner[1] + y.toInt()
+    val dot = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+    // From the screen, as the pages are kept in graphics memory and cannot be read there.
+    try {
+      PixelCopy.request(window, Rect(left, top, left + 1, top + 1), dot, { result ->
+        done(if (result == PixelCopy.SUCCESS) dot.getPixel(0, 0) else null)
+      }, Handler(Looper.getMainLooper()))
+    } catch (_: IllegalArgumentException) { done(null) } // The window is going away.
   }
 
   fun clearPage(inkOnly: Boolean) {

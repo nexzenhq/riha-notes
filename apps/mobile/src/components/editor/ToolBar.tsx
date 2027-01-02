@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { type GestureResponderEvent, View } from "react-native";
 
 import {
@@ -22,7 +22,6 @@ import { LassoIcon } from "@/components/ui/LassoIcon";
 import { MenuDivider, MenuItem, MenuList } from "@/components/ui/MenuItem";
 import { type Anchor, Popover, useMeasure } from "@/components/ui/Popover";
 import type { SolarIcon } from "@/components/ui/styled";
-import { cn } from "@/lib/cn";
 import type { ToolType } from "@/modules/riha-ink";
 import { selectTool, useToolStore } from "@/stores/tool-store";
 
@@ -35,11 +34,12 @@ import { ToolStrip } from "./ToolStrip";
 interface ToolBarProps {
 	/** Full width under the brown bar, or floating at the top or bottom of the page. */
 	place: "docked" | "top" | "bottom";
-	/** Puts colours and widths next to the tools instead of in a second bar. */
+	/** Puts a few colours and widths next to the tools. */
 	oneBar: boolean;
-	/** Whether the colours and widths show. */
-	options: boolean;
-	onOptions: () => void;
+	/** Whether the second bar shows, with all of them. */
+	more: boolean;
+	/** Without this the button for the second bar is off. */
+	onMore?: () => void;
 	zoomWindow: boolean;
 	onZoomWindow: () => void;
 	canUndo: boolean;
@@ -66,12 +66,21 @@ const SLOTS: { id: SlotId; label: string; icon: SolarIcon }[] = [
 	{ id: "laser", label: "Laser pointer", icon: RoutingIcon },
 ];
 
+/** The second floating bar, with all options of the active tool. */
+export const MoreBar = (props: ComponentProps<typeof ToolOptions>) => (
+	<Pill className="max-w-full overflow-hidden px-0">
+		<BarScroll>
+			<ToolOptions {...props} />
+		</BarScroll>
+	</Pill>
+);
+
 /** Tools, then the active tool's presets. Tap an active tool for its settings. */
 export const ToolBar = ({
 	place,
 	oneBar,
-	options,
-	onOptions,
+	more,
+	onMore,
 	zoomWindow,
 	onZoomWindow,
 	canUndo,
@@ -122,17 +131,18 @@ export const ToolBar = ({
 					</BarScroll>
 				</View>
 			)}
-			{!docked && oneBar && options && (
+			{!docked && oneBar && (
 				<BarScroll>
-					<ToolOptions />
+					<ToolOptions few />
 				</BarScroll>
 			)}
 			{!docked && (
 				<BarButton
 					icon={place === "bottom" ? AltArrowUpIcon : AltArrowDownIcon}
-					label={options ? "Hide colours and widths" : "Show colours and widths"}
-					selected={!oneBar && options}
-					onPress={onOptions}
+					label={more ? "Hide all options" : "Show all options"}
+					selected={more}
+					disabled={!onMore}
+					onPress={() => onMore?.()}
 				/>
 			)}
 		</>
@@ -146,22 +156,7 @@ export const ToolBar = ({
 					{row}
 				</View>
 			) : (
-				<View
-					pointerEvents="box-none"
-					className={cn(
-						"min-w-0 shrink items-center gap-1",
-						place === "bottom" && "flex-col-reverse",
-					)}
-				>
-					<Pill className="max-w-full">{row}</Pill>
-					{!oneBar && options && (
-						<Pill className="max-w-full overflow-hidden px-0">
-							<BarScroll>
-								<ToolOptions />
-							</BarScroll>
-						</Pill>
-					)}
-				</View>
+				<Pill className="min-w-0 shrink">{row}</Pill>
 			)}
 			<Popover anchor={panel?.anchor ?? null} onClose={closePanel} width={330}>
 				{panel?.id === "eraser" && (

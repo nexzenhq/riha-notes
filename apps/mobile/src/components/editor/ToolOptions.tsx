@@ -8,6 +8,7 @@ import {
 	AddIcon,
 	CircleDashedIcon,
 	MinusIcon,
+	PipetteIcon,
 	TextAlignCenterIcon,
 	TextAlignLeftIcon,
 	TextAlignRightIcon,
@@ -20,9 +21,15 @@ import { type Anchor, Popover, useMeasure } from "@/components/ui/Popover";
 import { Slider } from "@/components/ui/Slider";
 import { splice } from "@/lib/arrays";
 import { PALETTE } from "@/lib/design-tokens";
-import { editPreset, type InkTool, updateTool, useToolStore } from "@/stores/tool-store";
+import {
+	addColor,
+	editPreset,
+	type InkTool,
+	updateTool,
+	useToolStore,
+} from "@/stores/tool-store";
 
-import { BarButton } from "./Bar";
+import { BarButton, BarDivider } from "./Bar";
 import { ColorWheel } from "./ColorWheel";
 import { FontPanel, FONTS, TextBackgroundPanel } from "./ToolSettings";
 
@@ -41,11 +48,6 @@ const nextDefaultColor = (tool: InkTool, existing: readonly string[]) => {
 	return shades.find((hex) => !used.has(hex)) ?? existing[0] ?? PALETTE[0][0];
 };
 
-const addColorPreset = (tool: InkTool, color: string) => {
-	const { colors } = useToolStore.getState()[tool];
-	updateTool(tool, { colors: [...colors, color], color: colors.length });
-};
-
 const removeColorPreset = (tool: InkTool, index: number) => {
 	const { colors, color } = useToolStore.getState()[tool];
 	if (colors.length <= 1) return;
@@ -53,8 +55,22 @@ const removeColorPreset = (tool: InkTool, index: number) => {
 	updateTool(tool, { colors: next, color: Math.min(color, next.length - 1) });
 };
 
+/** How many colours fit next to the tools. */
+const FEW_COLORS = 3;
+
+interface ToolOptionsProps {
+	/** Only the first colours, and the selected one in place of the last of them if it is not there. */
+	few?: boolean;
+	/** Adds the eyedropper. */
+	eyedropper?: { active: boolean; onPress: () => void };
+}
+
 /** Thickness and colour presets. Tapping the selected one edits it. */
-const InkPresetRow = ({ tool }: { tool: InkTool }) => {
+const InkPresetRow = ({
+	tool,
+	few,
+	eyedropper,
+}: ToolOptionsProps & { tool: InkTool }) => {
 	const presets = useToolStore((state) => state[tool]);
 	const [editing, setEditing] = useState<{
 		kind: "color" | "width" | "addColor";
@@ -70,6 +86,13 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 		setDraftColor(nextDefaultColor(tool, presets.colors));
 		measure(event, (anchor) => setEditing({ kind: "addColor", anchor }), 32);
 	};
+
+	const wheel = (
+		<BarButton label="Edit colour" onPress={(event) => edit("color", event)}>
+			<ColorWheel />
+		</BarButton>
+	);
+	const lastShown = few ? Math.max(FEW_COLORS - 1, presets.color) : Infinity;
 
 	return (
 		<View className="h-full flex-row items-center">
@@ -92,10 +115,9 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 					</BarButton>
 				);
 			})}
-			<BarButton label="Edit colour" onPress={(event) => edit("color", event)}>
-				<ColorWheel />
-			</BarButton>
+			{eyedropper ? <OptionsDivider /> : wheel}
 			{presets.colors.map((color, index) => {
+				if (few && index >= FEW_COLORS - 1 && index !== lastShown) return null;
 				const selected = index === presets.color;
 				return (
 					<BarButton
@@ -115,6 +137,18 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 				);
 			})}
 			<BarButton icon={CircleDashedIcon} label="Add colour" onPress={openAdd} />
+			{eyedropper && (
+				<>
+					<OptionsDivider />
+					<BarButton
+						icon={PipetteIcon}
+						label="Pick a colour from the page"
+						selected={eyedropper.active}
+						onPress={eyedropper.onPress}
+					/>
+					{wheel}
+				</>
+			)}
 			<Popover
 				anchor={editing?.anchor ?? null}
 				onClose={() => setEditing(null)}
@@ -153,7 +187,7 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 								label="Add"
 								tone="primary"
 								onPress={() => {
-									addColorPreset(tool, draftColor);
+									addColor(tool, draftColor);
 									setEditing(null);
 								}}
 							/>
@@ -176,6 +210,12 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 		</View>
 	);
 };
+
+const OptionsDivider = () => (
+	<View className="px-2">
+		<BarDivider />
+	</View>
+);
 
 const EraserOptions = () => {
 	const { sizes, size } = useToolStore((state) => state.eraser);
@@ -288,13 +328,13 @@ const HINTS = {
 } as const;
 
 /** Presets of the active tool, for a toolbar. */
-export const ToolOptions = () => {
+export const ToolOptions = (props: ToolOptionsProps) => {
 	const active = useToolStore((state) => state.active);
 	switch (active) {
 		case "pen":
 		case "highlighter":
 		case "shape":
-			return <InkPresetRow key={active} tool={active} />;
+			return <InkPresetRow key={active} tool={active} {...props} />;
 		case "eraser":
 			return <EraserOptions />;
 		case "text":

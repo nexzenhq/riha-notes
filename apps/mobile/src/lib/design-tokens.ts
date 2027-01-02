@@ -8,7 +8,16 @@ export const THEME_COLORS = {
 } as const;
 
 /** Starting pen presets, then the wider palette in the colour picker. */
-export const DEFAULT_PEN_COLORS = ["#23222f", "#d0433c", "#2f5fb3"];
+/** The first three show in the floating toolbar, the rest in the bar below it. */
+export const DEFAULT_PEN_COLORS = [
+	"#23222f",
+	"#d0433c",
+	"#2f5fb3",
+	"#2f8a63",
+	"#f2a33c",
+	"#d97a1e",
+	"#7a4fa3",
+];
 export const DEFAULT_HIGHLIGHTER_COLORS = ["#ffd84d", "#8fe388", "#ff9ec4"];
 export const LASER_COLOR = "#e5322d";
 

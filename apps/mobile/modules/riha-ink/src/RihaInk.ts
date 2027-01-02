@@ -128,6 +128,8 @@ export interface RihaInkRef {
 	selectionAction: (name: SelectionAction, color: number | null) => Promise<void>;
 	/** View position in dp, or null for the middle of the screen. */
 	paste: (x: number | null, y: number | null) => Promise<void>;
+	/** Colour on a page at a view position in dp, as ARGB, or null beside the pages. */
+	colorAt: (x: number, y: number) => Promise<number | null>;
 	insertPicture: (file: string, width: number, height: number) => Promise<void>;
 	insertElement: (id: string) => Promise<void>;
 	insertText: (text: string) => Promise<void>;

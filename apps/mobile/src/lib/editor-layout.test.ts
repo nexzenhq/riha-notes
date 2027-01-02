@@ -6,14 +6,14 @@ const insets = { top: 30, bottom: 24 };
 const arrange = (
 	width: number,
 	choice: "docked" | "floating" | "focus",
-	input: { strip?: number; options?: boolean; reading?: boolean } = {},
+	input: { strip?: number; more?: boolean; reading?: boolean } = {},
 ) =>
 	arrangeEditor({
 		width,
 		insets,
 		choice,
 		strip: 0,
-		options: null,
+		more: false,
 		reading: false,
 		...input,
 	});
@@ -31,10 +31,11 @@ test("the bottom bar moves above the zoom window", () => {
 });
 
 test("a second bar counts as covered while it shows", () => {
-	expect(arrange(412, "floating", { options: true }).barBottom).toBe(24 + 48 + 52 + 8);
-	expect(arrange(854, "floating", { options: true }).barTop).toBe(30 + 16 + 48 + 52 + 8);
-	expect(arrange(1280, "floating", { options: true }).barTop).toBe(30 + 16 + 48 + 8);
-	expect(arrange(854, "floating", { options: true, reading: true }).barTop).toBe(102);
+	expect(arrange(412, "floating", { more: true }).barBottom).toBe(24 + 48 + 52 + 8);
+	expect(arrange(854, "floating", { more: true }).barTop).toBe(30 + 16 + 48 + 52 + 8);
+	expect(arrange(1280, "floating", { more: true }).barTop).toBe(30 + 16 + 48 + 52 + 8);
+	expect(arrange(1280, "floating").barTop).toBe(30 + 16 + 48 + 8);
+	expect(arrange(854, "floating", { more: true, reading: true }).barTop).toBe(102);
 });
 
 test("a tablet keeps the colours next to the tools only when there is room", () => {
@@ -48,7 +49,7 @@ test("only floating bars cover the page", () => {
 	expect(arrange(1280, "floating").barBottom).toBe(0);
 	// The same as floating, so the page stays put when the bars go.
 	for (const width of [800, 1280])
-		expect(arrange(width, "focus", { options: true }).barTop).toBe(
-			arrange(width, "floating", { options: true }).barTop,
+		expect(arrange(width, "focus", { more: true }).barTop).toBe(
+			arrange(width, "floating", { more: true }).barTop,
 		);
 });

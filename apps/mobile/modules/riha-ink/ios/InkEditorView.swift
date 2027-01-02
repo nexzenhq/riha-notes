@@ -313,6 +313,20 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
 
   private func emitHistory() { onHistoryChange(["canUndo": history.canUndo, "canRedo": history.canRedo]) }
 
+  /// What a page shows at a point of the view, as ARGB. Nil beside the pages.
+  func colorAt(_ point: CGPoint) -> Int? {
+    guard bounds.contains(point), layout.page(at: point) != nil else { return nil }
+    var dot: [UInt8] = [0, 0, 0, 0]
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+      let context = CGContext(
+        data: &dot, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else { return nil }
+    context.translateBy(x: -point.x, y: -point.y)
+    layer.render(in: context)
+    return 0xFF << 24 | Int(dot[0]) << 16 | Int(dot[1]) << 8 | Int(dot[2])
+  }
+
   func clearPage(inkOnly: Bool) {
     if layout.pages.isEmpty { return }
     finishAction()

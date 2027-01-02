@@ -158,6 +158,7 @@ public final class RihaInkModule: Module {
       AsyncFunction("goToPage") { (view: InkEditorView, index: Int, animated: Bool) in view.goToPage(index, animated: animated) }
       AsyncFunction("clearPage") { (view: InkEditorView, inkOnly: Bool) in view.clearPage(inkOnly: inkOnly) }
       AsyncFunction("selectionAction") { (view: InkEditorView, name: String, color: Int?) in view.selectionAction(name, color: color) }
+      AsyncFunction("colorAt") { (view: InkEditorView, x: Double, y: Double) in view.colorAt(CGPoint(x: x, y: y)) }
       AsyncFunction("paste") { (view: InkEditorView, x: Double?, y: Double?) in
         view.paste(at: x.flatMap { x in y.map { CGPoint(x: x, y: $0) } })
       }

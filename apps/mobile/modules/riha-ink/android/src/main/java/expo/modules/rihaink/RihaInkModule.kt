@@ -153,6 +153,10 @@ class RihaInkModule : Module() {
       AsyncFunction("clearPage") { view: InkEditorView, inkOnly: Boolean -> view.clearPage(inkOnly) }
       AsyncFunction("zoomWindowStep") { view: InkEditorView, direction: String -> view.zoomWindowStep(direction) }
       AsyncFunction("selectionAction") { view: InkEditorView, name: String, color: Int? -> view.selectionAction(name, color) }
+      AsyncFunction("colorAt") { view: InkEditorView, x: Float, y: Float, promise: Promise ->
+        val dp = view.resources.displayMetrics.density
+        view.colorAt(x * dp, y * dp) { promise.resolve(it) }
+      }
       AsyncFunction("paste") { view: InkEditorView, x: Float?, y: Float? ->
         // Copies get new identities, so pasting twice gives two separate things.
         view.insert(InkClipboard.items.map { it.transformed(Matrix()) }, x, y, false)

@@ -52,6 +52,7 @@ export { MoveToFolderIcon } from "@solar-icons/react-native/bold-duotone/move-to
 export { NotebookIcon } from "@solar-icons/react-native/bold-duotone/notebook";
 export { PenIcon } from "@solar-icons/react-native/bold-duotone/pen";
 export { Pen2Icon as PenLineIcon } from "@solar-icons/react-native/bold-duotone/pen-2";
+export { PipetteIcon } from "@solar-icons/react-native/bold-duotone/pipette";
 export { RefreshIcon } from "@solar-icons/react-native/bold-duotone/refresh";
 export { Routing3Icon as RoutingIcon } from "@solar-icons/react-native/bold-duotone/routing-3";
 export { SelectionIcon } from "@solar-icons/react-native/bold-duotone/selection";

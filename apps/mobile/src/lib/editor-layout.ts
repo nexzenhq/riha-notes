@@ -8,10 +8,10 @@ export type EditorLayout = "docked" | "floating" | "focus";
 const PHONE_WIDTH = 700;
 /** What the other two floating bars and the gaps take from the tools. */
 const SIDE_BARS = 420;
-/** Least room for the tools and their colours to sit in one bar. */
+/** Least room for the tools and a few colours to sit in one bar. */
 const ONE_BAR = 600;
 const BAR = 48;
-/** A second bar with the colours and widths, and the gap to the first one. */
+/** The second bar, and the gap to the first one. */
 const SECOND_BAR = BAR + 4;
 /** Between a floating bar and a page that was moved clear of it. */
 const CLEARANCE = 8;
@@ -23,8 +23,8 @@ interface EditorLayoutInput {
 	choice: EditorLayout;
 	/** Height of the magnified writing strip, or 0 while it is closed. */
 	strip: number;
-	/** Whether the user shows or hides the colours and widths, or null until they decide. */
-	options: boolean | null;
+	/** Whether the user opened the second bar, with all colours and widths. */
+	more: boolean;
 	/** Read only has no tools. */
 	reading: boolean;
 }
@@ -35,7 +35,7 @@ export const arrangeEditor = ({
 	insets,
 	choice,
 	strip,
-	options: optionsChoice,
+	more,
 	reading,
 }: EditorLayoutInput) => {
 	const phone = width < PHONE_WIDTH;
@@ -46,9 +46,7 @@ export const arrangeEditor = ({
 	const top = insets.top + margin;
 	const bottom = strip > 0 ? strip + CLEARANCE : Math.max(insets.bottom, margin);
 	const oneBar = layout === "docked" || (!phone && width - SIDE_BARS >= ONE_BAR);
-	// A second bar starts closed, so it does not cover the page.
-	const options = layout === "docked" || (optionsChoice ?? oneBar);
-	const second = !reading && options && !oneBar ? SECOND_BAR : 0;
+	const second = !reading && more ? SECOND_BAR : 0;
 	return {
 		layout,
 		phone,
@@ -57,9 +55,7 @@ export const arrangeEditor = ({
 		bottom,
 		barTop: layout === "docked" ? 0 : top + BAR + (phone ? 0 : second) + CLEARANCE,
 		barBottom: floating && phone && !reading ? bottom + BAR + second + CLEARANCE : 0,
-		/** False when the colours and widths need a bar of their own. */
+		/** Whether there is room for a few colours and widths next to the tools. */
 		oneBar,
-		/** Whether the colours and widths show. */
-		options,
 	};
 };
