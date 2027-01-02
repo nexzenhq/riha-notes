@@ -10,6 +10,8 @@
 		@variant light {
 			--color-screen: #f7f0e5;
 			--color-card: #fffaf2;
+			/* Over a blurred page. */
+			--color-menu: #fffaf2d9;
 			--color-raised: #eee2cf;
 			--color-bar: #fcf6ec;
 			--color-canvas: #e8dcc8;
@@ -27,6 +29,7 @@
 		@variant dark {
 			--color-screen: #141414;
 			--color-card: #1c1c1c;
+			--color-menu: #141414d9;
 			--color-raised: #292929;
 			--color-bar: #141414;
 			--color-canvas: #141414;

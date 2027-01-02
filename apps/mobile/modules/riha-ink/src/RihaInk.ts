@@ -274,3 +274,9 @@ export const RihaInk = requireNativeModule<RihaInkModule>("RihaInk");
 /** The note canvas. Ink stays native; JS only sends settings and hears about results. */
 export const RihaInkView: ComponentType<RihaInkViewProps> =
 	requireNativeView<RihaInkViewProps>("RihaInk");
+
+/** The app behind a menu, out of focus. Only for inside a `Modal`, as it does not follow changes. */
+export const BackdropBlur: ComponentType<ViewProps> = requireNativeView<ViewProps>(
+	"RihaInk",
+	"BackdropBlur",
+);

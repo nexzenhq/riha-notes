@@ -10,6 +10,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { cn } from "@/lib/cn";
+import { BackdropBlur } from "@/modules/riha-ink";
+
+import { BEAK_ROOM, PanelOutline } from "./PanelOutline";
 
 export interface Anchor {
 	x: number;
@@ -30,32 +33,7 @@ const MARGIN = 10;
 /** Between the button and the panel. The beak fills it. */
 const GAP = 8;
 /** Keeps the beak off the panel's round corners. */
-const BEAK_INSET = 26;
-
-interface BeakProps {
-	/** Where it points, and the panel edge it grows out of. */
-	x: number;
-	edge: number;
-	/** Horizontal extent of the panel. */
-	left: number;
-	width: number;
-	up: boolean;
-}
-
-/** Little arrow from a panel to the button that opened it. Goes after the panel, to cover its border. */
-export const Beak = ({ x, edge, left, width, up }: BeakProps) => (
-	<View
-		pointerEvents="none"
-		className={cn(
-			"absolute size-4 rotate-45 border-border bg-card",
-			up ? "rounded-tl-sm border-t border-l" : "rounded-br-sm border-r border-b",
-		)}
-		style={{
-			left: Math.min(Math.max(x, left + BEAK_INSET), left + width - BEAK_INSET) - 8,
-			top: edge - (up ? 7 : 9),
-		}}
-	/>
-);
+const BEAK_INSET = 32;
 
 /** Panel that opens next to a button and points at it: below it if there is room, otherwise above. */
 export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps) => {
@@ -73,9 +51,12 @@ export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps
 	const above = anchor.y - insets.top - GAP - MARGIN;
 	const opensDown = height <= below || below >= above;
 	const maxHeight = Math.max(120, opensDown ? below : above);
-	const top = opensDown
-		? anchor.y + anchor.height + GAP
-		: anchor.y - GAP - Math.min(height, maxHeight);
+	const panelHeight = Math.min(height, maxHeight);
+	const top = opensDown ? anchor.y + anchor.height + GAP : anchor.y - GAP - panelHeight;
+	const beak = Math.min(
+		Math.max(anchor.x + anchor.width / 2 - left, BEAK_INSET),
+		panelWidth - BEAK_INSET,
+	);
 
 	return (
 		<Modal
@@ -96,10 +77,12 @@ export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps
 			<View
 				style={{ left, top, width: panelWidth, maxHeight }}
 				className={cn(
-					"absolute overflow-hidden rounded-[20px] border border-border bg-card shadow-2xl",
+					"absolute overflow-hidden rounded-[20px] shadow-2xl",
 					height === 0 && "opacity-0",
 				)}
 			>
+				<BackdropBlur style={{ position: "absolute", inset: 0 }} />
+				<View className="absolute inset-0 bg-menu" />
 				<ScrollView
 					keyboardShouldPersistTaps="handled"
 					onContentSizeChange={(_, next) => setHeight(next)}
@@ -108,13 +91,20 @@ export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps
 				</ScrollView>
 			</View>
 			{height > 0 && (
-				<Beak
-					x={anchor.x + anchor.width / 2}
-					edge={opensDown ? top : anchor.y - GAP}
-					left={left}
-					width={panelWidth}
-					up={opensDown}
-				/>
+				<View
+					pointerEvents="none"
+					className="absolute"
+					style={{ left, top: top - BEAK_ROOM }}
+				>
+					<PanelOutline
+						width={panelWidth}
+						height={panelHeight}
+						beak={beak}
+						up={opensDown}
+						colorClassName="accent-menu"
+						borderColorClassName="accent-border"
+					/>
+				</View>
 			)}
 		</Modal>
 	);

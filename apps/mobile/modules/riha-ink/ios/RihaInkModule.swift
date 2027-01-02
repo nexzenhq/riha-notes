@@ -183,6 +183,9 @@ public final class RihaInkModule: Module {
 
       AsyncFunction("readSelection") { (_: InkEditorView, _: String) in try notPorted() }
     }
+
+    // After the canvas, as JS gets the first view when it does not ask for one by name.
+    View(BackdropBlurView.self) { ViewName("BackdropBlur") }
   }
 }
 

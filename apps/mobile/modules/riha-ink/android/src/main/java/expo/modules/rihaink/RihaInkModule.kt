@@ -178,6 +178,9 @@ class RihaInkModule : Module() {
         }
       }
     }
+
+    // After the canvas, as JS gets the first view when it does not ask for one by name.
+    View(BackdropBlurView::class) { Name("BackdropBlur") }
   }
 
   private fun thumbnail(spec: PageSpec, width: Int): String {

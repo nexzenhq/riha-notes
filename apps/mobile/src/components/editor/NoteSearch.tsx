@@ -5,7 +5,7 @@ import { PageThumb } from "@/components/PageThumb";
 import { AppText } from "@/components/ui/AppText";
 import { AltArrowDownIcon, AltArrowUpIcon, CloseIcon } from "@/components/ui/icons";
 import { MenuDivider } from "@/components/ui/MenuItem";
-import { type Anchor, Beak } from "@/components/ui/Popover";
+import type { Anchor } from "@/components/ui/Popover";
 import { TextField } from "@/components/ui/TextField";
 import type { PageMatch } from "@/lib/search";
 import type { NoteDocument, Page } from "@/types/library";
@@ -30,6 +30,8 @@ interface NoteSearchProps {
 
 const WIDTH = 383;
 const MARGIN = 12;
+/** Keeps the beak off the panel's round corners. */
+const BEAK_INSET = 26;
 const CROP = 96;
 /** Page width in the results, large enough to read the word that was found. */
 const ZOOMED = 260;
@@ -176,7 +178,19 @@ export const NoteSearch = ({
 					</AppText>
 				)}
 			</View>
-			{anchor && <Beak x={center} edge={edge} left={left} width={width} up />}
+			{anchor && (
+				// The beak. Goes after the panel, to cover its border.
+				<View
+					pointerEvents="none"
+					className="absolute size-4 rotate-45 rounded-tl-sm border-t border-l border-border bg-card"
+					style={{
+						left:
+							Math.min(Math.max(center, left + BEAK_INSET), left + width - BEAK_INSET) -
+							8,
+						top: edge - 7,
+					}}
+				/>
+			)}
 		</>
 	);
 };
