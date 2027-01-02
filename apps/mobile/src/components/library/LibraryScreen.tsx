@@ -139,6 +139,7 @@ export const LibraryScreen = ({
 	return (
 		<View className="flex-1 bg-screen">
 			<HeaderScreen
+				footer={<LibraryTabs />}
 				header={
 					<>
 						<View
@@ -239,7 +240,7 @@ export const LibraryScreen = ({
 					</>
 				}
 			>
-				{(top) => (
+				{(top, bottom) => (
 					<FlatList
 						key={columns}
 						data={data}
@@ -249,7 +250,7 @@ export const LibraryScreen = ({
 							paddingLeft: padding + insets.left,
 							paddingRight: padding + insets.right,
 							paddingTop: top + 20,
-							paddingBottom: 20,
+							paddingBottom: bottom,
 							gap: list ? 0 : 18,
 						}}
 						ListEmptyComponent={<View className="items-center px-8 py-24">{empty}</View>}
@@ -273,7 +274,6 @@ export const LibraryScreen = ({
 					/>
 				)}
 			</HeaderScreen>
-			<LibraryTabs />
 			{newAnchor && folder && (
 				<NewMenu
 					parentId={folder.id}

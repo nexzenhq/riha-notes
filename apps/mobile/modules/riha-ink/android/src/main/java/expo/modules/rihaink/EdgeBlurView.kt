@@ -68,35 +68,40 @@ private fun fadedBlur(start: Float, end: Float, blur: RenderEffect): RenderEffec
 }
 
 /**
- * Blurs the top of what is inside it, less and less on the way down, and keeps up while that scrolls. Nothing is drawn
- * again for it: the children are recorded once and the graphics chip replays them, so a stroke does not wait.
- * Before Android 12 there is no blur.
+ * Blurs the top and bottom of what is inside it, less and less towards the middle, and keeps up while that scrolls.
+ * Nothing is drawn again for it: the children are recorded once and the graphics chip replays them, so a stroke does
+ * not wait. Before Android 12 there is no blur.
  */
-class TopBlurView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+class EdgeBlurView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  /** In dp. `height` is 0 for none, and `fade` is how much of that, on the side of the middle, goes from blurred to sharp. */
+  data class Edge(val height: Float = 0f, val fade: Float = 0f)
+  data class Props(val top: Edge = Edge(), val bottom: Edge = Edge(), val strength: Float = 0f)
+  var next = Props()
+  private var props = Props()
   private val page = RenderNode("page")
-  private val blurred = RenderNode("top")
-
-  /** All in dp. `height` is 0 for none, and `fade` is how much of its bottom goes from blurred to sharp. */
-  class Props { var height = 0f; var fade = 0f; var strength = 0f }
-  val next = Props()
-  private var blurHeight = 0f
-  private var fade = 0f
-  private var strength = 0f
+  private val top = RenderNode("top")
+  private val bottom = RenderNode("bottom")
 
   fun applyProps() {
-    if (next.height == blurHeight && next.fade == fade && next.strength == strength) return
-    blurHeight = next.height; fade = next.fade; strength = next.strength
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurHeight > 0) {
-      val dp = resources.displayMetrics.density / SHRINK
-      blurred.setRenderEffect(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) progressiveBlur((blurHeight - fade) * dp, blurHeight * dp, strength * dp)
-        else fadedBlur((blurHeight - fade) * dp, blurHeight * dp, blurEffect(dp, strength))
-      )
+    if (next == props) return
+    props = next
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      top.setRenderEffect(effect(props.top))
+      bottom.setRenderEffect(effect(props.bottom))
     }
     invalidate()
   }
 
-  private val blurs get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurHeight > 0
+  @RequiresApi(Build.VERSION_CODES.S)
+  private fun effect(edge: Edge): RenderEffect? {
+    if (edge.height <= 0) return null
+    val dp = resources.displayMetrics.density / SHRINK
+    val start = (edge.height - edge.fade) * dp
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) progressiveBlur(start, edge.height * dp, props.strength * dp)
+    else fadedBlur(start, edge.height * dp, blurEffect(dp, props.strength))
+  }
+
+  private val blurs get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (props.top.height > 0 || props.bottom.height > 0)
 
   // React Native places the children. The layout that Expo's views are based on would shrink them to nothing.
   override fun onMeasure(widthSpec: Int, heightSpec: Int) =
@@ -115,18 +120,30 @@ class TopBlurView(context: Context, appContext: AppContext) : ExpoView(context, 
     super.dispatchDraw(page.beginRecording())
     page.endRecording()
     canvas.drawRenderNode(page)
-    val strip = blurHeight * resources.displayMetrics.density
-    blurred.setPosition(0, 0, ceil(width / SHRINK.toFloat()).toInt(), ceil(strip / SHRINK).toInt())
+    if (props.top.height > 0) drawBlurred(canvas, top, props.top)
+    if (props.bottom.height > 0) {
+      // Upside down, and the page in it too, so that both edges are blurred in the same way.
+      canvas.save()
+      canvas.scale(1f, -1f, 0f, height / 2f)
+      drawBlurred(canvas, bottom, props.bottom) { scale(1f, -1f, 0f, this@EdgeBlurView.height / 2f) }
+      canvas.restore()
+    }
+  }
+
+  private fun drawBlurred(canvas: Canvas, node: RenderNode, edge: Edge, turn: Canvas.() -> Unit = {}) {
+    val strip = edge.height * resources.displayMetrics.density
+    node.setPosition(0, 0, ceil(width / SHRINK.toFloat()).toInt(), ceil(strip / SHRINK).toInt())
     // Without the background, the edges of what is inside would glow instead of blur.
-    blurred.beginRecording().apply {
+    node.beginRecording().apply {
       scale(1f / SHRINK, 1f / SHRINK)
+      turn()
       background?.draw(this)
       drawRenderNode(page)
     }
-    blurred.endRecording()
+    node.endRecording()
     canvas.save()
     canvas.scale(SHRINK.toFloat(), SHRINK.toFloat())
-    canvas.drawRenderNode(blurred)
+    canvas.drawRenderNode(node)
     canvas.restore()
   }
 }

@@ -284,6 +284,8 @@ export const RihaInkView: ComponentType<RihaInkViewProps> =
 interface BackdropBlurProps extends ViewProps {
 	/** iPad only: how much of the bottom goes from blurred to sharp. */
 	fade?: number;
+	/** iPad only: fades at the top instead of the bottom. */
+	upwards?: boolean;
 	/** iPad only: how far out of focus, in points. 7.7 when left out. */
 	strength?: number;
 }
@@ -291,17 +293,19 @@ interface BackdropBlurProps extends ViewProps {
 export const BackdropBlur: ComponentType<BackdropBlurProps> =
 	requireNativeView<BackdropBlurProps>("RihaInk", "BackdropBlur");
 
-interface TopBlurProps extends ViewProps {
+interface EdgeBlurProps extends ViewProps {
 	/** In dp, or 0 for none. */
-	blurHeight: number;
-	/** How much of the bottom of that goes from blurred to sharp. */
-	fade: number;
+	topHeight: number;
+	/** How much of that, on the side of the middle, goes from blurred to sharp. */
+	topFade: number;
+	bottomHeight: number;
+	bottomFade: number;
 	/** How far out of focus. */
 	strength: number;
 }
 
-/** Blurs the top of its children on Android. On an iPad it is a plain view, as `BackdropBlur` can do it from above. */
-export const TopBlur: ComponentType<TopBlurProps> =
+/** Blurs the top and bottom of its children on Android. On an iPad it is a plain view, as `BackdropBlur` can do it from above. */
+export const EdgeBlur: ComponentType<EdgeBlurProps> =
 	Platform.OS === "android"
-		? requireNativeView<TopBlurProps>("RihaInk", "TopBlur")
+		? requireNativeView<EdgeBlurProps>("RihaInk", "EdgeBlur")
 		: View;

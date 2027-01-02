@@ -185,12 +185,14 @@ class RihaInkModule : Module() {
 
     // After the canvas, as JS gets the first view when it does not ask for one by name.
     View(BackdropBlurView::class) { Name("BackdropBlur") }
-    View(TopBlurView::class) {
-      Name("TopBlur")
-      Prop("blurHeight") { view: TopBlurView, height: Float -> view.next.height = height }
-      Prop("fade") { view: TopBlurView, fade: Float -> view.next.fade = fade }
-      Prop("strength") { view: TopBlurView, strength: Float -> view.next.strength = strength }
-      OnViewDidUpdateProps { view: TopBlurView -> view.applyProps() }
+    View(EdgeBlurView::class) {
+      Name("EdgeBlur")
+      Prop("topHeight") { view: EdgeBlurView, height: Float -> view.next = view.next.run { copy(top = top.copy(height = height)) } }
+      Prop("topFade") { view: EdgeBlurView, fade: Float -> view.next = view.next.run { copy(top = top.copy(fade = fade)) } }
+      Prop("bottomHeight") { view: EdgeBlurView, height: Float -> view.next = view.next.run { copy(bottom = bottom.copy(height = height)) } }
+      Prop("bottomFade") { view: EdgeBlurView, fade: Float -> view.next = view.next.run { copy(bottom = bottom.copy(fade = fade)) } }
+      Prop("strength") { view: EdgeBlurView, strength: Float -> view.next = view.next.copy(strength = strength) }
+      OnViewDidUpdateProps { view: EdgeBlurView -> view.applyProps() }
     }
   }
 

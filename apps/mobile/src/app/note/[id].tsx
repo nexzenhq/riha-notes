@@ -32,7 +32,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { type Anchor, CloseOpenPanel, measure } from "@/components/ui/Popover";
 import { Segmented } from "@/components/ui/Segmented";
 import { TextField } from "@/components/ui/TextField";
-import { TopFade } from "@/components/ui/TopFade";
+import { EdgeFade } from "@/components/ui/EdgeFade";
 import { useWindowControls } from "@/components/ui/WindowControlsSpace";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
 import { toArgb } from "@/lib/color";
@@ -420,12 +420,10 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						setPasteAt(null);
 					}}
 				>
-					<TopFade
-						height={fade}
-						fade={fade}
+					<EdgeFade
+						top={{ height: fade, fade, opacity: isIpad ? 0.7 : 0.5 }}
 						blur={7.7}
 						tint="bar"
-						opacity={isIpad ? 0.7 : 0.5}
 						className="bg-canvas"
 					>
 						<RihaInkView
@@ -484,7 +482,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 								if (!stylusSeen) updateSettings({ stylusSeen: true });
 							}}
 						/>
-					</TopFade>
+					</EdgeFade>
 					{picking && !reading && (
 						<Eyedropper
 							colorAt={async (x, y) => (await ink.current?.colorAt(x, y)) ?? null}

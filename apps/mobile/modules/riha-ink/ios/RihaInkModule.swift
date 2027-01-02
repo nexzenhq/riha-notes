@@ -190,6 +190,7 @@ public final class RihaInkModule: Module {
     View(BackdropBlurView.self) {
       ViewName("BackdropBlur")
       Prop("fade") { (view: BackdropBlurView, fade: Double) in view.fade = fade }
+      Prop("upwards") { (view: BackdropBlurView, upwards: Bool) in view.upwards = upwards }
       Prop("strength") { (view: BackdropBlurView, strength: Double?) in view.strength = strength ?? 7.7 }
     }
   }

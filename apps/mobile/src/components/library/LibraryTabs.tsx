@@ -1,7 +1,6 @@
 import { DocumentsIcon, MagnifierIcon, StarIcon } from "@/components/ui/icons";
 import { usePathname, useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/ui/AppText";
 import { Icon, type SolarIcon } from "@/components/ui/styled";
@@ -15,13 +14,8 @@ const TABS: { href: "/" | "/search" | "/favorites"; label: string; icon: SolarIc
 export const LibraryTabs = () => {
 	const pathname = usePathname();
 	const router = useRouter();
-	const insets = useSafeAreaInsets();
 	return (
-		<View
-			accessibilityRole="tablist"
-			className="flex-row justify-center border-t border-border bg-bar"
-			style={{ paddingBottom: insets.bottom }}
-		>
+		<View accessibilityRole="tablist" className="flex-row justify-center">
 			{TABS.map(({ href, label, icon }) => {
 				const selected =
 					href === "/"

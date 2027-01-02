@@ -72,6 +72,7 @@ const SearchScreen = () => {
 	return (
 		<View className="flex-1 bg-screen">
 			<HeaderScreen
+				footer={<LibraryTabs />}
 				header={
 					<View
 						className={cn(
@@ -97,11 +98,11 @@ const SearchScreen = () => {
 					</View>
 				}
 			>
-				{(top) => (
+				{(top, bottom) => (
 					<ScrollView
 						keyboardShouldPersistTaps="handled"
-						contentContainerClassName="w-full max-w-2xl self-center pb-10"
-						contentContainerStyle={{ paddingTop: top }}
+						contentContainerClassName="w-full max-w-2xl self-center"
+						contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}
 					>
 						{query === "" ? (
 							<>
@@ -171,7 +172,6 @@ const SearchScreen = () => {
 					</ScrollView>
 				)}
 			</HeaderScreen>
-			<LibraryTabs />
 		</View>
 	);
 };
