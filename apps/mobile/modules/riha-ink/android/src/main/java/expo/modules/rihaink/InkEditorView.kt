@@ -11,7 +11,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.RenderNode
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.HapticFeedbackConstants
@@ -73,7 +72,6 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
   var fingerDraws = true
   var highlights: List<Highlight> = emptyList()
     set(value) { field = value; invalidate() }
-  private var topBlur: TopBlur? = null
 
   private var selection: Selection? = null
   /** Items lifted off the page while they are dragged or edited. */
@@ -126,13 +124,6 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     setPages(next.pages)
     if (tool !== next.tool) setTool(next.tool)
     setZoomWindow(next.zoomWindow)
-  }
-
-  /** In dp, or 0 for none. Before Android 12 there is never any. */
-  fun setTopBlur(height: Float) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-    topBlur = if (height > 0) TopBlur(height * dp, dp) else null
-    invalidate()
   }
 
   private fun setDocument(id: String) {
@@ -1043,11 +1034,6 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
 
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
-    val blur = topBlur
-    if (blur != null && canvas.isHardwareAccelerated) blur.draw(canvas, width, height, background, ::drawAll) else drawAll(canvas)
-  }
-
-  private fun drawAll(canvas: Canvas) {
     for (i in layoutInfo.visible()) drawPage(canvas, i)
     drawPull(canvas)
     zoomWindow?.let { drawZoomWindow(canvas, it) }

@@ -12,7 +12,6 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useResolveClassNames } from "uniwind";
 
 import { AddPageMenu } from "@/components/editor/AddPageMenu";
 import { BarDivider, NarrowButtons, Pill } from "@/components/editor/Bar";
@@ -25,7 +24,6 @@ import { SelectionMenu } from "@/components/editor/SelectionMenu";
 import { ShareMenu } from "@/components/editor/ShareMenu";
 import { TabStrip } from "@/components/editor/TabStrip";
 import { MoreBar, ToolBar } from "@/components/editor/ToolBar";
-import { TopFade } from "@/components/editor/TopFade";
 import { ViewMenu } from "@/components/editor/ViewMenu";
 import { stripHeight, ZoomWindowBar } from "@/components/editor/ZoomWindowBar";
 import { AppText } from "@/components/ui/AppText";
@@ -34,6 +32,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { type Anchor, CloseOpenPanel, measure } from "@/components/ui/Popover";
 import { Segmented } from "@/components/ui/Segmented";
 import { TextField } from "@/components/ui/TextField";
+import { TopFade } from "@/components/ui/TopFade";
 import { useWindowControls } from "@/components/ui/WindowControlsSpace";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
 import { toArgb } from "@/lib/color";
@@ -128,8 +127,6 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const [searchAnchor, setSearchAnchor] = useState<Anchor | null>(null);
 	const [canvas, setCanvas] = useState({ width: 0, height: 0 });
 
-	/** The blur at the top needs to know what the pages lie on. */
-	const canvasStyle = useResolveClassNames("flex-1 bg-canvas");
 	const accent = toArgb(
 		THEME_COLORS[useColorScheme() === "dark" ? "dark" : "light"].accent,
 	);
@@ -423,64 +420,73 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						setPasteAt(null);
 					}}
 				>
-					<RihaInkView
-						ref={ink}
-						style={canvasStyle}
-						documentId={id}
-						initialPage={initialPage}
-						initialPosition={initialPosition}
-						pages={specs}
-						vertical={vertical}
-						tool={tool}
-						fingerDraws={fingerDraws}
-						barTop={barTop}
-						barBottom={barBottom}
-						topBlur={isIpad ? undefined : fade}
-						centered={phone}
-						zoomWindow={zoomWindow}
-						highlights={highlights}
-						accent={accent}
-						onHistoryChange={(event) => setHistory(event.nativeEvent)}
-						onPageChange={({ nativeEvent: { index } }) => {
-							setCurrent(index);
-							setLastPage(id, index);
-						}}
-						onRest={({ nativeEvent: { page, x, y, zoom } }) =>
-							setLastPosition(id, page, { x, y, zoom })
+					<TopFade
+						height={fade}
+						fade={fade / 2}
+						tint={
+							isIpad
+								? ["from-bar/70 to-bar/45", "from-bar/45 to-bar/0"]
+								: ["from-bar/50 to-bar/25", "from-bar/25 to-bar/0"]
 						}
-						onPageSaved={({ nativeEvent }) => {
-							bumpPage(nativeEvent.id);
-							pageEdited(nativeEvent.id);
-							touchDocument(id);
-						}}
-						onSelectionChange={({ nativeEvent }) => {
-							setSelection(nativeEvent);
-							setPasteAt(null);
-						}}
-						onEmptyTap={({ nativeEvent: { x, y, canPaste } }) =>
-							setPasteAt(canPaste && !pasteAt ? { x, y } : null)
-						}
-						onPullPastEnd={() => {
-							const latest = getDocument(id);
-							if (!latest) return;
-							const end = latest.pages.length;
-							insertPages(id, end, [nextPage(latest, end - 1)]);
-							goToNew(end);
-						}}
-						onToolFinished={() => {
-							const { eraser, active, previous } = useToolStore.getState();
-							if (active === "eraser" && eraser.returnToPen) selectTool(previous);
-						}}
-						onTextEditing={({ nativeEvent }) => handleTextEditing(nativeEvent)}
-						onEraserToggle={() => {
-							const { active, previous } = useToolStore.getState();
-							selectTool(active === "eraser" ? previous : "eraser");
-						}}
-						onStylus={() => {
-							if (!stylusSeen) updateSettings({ stylusSeen: true });
-						}}
-					/>
-					{fade > 0 && <TopFade height={fade} />}
+						className="bg-canvas"
+					>
+						<RihaInkView
+							ref={ink}
+							style={{ flex: 1 }}
+							documentId={id}
+							initialPage={initialPage}
+							initialPosition={initialPosition}
+							pages={specs}
+							vertical={vertical}
+							tool={tool}
+							fingerDraws={fingerDraws}
+							barTop={barTop}
+							barBottom={barBottom}
+							centered={phone}
+							zoomWindow={zoomWindow}
+							highlights={highlights}
+							accent={accent}
+							onHistoryChange={(event) => setHistory(event.nativeEvent)}
+							onPageChange={({ nativeEvent: { index } }) => {
+								setCurrent(index);
+								setLastPage(id, index);
+							}}
+							onRest={({ nativeEvent: { page, x, y, zoom } }) =>
+								setLastPosition(id, page, { x, y, zoom })
+							}
+							onPageSaved={({ nativeEvent }) => {
+								bumpPage(nativeEvent.id);
+								pageEdited(nativeEvent.id);
+								touchDocument(id);
+							}}
+							onSelectionChange={({ nativeEvent }) => {
+								setSelection(nativeEvent);
+								setPasteAt(null);
+							}}
+							onEmptyTap={({ nativeEvent: { x, y, canPaste } }) =>
+								setPasteAt(canPaste && !pasteAt ? { x, y } : null)
+							}
+							onPullPastEnd={() => {
+								const latest = getDocument(id);
+								if (!latest) return;
+								const end = latest.pages.length;
+								insertPages(id, end, [nextPage(latest, end - 1)]);
+								goToNew(end);
+							}}
+							onToolFinished={() => {
+								const { eraser, active, previous } = useToolStore.getState();
+								if (active === "eraser" && eraser.returnToPen) selectTool(previous);
+							}}
+							onTextEditing={({ nativeEvent }) => handleTextEditing(nativeEvent)}
+							onEraserToggle={() => {
+								const { active, previous } = useToolStore.getState();
+								selectTool(active === "eraser" ? previous : "eraser");
+							}}
+							onStylus={() => {
+								if (!stylusSeen) updateSettings({ stylusSeen: true });
+							}}
+						/>
+					</TopFade>
 					{picking && !reading && (
 						<Eyedropper
 							colorAt={async (x, y) => (await ink.current?.colorAt(x, y)) ?? null}

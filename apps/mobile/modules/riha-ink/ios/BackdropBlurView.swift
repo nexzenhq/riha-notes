@@ -5,10 +5,10 @@ import UIKit
 final class BackdropBlurView: ExpoView {
   private let blur = UIVisualEffectView(effect: nil)
   private var animator: UIViewPropertyAnimator?
-  private let fade = FadeView()
+  private let fadeMask = FadeView()
 
-  /// Goes from blurred at the top to sharp at the bottom.
-  var fades = false { didSet { blur.mask = fades ? fade : nil } }
+  /// How much of the bottom goes from blurred to sharp, in points.
+  var fade = 0.0 { didSet { blur.mask = fade > 0 ? fadeMask : nil; setNeedsLayout() } }
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -23,7 +23,8 @@ final class BackdropBlurView: ExpoView {
   override func layoutSubviews() {
     super.layoutSubviews()
     blur.frame = bounds
-    fade.frame = bounds
+    fadeMask.frame = bounds
+    fadeMask.start = bounds.height > 0 ? 1 - fade / bounds.height : 0
   }
 
   override func didMoveToWindow() {
@@ -56,9 +57,12 @@ final class BackdropBlurView: ExpoView {
 private final class FadeView: UIView {
   override static var layerClass: AnyClass { CAGradientLayer.self }
 
+  /// Where it starts to fade, from 0 at the top to 1 at the bottom.
+  var start = 0.0 { didSet { (layer as? CAGradientLayer)?.locations = [NSNumber(value: start), 1] } }
+
   override init(frame: CGRect) {
     super.init(frame: frame)
-    (layer as? CAGradientLayer)?.colors = [UIColor.black, .black, .clear].map(\.cgColor)
+    (layer as? CAGradientLayer)?.colors = [UIColor.black, .clear].map(\.cgColor)
   }
 
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }

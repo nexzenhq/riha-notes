@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { UpdateBanner } from "@/components/UpdateBanner";
 import { AppText } from "@/components/ui/AppText";
+import { HeaderScreen } from "@/components/ui/HeaderScreen";
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuItem } from "@/components/ui/MenuItem";
 import { type Anchor, measure } from "@/components/ui/Popover";
@@ -137,132 +138,141 @@ export const LibraryScreen = ({
 
 	return (
 		<View className="flex-1 bg-screen">
-			<View
-				className="flex-row items-center border-b border-border bg-bar px-2"
-				style={{
-					paddingTop: insets.top,
-					paddingLeft: insets.left + 8,
-					paddingRight: insets.right + 8,
-				}}
-			>
-				<WindowControlsSpace />
-				{selection ? (
+			<HeaderScreen
+				header={
 					<>
-						<IconButton
-							icon={CloseIcon}
-							label="Stop selecting"
-							onPress={() => setSelection(null)}
-						/>
-						<AppText variant="headline" className="flex-1 px-2">
-							{selection.length} selected
-						</AppText>
-						<IconButton
-							icon={MoveToFolderIcon}
-							label="Move"
-							disabled={selection.length === 0}
-							onPress={() => setMoving(true)}
-						/>
-						<IconButton
-							icon={TrashIcon}
-							label="Move to trash"
-							disabled={selection.length === 0}
-							onPress={() => {
-								trashItems(selection);
-								setSelection(null);
+						<View
+							className="flex-row items-center px-2"
+							style={{
+								paddingLeft: insets.left + 8,
+								paddingRight: insets.right + 8,
 							}}
-						/>
-					</>
-				) : (
-					<>
-						{showBack && (
-							<IconButton
-								icon={ArrowLeftIcon}
-								label="Back"
-								tone="accent"
-								onPress={() => router.back()}
-							/>
-						)}
-						<AppText variant="title" numberOfLines={1} className="flex-1 px-4 py-2">
-							{title}
-						</AppText>
-						<IconButton
-							icon={CheckCircleIcon}
-							label="Select"
-							onPress={() => setSelection([])}
-						/>
-						<PopoverButton icon={SettingsIcon} label="Settings" width={240}>
-							{(close) => (
+						>
+							<WindowControlsSpace />
+							{selection ? (
 								<>
-									<MenuItem
-										icon={TuningIcon}
-										label="Settings"
-										onPress={() => {
-											close();
-											router.push("/settings");
-										}}
+									<IconButton
+										icon={CloseIcon}
+										label="Stop selecting"
+										onPress={() => setSelection(null)}
 									/>
-									<MenuItem
+									<AppText variant="headline" className="flex-1 px-2">
+										{selection.length} selected
+									</AppText>
+									<IconButton
+										icon={MoveToFolderIcon}
+										label="Move"
+										disabled={selection.length === 0}
+										onPress={() => setMoving(true)}
+									/>
+									<IconButton
 										icon={TrashIcon}
-										label="Trash"
+										label="Move to trash"
+										disabled={selection.length === 0}
 										onPress={() => {
-											close();
-											router.push("/trash");
+											trashItems(selection);
+											setSelection(null);
 										}}
 									/>
 								</>
+							) : (
+								<>
+									{showBack && (
+										<IconButton
+											icon={ArrowLeftIcon}
+											label="Back"
+											tone="accent"
+											onPress={() => router.back()}
+										/>
+									)}
+									<AppText variant="title" numberOfLines={1} className="flex-1 px-4 py-2">
+										{title}
+									</AppText>
+									<IconButton
+										icon={CheckCircleIcon}
+										label="Select"
+										onPress={() => setSelection([])}
+									/>
+									<PopoverButton icon={SettingsIcon} label="Settings" width={240}>
+										{(close) => (
+											<>
+												<MenuItem
+													icon={TuningIcon}
+													label="Settings"
+													onPress={() => {
+														close();
+														router.push("/settings");
+													}}
+												/>
+												<MenuItem
+													icon={TrashIcon}
+													label="Trash"
+													onPress={() => {
+														close();
+														router.push("/trash");
+													}}
+												/>
+											</>
+										)}
+									</PopoverButton>
+								</>
 							)}
-						</PopoverButton>
+						</View>
+						<UpdateBanner />
+						<View className="flex-row items-center px-4 pt-2">
+							<View className="size-11" />
+							<View className="flex-1 items-center">
+								<Segmented
+									className="w-full max-w-72"
+									options={SORTS}
+									value={sort}
+									onChange={(value) => updateSettings({ sort: value })}
+								/>
+							</View>
+							<IconButton
+								icon={ListUnorderedIcon}
+								label={list ? "Show as grid" : "Show as list"}
+								selected={list}
+								onPress={() => updateSettings({ layout: list ? "grid" : "list" })}
+							/>
+						</View>
 					</>
-				)}
-			</View>
-			<UpdateBanner />
-			<View className="flex-row items-center px-4 pt-2">
-				<View className="size-11" />
-				<View className="flex-1 items-center">
-					<Segmented
-						className="w-full max-w-72"
-						options={SORTS}
-						value={sort}
-						onChange={(value) => updateSettings({ sort: value })}
-					/>
-				</View>
-				<IconButton
-					icon={ListUnorderedIcon}
-					label={list ? "Show as grid" : "Show as list"}
-					selected={list}
-					onPress={() => updateSettings({ layout: list ? "grid" : "list" })}
-				/>
-			</View>
-			<FlatList
-				key={columns}
-				data={data}
-				numColumns={columns}
-				keyExtractor={(item) => item?.id ?? "new"}
-				contentContainerStyle={{
-					paddingLeft: padding + insets.left,
-					paddingRight: padding + insets.right,
-					paddingVertical: 20,
-					gap: list ? 0 : 18,
-				}}
-				ListEmptyComponent={<View className="items-center px-8 py-24">{empty}</View>}
-				renderItem={({ item }) =>
-					item ? (
-						<ItemCard
-							item={item}
-							layout={layout}
-							width={cell}
-							detail={itemDetail(item, library)}
-							selected={selection?.includes(item.id)}
-							onPress={() => handleOpen(item)}
-							onLongPress={() => toggle(item.id)}
-							onMenu={selection ? undefined : (anchor) => setMenu({ item, anchor })}
-							onStar={selection ? undefined : () => toggleStar(item.id)}
-						/>
-					) : (
-						<NewCard width={cell} list={list} onPress={setNewAnchor} />
-					)
 				}
-			/>
+			>
+				{(top) => (
+					<FlatList
+						key={columns}
+						data={data}
+						numColumns={columns}
+						keyExtractor={(item) => item?.id ?? "new"}
+						contentContainerStyle={{
+							paddingLeft: padding + insets.left,
+							paddingRight: padding + insets.right,
+							paddingTop: top + 20,
+							paddingBottom: 20,
+							gap: list ? 0 : 18,
+						}}
+						ListEmptyComponent={<View className="items-center px-8 py-24">{empty}</View>}
+						renderItem={({ item }) =>
+							item ? (
+								<ItemCard
+									item={item}
+									layout={layout}
+									width={cell}
+									detail={itemDetail(item, library)}
+									selected={selection?.includes(item.id)}
+									onPress={() => handleOpen(item)}
+									onLongPress={() => toggle(item.id)}
+									onMenu={selection ? undefined : (anchor) => setMenu({ item, anchor })}
+									onStar={selection ? undefined : () => toggleStar(item.id)}
+								/>
+							) : (
+								<NewCard width={cell} list={list} onPress={setNewAnchor} />
+							)
+						}
+					/>
+				)}
+			</HeaderScreen>
 			<LibraryTabs />
 			{newAnchor && folder && (
 				<NewMenu

@@ -1,6 +1,6 @@
 import { NativeModule, requireNativeModule, requireNativeView } from "expo";
 import type { ComponentType, Ref } from "react";
-import type { ViewProps } from "react-native";
+import { Platform, View, type ViewProps } from "react-native";
 
 /** Mirrors `PageSpec` in PageRenderer.kt. */
 export interface PageSpec {
@@ -155,8 +155,6 @@ export interface RihaInkViewProps extends ViewProps {
 	/** Height of toolbars that float over the top and bottom. Notes start under the top one and can be pulled clear of it. */
 	barTop: number;
 	barBottom: number;
-	/** Android only: how much of the top is blurred, fading out on the way down. An iPad has `BackdropBlur` for it. */
-	topBlur?: number;
 	/** When scrolling vertically, rests pages that fit in the middle of the view, for phones. */
 	centered: boolean;
 	highlights: Highlight[];
@@ -284,9 +282,22 @@ export const RihaInkView: ComponentType<RihaInkViewProps> =
 
 /** The app behind a menu, out of focus. On Android only for inside a `Modal`, as it does not follow changes there. */
 interface BackdropBlurProps extends ViewProps {
-	/** iPad only: blurred at the top, sharp at the bottom. */
-	fades?: boolean;
+	/** iPad only: how much of the bottom goes from blurred to sharp. */
+	fade?: number;
 }
 
 export const BackdropBlur: ComponentType<BackdropBlurProps> =
 	requireNativeView<BackdropBlurProps>("RihaInk", "BackdropBlur");
+
+interface TopBlurProps extends ViewProps {
+	/** In dp, or 0 for none. */
+	blurHeight: number;
+	/** How much of the bottom of that goes from blurred to sharp. */
+	fade: number;
+}
+
+/** Blurs the top of its children on Android. On an iPad it is a plain view, as `BackdropBlur` can do it from above. */
+export const TopBlur: ComponentType<TopBlurProps> =
+	Platform.OS === "android"
+		? requireNativeView<TopBlurProps>("RihaInk", "TopBlur")
+		: View;
