@@ -2,11 +2,11 @@ import {
 	AltArrowDownIcon,
 	ArrowLeftIcon,
 	ArrowRightIcon,
+	BookmarkIcon,
 	CheckCircleIcon,
 	CloseIcon,
 	CopyIcon,
 	FileSendIcon,
-	HeartIcon,
 	ListUnorderedIcon,
 	TrashIcon,
 } from "@/components/ui/icons";
@@ -86,7 +86,7 @@ const PageTile = ({
 				<PageThumb page={page} width={width - 24} />
 				{page.bookmarked && (
 					<View className="absolute top-0 right-2">
-						<Icon icon={HeartIcon} size={22} colorClassName="accent-accent" />
+						<Icon icon={BookmarkIcon} size={22} colorClassName="accent-accent" />
 					</View>
 				)}
 				{selected && (
@@ -193,7 +193,7 @@ export const PagesOverview = ({
 							}}
 						/>
 						<IconButton
-							icon={HeartIcon}
+							icon={BookmarkIcon}
 							label="Bookmark"
 							disabled={selection.length === 0}
 							onPress={() => {
@@ -287,7 +287,7 @@ export const PagesOverview = ({
 			{menu && (
 				<Popover anchor={menu.anchor} onClose={() => setMenu(null)} width={250}>
 					<MenuItem
-						icon={HeartIcon}
+						icon={BookmarkIcon}
 						label={menu.page.bookmarked ? "Remove bookmark" : "Bookmark"}
 						onPress={() => {
 							updatePages(document.id, [menu.page.id], {

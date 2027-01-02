@@ -10,6 +10,7 @@ export { ArchiveUpIcon } from "@solar-icons/react-native/bold-duotone/archive-up
 export { ArrowLeftIcon } from "@solar-icons/react-native/bold-duotone/arrow-left";
 export { ArrowRightIcon } from "@solar-icons/react-native/bold-duotone/arrow-right";
 export { ArrowToDownLeftIcon } from "@solar-icons/react-native/bold-duotone/arrow-to-down-left";
+export { BookmarkIcon } from "@solar-icons/react-native/bold/bookmark";
 export { BoltIcon } from "@solar-icons/react-native/bold-duotone/bolt";
 export { CameraIcon } from "@solar-icons/react-native/bold-duotone/camera";
 export { CheckIcon } from "@solar-icons/react-native/linear/check";

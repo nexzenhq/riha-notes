@@ -56,8 +56,8 @@ import {
 	insertPages,
 	setLastPage,
 	setLastPosition,
+	toggleStar,
 	touchDocument,
-	updatePages,
 	useLibraryStore,
 } from "@/stores/library-store";
 import { attempt, notify } from "@/stores/notice-store";
@@ -210,10 +210,6 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 		if (index >= 0) void ink.current?.goToPage(index, true);
 		// oxlint-disable-next-line react-hooks/exhaustive-deps -- only a new result may move the page
 	}, [found.rows]);
-	const toggleBookmark = () => {
-		const page = pages[current];
-		if (page) updatePages(id, [page.id], { bookmarked: !page.bookmarked });
-	};
 	const switchTo = (tab: string) => {
 		if (tab !== id) router.replace({ pathname: "/note/[id]", params: { id: tab } });
 	};
@@ -291,8 +287,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	);
 	const navEnd = (
 		<NavEnd
-			bookmarked={pages[current]?.bookmarked ?? false}
-			onBookmark={toggleBookmark}
+			favourite={document.starred}
+			onFavourite={() => toggleStar(id)}
 			addMenu={<AddPageMenu document={document} current={current} onAdded={goToNew} />}
 			viewMenu={viewMenu}
 			moreMenu={

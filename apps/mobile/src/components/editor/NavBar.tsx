@@ -49,26 +49,26 @@ export const NavStart = ({
 );
 
 interface NavEndProps {
-	bookmarked: boolean;
-	onBookmark: () => void;
+	favourite: boolean;
+	onFavourite: () => void;
 	addMenu: ReactNode;
 	viewMenu: ReactNode;
 	moreMenu: ReactNode;
 }
 
-/** Bookmark, add a page, layout and settings. */
+/** Favourite the note, add a page, layout and settings. */
 export const NavEnd = ({
-	bookmarked,
-	onBookmark,
+	favourite,
+	onFavourite,
 	addMenu,
 	viewMenu,
 	moreMenu,
 }: NavEndProps) => (
 	<>
 		<BarButton
-			icon={bookmarked ? HeartIcon : HeartOutlineIcon}
-			label={bookmarked ? "Remove bookmark" : "Bookmark this page"}
-			onPress={onBookmark}
+			icon={favourite ? HeartIcon : HeartOutlineIcon}
+			label={favourite ? "Remove from favourites" : "Add to favourites"}
+			onPress={onFavourite}
 		/>
 		{addMenu}
 		{viewMenu}

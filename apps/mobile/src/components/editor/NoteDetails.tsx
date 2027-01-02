@@ -5,9 +5,9 @@ import { FolderList } from "@/components/library/MoveDialog";
 import { AppText } from "@/components/ui/AppText";
 import {
 	CopyIcon,
+	HeartIcon,
+	HeartOutlineIcon,
 	MoveToFolderIcon,
-	StarIcon,
-	StarOutlineIcon,
 	TrashIcon,
 } from "@/components/ui/icons";
 import { MenuHeading, MenuItem, MenuList } from "@/components/ui/MenuItem";
@@ -99,7 +99,7 @@ export const NoteDetails = ({ document, current, onClose }: NoteDetailsProps) =>
 			</Pressable>
 			<MenuList>
 				<MenuItem
-					icon={starred ? StarIcon : StarOutlineIcon}
+					icon={starred ? HeartIcon : HeartOutlineIcon}
 					label={starred ? "Remove from favourites" : "Add to favourites"}
 					onPress={run(() => toggleStar(id))}
 				/>
