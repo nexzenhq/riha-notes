@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	Animated,
 	type GestureResponderEvent,
@@ -14,13 +14,20 @@ import { BAR_BUTTON, BAR_SCROLL_PADDING, BarButton, BarDivider, BarScroll } from
 const PIN_GAP = 4;
 
 interface ToolStripProps<Id extends string> {
-	tools: readonly { id: Id; label: string; icon: SolarIcon }[];
+	tools: readonly {
+		id: Id;
+		label: string;
+		hint?: string;
+		icon?: SolarIcon;
+		/** Instead of an icon, such as a colour. */
+		content?: ReactNode;
+	}[];
 	active: string;
 	onPress: (id: Id, event: GestureResponderEvent) => void;
 }
 
 /**
- * The tools, in a row that scrolls when it does not fit. The active tool stops at the end of the
+ * The tools or colours, in a row that scrolls when it does not fit. The active one stops at the end of the
  * row instead of scrolling out of sight, and the others pass under it.
  */
 export const ToolStrip = <Id extends string>({
@@ -68,7 +75,7 @@ export const ToolStrip = <Id extends string>({
 				useNativeDriver: true,
 			})}
 		>
-			{tools.map(({ id, label, icon }, index) => {
+			{tools.map(({ id, label, hint, icon, content }, index) => {
 				const selected = id === active;
 				const pinned = pin(index, selected);
 				return (
@@ -96,9 +103,12 @@ export const ToolStrip = <Id extends string>({
 						<BarButton
 							icon={icon}
 							label={label}
+							hint={hint}
 							selected={selected}
 							onPress={(event) => onPress(id, event)}
-						/>
+						>
+							{content}
+						</BarButton>
 					</Animated.View>
 				);
 			})}

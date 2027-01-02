@@ -23,7 +23,7 @@ import { MenuDivider, MenuItem, MenuList } from "@/components/ui/MenuItem";
 import { type Anchor, Popover, useMeasure } from "@/components/ui/Popover";
 import type { SolarIcon } from "@/components/ui/styled";
 import type { ToolType } from "@/modules/riha-ink";
-import { selectTool, useToolStore } from "@/stores/tool-store";
+import { isInkTool, selectTool, useToolStore } from "@/stores/tool-store";
 
 import { BarButton, BarDivider, BarScroll, Pill } from "./Bar";
 import { ElementsPanel } from "./ElementsPanel";
@@ -69,13 +69,20 @@ const SLOTS: { id: SlotId; label: string; icon: SolarIcon }[] = [
 ];
 
 /** The second floating bar, with all options of the active tool. */
-export const MoreBar = (props: ComponentProps<typeof ToolOptions>) => (
-	<Pill className="max-w-full overflow-hidden px-0">
-		<BarScroll>
+export const MoreBar = (props: ComponentProps<typeof ToolOptions>) => {
+	const scrollsItself = useToolStore((state) => isInkTool(state.active));
+	return scrollsItself ? (
+		<Pill className="max-w-full">
 			<ToolOptions {...props} />
-		</BarScroll>
-	</Pill>
-);
+		</Pill>
+	) : (
+		<Pill className="max-w-full overflow-hidden px-0">
+			<BarScroll>
+				<ToolOptions {...props} />
+			</BarScroll>
+		</Pill>
+	);
+};
 
 /** Tools, then the active tool's presets. Tap an active tool for its settings. */
 export const ToolBar = ({

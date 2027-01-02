@@ -31,6 +31,7 @@ import {
 
 import { BarButton, BarDivider } from "./Bar";
 import { ColorWheel } from "./ColorWheel";
+import { ToolStrip } from "./ToolStrip";
 import { FontPanel, FONTS, TextBackgroundPanel } from "./ToolSettings";
 
 /** Widest line each tool offers, in mm. */
@@ -61,7 +62,7 @@ const FEW_COLORS = 3;
 interface ToolOptionsProps {
 	/** Only the first colours, and the selected one in place of the last of them if it is not there. */
 	few?: boolean;
-	/** Adds the eyedropper. */
+	/** Adds the eyedropper, and scrolls the colours on their own so that it stays in view. */
 	eyedropper?: { active: boolean; onPress: () => void };
 }
 
@@ -92,10 +93,23 @@ const InkPresetRow = ({
 			<ColorWheel />
 		</BarButton>
 	);
+	const pressColor = (index: number, event: GestureResponderEvent) =>
+		index === presets.color ? edit("color", event) : updateTool(tool, { color: index });
+	const colors = presets.colors.map((color, index) => ({
+		id: String(index),
+		label: `Colour ${index + 1}, ${color}`,
+		hint: index === presets.color ? "Opens the colour picker" : undefined,
+		content: (
+			<View
+				className="size-5 rounded-full border border-muted/30"
+				style={{ backgroundColor: color }}
+			/>
+		),
+	}));
 	const lastShown = few ? Math.max(FEW_COLORS - 1, presets.color) : Infinity;
 
 	return (
-		<View className="h-full flex-row items-center">
+		<View className="h-full min-w-0 shrink flex-row items-center">
 			{presets.widths.map((width, index) => {
 				const selected = index === presets.width;
 				return (
@@ -115,31 +129,25 @@ const InkPresetRow = ({
 					</BarButton>
 				);
 			})}
-			{eyedropper ? <OptionsDivider /> : wheel}
-			{presets.colors.map((color, index) => {
-				if (few && index >= FEW_COLORS - 1 && index !== lastShown) return null;
-				const selected = index === presets.color;
-				return (
-					<BarButton
-						key={index}
-						label={`Colour ${index + 1}, ${color}`}
-						hint={selected ? "Opens the colour picker" : undefined}
-						selected={selected}
-						onPress={(event) =>
-							selected ? edit("color", event) : updateTool(tool, { color: index })
-						}
-					>
-						<View
-							className="size-5 rounded-full border border-muted/30"
-							style={{ backgroundColor: color }}
-						/>
-					</BarButton>
-				);
-			})}
-			<BarButton icon={CircleDashedIcon} label="Add colour" onPress={openAdd} />
-			{eyedropper && (
+			{eyedropper ? (
 				<>
-					<OptionsDivider />
+					{/* The colours have room of their own on the other side. */}
+					<View className="shrink-0 pl-2">
+						<BarDivider />
+					</View>
+					<ToolStrip
+						tools={[
+							...colors,
+							{ id: "add", label: "Add colour", icon: CircleDashedIcon },
+						]}
+						active={String(presets.color)}
+						onPress={(id, event) =>
+							id === "add" ? openAdd(event) : pressColor(Number(id), event)
+						}
+					/>
+					<View className="shrink-0 pr-2">
+						<BarDivider />
+					</View>
 					<BarButton
 						icon={PipetteIcon}
 						label="Pick a colour from the page"
@@ -147,6 +155,23 @@ const InkPresetRow = ({
 						onPress={eyedropper.onPress}
 					/>
 					{wheel}
+				</>
+			) : (
+				<>
+					{wheel}
+					{colors.map(({ id, content, ...color }, index) =>
+						few && index >= FEW_COLORS - 1 && index !== lastShown ? null : (
+							<BarButton
+								key={id}
+								{...color}
+								selected={index === presets.color}
+								onPress={(event) => pressColor(index, event)}
+							>
+								{content}
+							</BarButton>
+						),
+					)}
+					<BarButton icon={CircleDashedIcon} label="Add colour" onPress={openAdd} />
 				</>
 			)}
 			<Popover
@@ -210,12 +235,6 @@ const InkPresetRow = ({
 		</View>
 	);
 };
-
-const OptionsDivider = () => (
-	<View className="px-2">
-		<BarDivider />
-	</View>
-);
 
 const EraserOptions = () => {
 	const { sizes, size } = useToolStore((state) => state.eraser);

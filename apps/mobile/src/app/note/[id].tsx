@@ -330,17 +330,11 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const reach = Math.min(middle, canvas.width - middle) - 12;
 	const moreBar = !reading && more && hasMore && (
 		<MoreBar
-			eyedropper={
-				phone
-					? undefined
-					: {
-							active: picking !== null,
-							onPress: () =>
-								setPicking(
-									picking || !isInkTool(toolState.active) ? null : toolState.active,
-								),
-						}
-			}
+			eyedropper={{
+				active: picking !== null,
+				onPress: () =>
+					setPicking(picking || !isInkTool(toolState.active) ? null : toolState.active),
+			}}
 		/>
 	);
 	const toolBar = !reading && (
