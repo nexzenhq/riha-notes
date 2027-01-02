@@ -1,5 +1,6 @@
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import {
+	Dimensions,
 	type GestureResponderEvent,
 	Modal,
 	Pressable,
@@ -34,6 +35,13 @@ export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps
 	const window = useWindowDimensions();
 	const insets = useSafeAreaInsets();
 	const [height, setHeight] = useState(0);
+	const open = anchor !== null;
+	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- a new window size moves the button, or takes it away, and the panel would point at nothing
+	useEffect(() => {
+		if (!open) return;
+		const change = Dimensions.addEventListener("change", onClose);
+		return () => change.remove();
+	}, [open, onClose]);
 	if (!anchor) return null;
 
 	const panelWidth = Math.min(width, window.width - MARGIN * 2);
