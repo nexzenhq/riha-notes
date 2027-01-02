@@ -27,7 +27,7 @@ import { stripHeight, ZoomWindowBar } from "@/components/editor/ZoomWindowBar";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { type Anchor, measure } from "@/components/ui/Popover";
+import { type Anchor, CloseOpenPanel, measure } from "@/components/ui/Popover";
 import { Segmented } from "@/components/ui/Segmented";
 import { TextField } from "@/components/ui/TextField";
 import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
@@ -274,12 +274,11 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	);
 	const navStart = (
 		<NavStart
-			searching={query !== null}
 			onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
 			onOverview={() => setOverview(true)}
 			onSearch={(event) => {
 				if (query !== null) return closeSearch();
-				measure(event, (anchor) => setSearchFrom({ anchor, width: window.width }));
+				measure(event, (anchor) => setSearchFrom({ anchor, width: window.width }), 20);
 				setQuery("");
 			}}
 			shareMenu={<ShareMenu document={document} current={current} />}
@@ -329,238 +328,240 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	);
 
 	return (
-		<View className="flex-1 bg-canvas">
-			<StatusBar
-				style={docked && !overview ? "light" : "auto"}
-				hidden={!docked && !tabStrip && !overview}
-			/>
-			{docked && (
-				<View className="bg-nav" style={{ paddingTop: insets.top }}>
-					<NavBar document={document} current={current} start={navStart} end={navEnd} />
-				</View>
-			)}
-			{tabStrip && (
-				<View className="bg-screen" style={{ paddingTop: docked ? 0 : insets.top }}>
-					<TabStrip
-						documents={tabNotes}
-						activeId={id}
-						onSelect={switchTo}
-						onClose={handleCloseTab}
-					/>
-				</View>
-			)}
-			{docked && toolBar}
-			<View
-				className="flex-1 overflow-hidden"
-				onLayout={({ nativeEvent: { layout: area } }) =>
-					setCanvas({ width: area.width, height: area.height })
-				}
-			>
-				<RihaInkView
-					ref={ink}
-					style={{ flex: 1 }}
-					documentId={id}
-					initialPage={initialPage}
-					initialPosition={initialPosition}
-					pages={specs}
-					vertical={vertical}
-					tool={tool}
-					fingerDraws={fingerDraws}
-					barTop={barTop}
-					barBottom={barBottom}
-					centered={phone}
-					zoomWindow={zoomWindow}
-					highlights={highlights}
-					accent={accent}
-					onHistoryChange={(event) => setHistory(event.nativeEvent)}
-					onPageChange={({ nativeEvent: { index } }) => {
-						setCurrent(index);
-						setLastPage(id, index);
-					}}
-					onRest={({ nativeEvent: { page, x, y, zoom } }) =>
-						setLastPosition(id, page, { x, y, zoom })
-					}
-					onPageSaved={({ nativeEvent }) => {
-						bumpPage(nativeEvent.id);
-						pageEdited(nativeEvent.id);
-						touchDocument(id);
-					}}
-					onSelectionChange={({ nativeEvent }) => {
-						setSelection(nativeEvent);
-						setPasteAt(null);
-					}}
-					onEmptyTap={({ nativeEvent: { x, y, canPaste } }) =>
-						setPasteAt(canPaste && !pasteAt ? { x, y } : null)
-					}
-					onPullPastEnd={() => {
-						const latest = getDocument(id);
-						if (!latest) return;
-						const end = latest.pages.length;
-						insertPages(id, end, [nextPage(latest, end - 1)]);
-						goToNew(end);
-					}}
-					onToolFinished={() => {
-						const { eraser, active, previous } = useToolStore.getState();
-						if (active === "eraser" && eraser.returnToPen) selectTool(previous);
-					}}
-					onTextEditing={({ nativeEvent }) => handleTextEditing(nativeEvent)}
-					onEraserToggle={() => {
-						const { active, previous } = useToolStore.getState();
-						selectTool(active === "eraser" ? previous : "eraser");
-					}}
-					onStylus={() => {
-						if (!stylusSeen) updateSettings({ stylusSeen: true });
-					}}
+		<CloseOpenPanel value={closeSearch}>
+			<View className="flex-1 bg-canvas">
+				<StatusBar
+					style={docked && !overview ? "light" : "auto"}
+					hidden={!docked && !tabStrip && !overview}
 				/>
-				{selection.active && (
-					<SelectionMenu
-						selection={selection}
-						canvas={canvas}
-						barTop={barTop}
-						onAction={(action, color) =>
-							void ink.current?.selectionAction(action, color ?? null)
-						}
-						onConvert={() => handleConvert()}
-						onShare={() =>
-							void attempt(async () => {
-								const uri = await ink.current?.shareSelection();
-								if (uri) await shareAsync(uri, { mimeType: "image/png" });
-							})
-						}
-						onSaveElement={() =>
-							void attempt(async () => {
-								await ink.current?.saveSelectionAsElement();
-								notify("Saved to Elements");
-							})
-						}
-					/>
+				{docked && (
+					<View className="bg-nav" style={{ paddingTop: insets.top }}>
+						<NavBar document={document} current={current} start={navStart} end={navEnd} />
+					</View>
 				)}
-				{pasteAt && (
-					<Pressable
-						accessibilityRole="button"
-						onPress={() => {
-							void ink.current?.paste(pasteAt.x, pasteAt.y);
-							setPasteAt(null);
-						}}
-						className="absolute h-11 justify-center rounded-xl border border-border bg-bar px-4 shadow-xl"
-						style={{
-							left: Math.min(Math.max(8, pasteAt.x - 36), canvas.width - 84),
-							top: Math.max(barTop + 8, pasteAt.y - 56),
-						}}
-					>
-						<AppText variant="callout" className="font-sans-medium">
-							Paste
-						</AppText>
-					</Pressable>
-				)}
-				{zoomWindow && (
-					<ZoomWindowBar
-						bottom={Math.max(strip + 8, barBottom)}
-						onStep={(direction) => void ink.current?.zoomWindowStep(direction)}
-						onClose={() => setZoomWindow(false)}
-					/>
-				)}
-				{layout === "floating" &&
-					(phone ? (
-						<>
-							<Pill className="absolute inset-x-3 justify-between" style={{ top }}>
-								{navStart}
-								<BarDivider />
-								{navEnd}
-							</Pill>
-							<View
-								pointerEvents="box-none"
-								className="absolute inset-x-3 items-center"
-								style={{ bottom }}
-							>
-								{toolBar}
-							</View>
-						</>
-					) : (
-						<View
-							pointerEvents="box-none"
-							className="absolute inset-x-0 flex-row justify-center gap-2 px-3"
-							style={{ top }}
-						>
-							<WindowControlsSpace />
-							<Pill>{navStart}</Pill>
-							{toolBar || <View pointerEvents="none" className="grow" />}
-							<Pill>{navEnd}</Pill>
-						</View>
-					))}
-				{layout === "focus" && (
-					<Pill className="absolute right-6" style={{ top }}>
-						{viewMenu}
-					</Pill>
-				)}
-			</View>
-			{query !== null && (
-				<NoteSearch
-					document={document}
-					query={query}
-					matches={matches}
-					position={matchIndex}
-					anchor={searchFrom?.width === window.width ? searchFrom.anchor : null}
-					top={insets.top + (docked || tabStrip ? 101 : 76)}
-					onChange={setQuery}
-					onStep={stepMatch}
-					onOpen={goTo}
-					onClose={closeSearch}
-				/>
-			)}
-			{overview && (
-				<PagesOverview
-					document={document}
-					current={current}
-					onOpen={goTo}
-					onClose={() => setOverview(false)}
-				/>
-			)}
-			{converted !== null && (
-				<Dialog title="Handwriting to text" onClose={() => setConverted(null)}>
-					{languages.length > 1 && (
-						<Segmented
-							options={LANGUAGES.filter(({ tag }) => languages.includes(tag)).map(
-								({ tag, label }) => ({ value: tag, label }),
-							)}
-							value={languages[0] ?? ""}
-							onChange={(tag) => {
-								updateSettings({
-									languages: [tag, ...languages.filter((other) => other !== tag)],
-								});
-								handleConvert(tag);
-							}}
-						/>
-					)}
-					<TextField
-						multiline
-						value={converted}
-						onChangeText={setConverted}
-						className="max-h-72 min-h-28"
-						placeholder="No handwriting could be read"
-						accessibilityLabel="Converted text"
-					/>
-					<View className="flex-row justify-end gap-2">
-						<Button
-							label="Copy"
-							onPress={() => {
-								void Clipboard.setStringAsync(converted);
-								setConverted(null);
-								notify("Copied");
-							}}
-						/>
-						<Button
-							label="Add to page"
-							tone="primary"
-							onPress={() => {
-								void ink.current?.insertText(converted);
-								setConverted(null);
-							}}
+				{tabStrip && (
+					<View className="bg-screen" style={{ paddingTop: docked ? 0 : insets.top }}>
+						<TabStrip
+							documents={tabNotes}
+							activeId={id}
+							onSelect={switchTo}
+							onClose={handleCloseTab}
 						/>
 					</View>
-				</Dialog>
-			)}
-		</View>
+				)}
+				{docked && toolBar}
+				<View
+					className="flex-1 overflow-hidden"
+					onLayout={({ nativeEvent: { layout: area } }) =>
+						setCanvas({ width: area.width, height: area.height })
+					}
+				>
+					<RihaInkView
+						ref={ink}
+						style={{ flex: 1 }}
+						documentId={id}
+						initialPage={initialPage}
+						initialPosition={initialPosition}
+						pages={specs}
+						vertical={vertical}
+						tool={tool}
+						fingerDraws={fingerDraws}
+						barTop={barTop}
+						barBottom={barBottom}
+						centered={phone}
+						zoomWindow={zoomWindow}
+						highlights={highlights}
+						accent={accent}
+						onHistoryChange={(event) => setHistory(event.nativeEvent)}
+						onPageChange={({ nativeEvent: { index } }) => {
+							setCurrent(index);
+							setLastPage(id, index);
+						}}
+						onRest={({ nativeEvent: { page, x, y, zoom } }) =>
+							setLastPosition(id, page, { x, y, zoom })
+						}
+						onPageSaved={({ nativeEvent }) => {
+							bumpPage(nativeEvent.id);
+							pageEdited(nativeEvent.id);
+							touchDocument(id);
+						}}
+						onSelectionChange={({ nativeEvent }) => {
+							setSelection(nativeEvent);
+							setPasteAt(null);
+						}}
+						onEmptyTap={({ nativeEvent: { x, y, canPaste } }) =>
+							setPasteAt(canPaste && !pasteAt ? { x, y } : null)
+						}
+						onPullPastEnd={() => {
+							const latest = getDocument(id);
+							if (!latest) return;
+							const end = latest.pages.length;
+							insertPages(id, end, [nextPage(latest, end - 1)]);
+							goToNew(end);
+						}}
+						onToolFinished={() => {
+							const { eraser, active, previous } = useToolStore.getState();
+							if (active === "eraser" && eraser.returnToPen) selectTool(previous);
+						}}
+						onTextEditing={({ nativeEvent }) => handleTextEditing(nativeEvent)}
+						onEraserToggle={() => {
+							const { active, previous } = useToolStore.getState();
+							selectTool(active === "eraser" ? previous : "eraser");
+						}}
+						onStylus={() => {
+							if (!stylusSeen) updateSettings({ stylusSeen: true });
+						}}
+					/>
+					{selection.active && (
+						<SelectionMenu
+							selection={selection}
+							canvas={canvas}
+							barTop={barTop}
+							onAction={(action, color) =>
+								void ink.current?.selectionAction(action, color ?? null)
+							}
+							onConvert={() => handleConvert()}
+							onShare={() =>
+								void attempt(async () => {
+									const uri = await ink.current?.shareSelection();
+									if (uri) await shareAsync(uri, { mimeType: "image/png" });
+								})
+							}
+							onSaveElement={() =>
+								void attempt(async () => {
+									await ink.current?.saveSelectionAsElement();
+									notify("Saved to Elements");
+								})
+							}
+						/>
+					)}
+					{pasteAt && (
+						<Pressable
+							accessibilityRole="button"
+							onPress={() => {
+								void ink.current?.paste(pasteAt.x, pasteAt.y);
+								setPasteAt(null);
+							}}
+							className="absolute h-11 justify-center rounded-xl border border-border bg-bar px-4 shadow-xl"
+							style={{
+								left: Math.min(Math.max(8, pasteAt.x - 36), canvas.width - 84),
+								top: Math.max(barTop + 8, pasteAt.y - 56),
+							}}
+						>
+							<AppText variant="callout" className="font-sans-medium">
+								Paste
+							</AppText>
+						</Pressable>
+					)}
+					{zoomWindow && (
+						<ZoomWindowBar
+							bottom={Math.max(strip + 8, barBottom)}
+							onStep={(direction) => void ink.current?.zoomWindowStep(direction)}
+							onClose={() => setZoomWindow(false)}
+						/>
+					)}
+					{layout === "floating" &&
+						(phone ? (
+							<>
+								<Pill className="absolute inset-x-3 justify-between" style={{ top }}>
+									{navStart}
+									<BarDivider />
+									{navEnd}
+								</Pill>
+								<View
+									pointerEvents="box-none"
+									className="absolute inset-x-3 items-center"
+									style={{ bottom }}
+								>
+									{toolBar}
+								</View>
+							</>
+						) : (
+							<View
+								pointerEvents="box-none"
+								className="absolute inset-x-0 flex-row justify-center gap-2 px-3"
+								style={{ top }}
+							>
+								<WindowControlsSpace />
+								<Pill>{navStart}</Pill>
+								{toolBar || <View pointerEvents="none" className="grow" />}
+								<Pill>{navEnd}</Pill>
+							</View>
+						))}
+					{layout === "focus" && (
+						<Pill className="absolute right-6" style={{ top }}>
+							{viewMenu}
+						</Pill>
+					)}
+				</View>
+				{query !== null && (
+					<NoteSearch
+						document={document}
+						query={query}
+						matches={matches}
+						position={matchIndex}
+						anchor={searchFrom?.width === window.width ? searchFrom.anchor : null}
+						top={insets.top + (docked || tabStrip ? 101 : 76)}
+						onChange={setQuery}
+						onStep={stepMatch}
+						onOpen={goTo}
+						onClose={closeSearch}
+					/>
+				)}
+				{overview && (
+					<PagesOverview
+						document={document}
+						current={current}
+						onOpen={goTo}
+						onClose={() => setOverview(false)}
+					/>
+				)}
+				{converted !== null && (
+					<Dialog title="Handwriting to text" onClose={() => setConverted(null)}>
+						{languages.length > 1 && (
+							<Segmented
+								options={LANGUAGES.filter(({ tag }) => languages.includes(tag)).map(
+									({ tag, label }) => ({ value: tag, label }),
+								)}
+								value={languages[0] ?? ""}
+								onChange={(tag) => {
+									updateSettings({
+										languages: [tag, ...languages.filter((other) => other !== tag)],
+									});
+									handleConvert(tag);
+								}}
+							/>
+						)}
+						<TextField
+							multiline
+							value={converted}
+							onChangeText={setConverted}
+							className="max-h-72 min-h-28"
+							placeholder="No handwriting could be read"
+							accessibilityLabel="Converted text"
+						/>
+						<View className="flex-row justify-end gap-2">
+							<Button
+								label="Copy"
+								onPress={() => {
+									void Clipboard.setStringAsync(converted);
+									setConverted(null);
+									notify("Copied");
+								}}
+							/>
+							<Button
+								label="Add to page"
+								tone="primary"
+								onPress={() => {
+									void ink.current?.insertText(converted);
+									setConverted(null);
+								}}
+							/>
+						</View>
+					</Dialog>
+				)}
+			</View>
+		</CloseOpenPanel>
 	);
 };
 

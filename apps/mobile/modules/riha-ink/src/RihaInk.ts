@@ -275,7 +275,7 @@ export const RihaInk = requireNativeModule<RihaInkModule>("RihaInk");
 export const RihaInkView: ComponentType<RihaInkViewProps> =
 	requireNativeView<RihaInkViewProps>("RihaInk");
 
-/** The app behind a menu, out of focus. Only for inside a `Modal`, as it does not follow changes. */
+/** The app behind a menu, out of focus. On Android only for inside a `Modal`, as it does not follow changes there. */
 export const BackdropBlur: ComponentType<ViewProps> = requireNativeView<ViewProps>(
 	"RihaInk",
 	"BackdropBlur",

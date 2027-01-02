@@ -16,7 +16,7 @@ import {
 	TrashIcon,
 } from "@/components/ui/icons";
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
-import { type Anchor, measure, Popover } from "@/components/ui/Popover";
+import { type Anchor, Popover, useMeasure } from "@/components/ui/Popover";
 import { Slider } from "@/components/ui/Slider";
 import { splice } from "@/lib/arrays";
 import { PALETTE } from "@/lib/design-tokens";
@@ -63,11 +63,12 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 	const [draftColor, setDraftColor] = useState(
 		() => presets.colors[presets.color] ?? presets.colors[0]!,
 	);
+	const measure = useMeasure();
 	const edit = (kind: "color" | "width", event: GestureResponderEvent) =>
-		measure(event, (anchor) => setEditing({ kind, anchor }));
+		measure(event, (anchor) => setEditing({ kind, anchor }), 32);
 	const openAdd = (event: GestureResponderEvent) => {
 		setDraftColor(nextDefaultColor(tool, presets.colors));
-		measure(event, (anchor) => setEditing({ kind: "addColor", anchor }));
+		measure(event, (anchor) => setEditing({ kind: "addColor", anchor }), 32);
 	};
 
 	return (
@@ -209,8 +210,9 @@ type TextPanel = "font" | "color" | "background";
 const TextOptions = () => {
 	const text = useToolStore((state) => state.text);
 	const [panel, setPanel] = useState<{ kind: TextPanel; anchor: Anchor } | null>(null);
+	const measure = useMeasure();
 	const open = (kind: TextPanel) => (event: GestureResponderEvent) =>
-		measure(event, (anchor) => setPanel({ kind, anchor }));
+		measure(event, (anchor) => setPanel({ kind, anchor }), 32);
 	const resize = (step: number) =>
 		updateTool("text", { size: Math.min(96, Math.max(6, text.size + step)) });
 	const alignment = ALIGNMENTS[text.align] ?? ALIGNMENTS[0]!;

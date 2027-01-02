@@ -1,18 +1,14 @@
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import {
 	type GestureResponderEvent,
 	Modal,
 	Pressable,
 	ScrollView,
 	useWindowDimensions,
-	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { cn } from "@/lib/cn";
-import { BackdropBlur } from "@/modules/riha-ink";
-
-import { BEAK_ROOM, PanelOutline } from "./PanelOutline";
+import { Panel, PANEL_GAP } from "./Panel";
 
 export interface Anchor {
 	x: number;
@@ -22,7 +18,7 @@ export interface Anchor {
 }
 
 interface PopoverProps {
-	/** Where the pressed button is, or null while closed. */
+	/** What to point at, or null while closed. */
 	anchor: Anchor | null;
 	onClose: () => void;
 	width?: number;
@@ -30,10 +26,8 @@ interface PopoverProps {
 }
 
 const MARGIN = 10;
-/** Between the button and the panel. The beak fills it. */
-const GAP = 8;
-/** Keeps the beak off the panel's round corners. */
-const BEAK_INSET = 32;
+/** A panel by the left side of the screen starts this far before what it points at. */
+export const PANEL_LEAD = 34;
 
 /** Panel that opens next to a button and points at it: below it if there is room, otherwise above. */
 export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps) => {
@@ -43,20 +37,21 @@ export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps
 	if (!anchor) return null;
 
 	const panelWidth = Math.min(width, window.width - MARGIN * 2);
+	const center = anchor.x + anchor.width / 2;
+	const start = center - panelWidth / 2;
 	const left = Math.min(
-		Math.max(MARGIN, anchor.x + anchor.width / 2 - panelWidth / 2),
+		start < MARGIN ? Math.max(MARGIN, center - PANEL_LEAD) : start,
 		window.width - panelWidth - MARGIN,
 	);
-	const below = window.height - insets.bottom - anchor.y - anchor.height - GAP - MARGIN;
-	const above = anchor.y - insets.top - GAP - MARGIN;
+	const below =
+		window.height - insets.bottom - anchor.y - anchor.height - PANEL_GAP - MARGIN;
+	const above = anchor.y - insets.top - PANEL_GAP - MARGIN;
 	const opensDown = height <= below || below >= above;
 	const maxHeight = Math.max(120, opensDown ? below : above);
 	const panelHeight = Math.min(height, maxHeight);
-	const top = opensDown ? anchor.y + anchor.height + GAP : anchor.y - GAP - panelHeight;
-	const beak = Math.min(
-		Math.max(anchor.x + anchor.width / 2 - left, BEAK_INSET),
-		panelWidth - BEAK_INSET,
-	);
+	const top = opensDown
+		? anchor.y + anchor.height + PANEL_GAP
+		: anchor.y - PANEL_GAP - panelHeight;
 
 	return (
 		<Modal
@@ -74,47 +69,62 @@ export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps
 				onPressIn={onClose}
 				onPress={onClose}
 			/>
-			<View
-				style={{ left, top, width: panelWidth, maxHeight }}
-				className={cn(
-					"absolute overflow-hidden rounded-[20px] shadow-2xl",
-					height === 0 && "opacity-0",
-				)}
+			<Panel
+				left={left}
+				top={top}
+				width={panelWidth}
+				height={panelHeight}
+				maxHeight={maxHeight}
+				target={center}
+				up={opensDown}
 			>
-				<BackdropBlur style={{ position: "absolute", inset: 0 }} />
-				<View className="absolute inset-0 bg-menu" />
 				<ScrollView
 					keyboardShouldPersistTaps="handled"
-					onContentSizeChange={(_, next) => setHeight(next)}
+					// With the line around it.
+					onContentSizeChange={(_, next) => setHeight(next + 2)}
 				>
 					{children}
 				</ScrollView>
-			</View>
-			{height > 0 && (
-				<View
-					pointerEvents="none"
-					className="absolute"
-					style={{ left, top: top - BEAK_ROOM }}
-				>
-					<PanelOutline
-						width={panelWidth}
-						height={panelHeight}
-						beak={beak}
-						up={opensDown}
-						colorClassName="accent-menu"
-						borderColorClassName="accent-border"
-					/>
-				</View>
-			)}
+			</Panel>
 		</Modal>
 	);
 };
 
-/** Measures whatever was pressed, for `Popover`. Call it from an `onPress`. */
+/** An icon, and the marked background of a tool or colour. */
+type AnchorSize = 20 | 32;
+
+/**
+ * Measures whatever was pressed, for `Popover`. Call it from an `onPress`. With a `size` the anchor
+ * is that large and in the middle, as buttons can be touched over more than what they show.
+ */
 export const measure = (
 	{ currentTarget }: GestureResponderEvent,
 	done: (anchor: Anchor) => void,
+	size?: AnchorSize,
 ) => {
 	if (typeof currentTarget === "number") return;
-	currentTarget.measureInWindow((x, y, width, height) => done({ x, y, width, height }));
+	currentTarget.measureInWindow((x, y, width, height) =>
+		done(
+			size
+				? {
+						x: x + (width - size) / 2,
+						y: y + (height - size) / 2,
+						width: size,
+						height: size,
+					}
+				: { x, y, width, height },
+		),
+	);
+};
+
+/** Closes a panel that stays open by itself, such as the search in a note. */
+export const CloseOpenPanel = createContext(() => {});
+
+/** `measure` for opening a popover, which closes what was open. */
+export const useMeasure = (): typeof measure => {
+	const closeOpenPanel = useContext(CloseOpenPanel);
+	return (event, done, size) => {
+		closeOpenPanel();
+		measure(event, done, size);
+	};
 };

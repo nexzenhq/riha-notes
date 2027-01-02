@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/icons";
 import { LassoIcon } from "@/components/ui/LassoIcon";
 import { MenuDivider, MenuItem, MenuList } from "@/components/ui/MenuItem";
-import { type Anchor, measure, Popover } from "@/components/ui/Popover";
+import { type Anchor, Popover, useMeasure } from "@/components/ui/Popover";
 import type { SolarIcon } from "@/components/ui/styled";
 import { cn } from "@/lib/cn";
 import type { ToolType } from "@/modules/riha-ink";
@@ -90,12 +90,13 @@ export const ToolBar = ({
 	const Settings =
 		panel && panel.id in TOOL_SETTINGS ? TOOL_SETTINGS[panel.id as ToolType] : undefined;
 	const closePanel = () => setPanel(null);
+	const measure = useMeasure();
 
 	const handlePress = (id: SlotId, event: GestureResponderEvent) => {
 		const again = id === active;
 		if (id !== "elements") selectTool(id);
 		if (id === "elements" || id === "picture" || (again && TOOL_SETTINGS[id]))
-			measure(event, (anchor) => setPanel({ id, anchor }));
+			measure(event, (anchor) => setPanel({ id, anchor }), 32);
 	};
 
 	const row = (

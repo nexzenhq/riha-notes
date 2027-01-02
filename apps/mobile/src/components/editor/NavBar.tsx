@@ -11,7 +11,7 @@ import {
 	MagnifierIcon,
 	WidgetIcon,
 } from "@/components/ui/icons";
-import { type Anchor, measure, Popover } from "@/components/ui/Popover";
+import { type Anchor, Popover, useMeasure } from "@/components/ui/Popover";
 import { Icon } from "@/components/ui/styled";
 import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import type { NoteDocument } from "@/types/library";
@@ -20,7 +20,6 @@ import { BarButton, NavTone } from "./Bar";
 import { NoteDetails } from "./NoteDetails";
 
 interface NavStartProps {
-	searching: boolean;
 	onBack: () => void;
 	onOverview: () => void;
 	onSearch: (event: GestureResponderEvent) => void;
@@ -28,22 +27,11 @@ interface NavStartProps {
 }
 
 /** Back, pages, search and export. */
-export const NavStart = ({
-	searching,
-	onBack,
-	onOverview,
-	onSearch,
-	shareMenu,
-}: NavStartProps) => (
+export const NavStart = ({ onBack, onOverview, onSearch, shareMenu }: NavStartProps) => (
 	<>
 		<BarButton icon={ArrowLeftIcon} label="Back to documents" onPress={onBack} />
 		<BarButton icon={WidgetIcon} label="All pages" onPress={onOverview} />
-		<BarButton
-			icon={MagnifierIcon}
-			label="Search in this note"
-			selected={searching}
-			onPress={onSearch}
-		/>
+		<BarButton icon={MagnifierIcon} label="Search in this note" onPress={onSearch} />
 		{shareMenu}
 	</>
 );
@@ -87,6 +75,7 @@ interface NavBarProps {
 export const NavBar = ({ document, current, start, end }: NavBarProps) => {
 	const [anchor, setAnchor] = useState<Anchor | null>(null);
 	const close = () => setAnchor(null);
+	const measure = useMeasure();
 	return (
 		<View className="h-[46px] flex-row items-center bg-nav px-3">
 			<NavTone>
@@ -96,7 +85,17 @@ export const NavBar = ({ document, current, start, end }: NavBarProps) => {
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel={`${document.title}, page ${current + 1} of ${document.pages.length}`}
-					onPress={(event) => measure(event, setAnchor)}
+					onPress={(event) =>
+						// Points at the chevron, which ends 12 before the button does.
+						measure(event, ({ x, y, width, height }) =>
+							setAnchor({
+								x: x + width - 32,
+								y: y + (height - 20) / 2,
+								width: 20,
+								height: 20,
+							}),
+						)
+					}
 					className="h-full shrink flex-row items-center gap-1.5 px-3 active:opacity-60"
 				>
 					<AppText

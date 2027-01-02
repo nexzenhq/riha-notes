@@ -1,7 +1,7 @@
 import { type ComponentType, type ReactNode, useState } from "react";
 
 import { IconButton, type IconButtonProps } from "./IconButton";
-import { type Anchor, measure, Popover } from "./Popover";
+import { type Anchor, Popover, useMeasure } from "./Popover";
 
 interface PopoverButtonProps extends Pick<
 	IconButtonProps,
@@ -23,9 +23,10 @@ export const PopoverButton = ({
 }: PopoverButtonProps) => {
 	const [anchor, setAnchor] = useState<Anchor | null>(null);
 	const close = () => setAnchor(null);
+	const measure = useMeasure();
 	return (
 		<>
-			<Button {...button} onPress={(event) => measure(event, setAnchor)} />
+			<Button {...button} onPress={(event) => measure(event, setAnchor, 20)} />
 			<Popover anchor={anchor} onClose={close} width={width}>
 				{children(close)}
 			</Popover>
