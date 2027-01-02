@@ -153,6 +153,8 @@ export interface RihaInkViewProps extends ViewProps {
 	/** Height of toolbars that float over the top and bottom. Notes start under the top one and can be pulled clear of it. */
 	barTop: number;
 	barBottom: number;
+	/** When scrolling vertically, rests pages that fit in the middle of the view, for phones. */
+	centered: boolean;
 	highlights: Highlight[];
 	accent: number;
 	onHistoryChange?: Native<{ canUndo: boolean; canRedo: boolean }>;

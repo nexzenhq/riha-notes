@@ -196,6 +196,32 @@ final class CoreTests: XCTestCase {
     XCTAssertEqual(layout.top(0), 60)
   }
 
+  func testPagesRestInTheMiddleOfAPhone() {
+    for count in [1, 3] {
+      var layout = PageLayout()
+      layout.pages = Array(repeating: PageSpec(id: "p"), count: count)
+      layout.resize(CGSize(width: 400, height: 900))
+      layout.setBars(top: 100, bottom: 80, centered: true)
+      let middle = (900 - layout.pages[0].height * layout.scale(0)) / 2
+      for i in layout.pages.indices {
+        layout.y = layout.pageY(i)
+        layout.clamp(i)
+        XCTAssertEqual(layout.top(i), middle, accuracy: 1)
+        // Toolbars coming and going leave it there, and so does opening the note again.
+        layout.setBars(top: 100, bottom: 130, centered: true)
+        layout.clamp(i)
+        XCTAssertEqual(layout.top(i), middle, accuracy: 1)
+        layout.show(i, at: CGPoint(x: 0, y: -middle / layout.scale(i)), zoom: 1)
+        XCTAssertEqual(layout.top(i), middle, accuracy: 1)
+      }
+      // Too tall to fit, it starts below the toolbar.
+      layout.zoom = 3
+      layout.y = -50
+      layout.clamp(0)
+      XCTAssertEqual(layout.top(0), 100)
+    }
+  }
+
   func testTheLastPageEndsClearOfTheBottomToolbar() {
     for vertical in [true, false] {
       var layout = underToolbars(vertical: vertical, 3)

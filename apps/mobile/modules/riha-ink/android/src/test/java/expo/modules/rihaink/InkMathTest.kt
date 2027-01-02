@@ -230,6 +230,25 @@ class InkMathTest {
     assertEquals(60f, layout.top(0), 0f)
   }
 
+  @Test fun pagesRestInTheMiddleOfAPhone() {
+    for (count in listOf(1, 3)) {
+      val layout = PageLayout().apply { pages = List(count) { PageSpec() }; resize(400f, 900f); setBars(100f, 80f, centered = true) }
+      val middle = (900f - layout.pages[0].height * layout.scale(0)) / 2
+      for (i in layout.pages.indices) {
+        layout.y = layout.pageY(i); layout.clamp(i)
+        assertEquals(middle, layout.top(i), 1f)
+        // Toolbars coming and going leave it there, and so does opening the note again.
+        layout.setBars(100f, 130f, centered = true); layout.clamp(i)
+        assertEquals(middle, layout.top(i), 1f)
+        layout.show(i, 0f, -middle / layout.scale(i), 1f)
+        assertEquals(middle, layout.top(i), 1f)
+      }
+      // Too tall to fit, it starts below the toolbar.
+      layout.zoom = 3f; layout.y = -50f; layout.clamp(0)
+      assertEquals(100f, layout.top(0), 0f)
+    }
+  }
+
   @Test fun theLastPageEndsClearOfTheBottomToolbar() {
     for (vertical in listOf(true, false)) {
       val layout = underToolbars(vertical, 3).apply { y = 1e6f; clamp(2) }

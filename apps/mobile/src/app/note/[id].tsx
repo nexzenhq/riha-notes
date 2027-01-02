@@ -368,6 +368,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					fingerDraws={fingerDraws}
 					barTop={barTop}
 					barBottom={barBottom}
+					centered={phone}
 					zoomWindow={zoomWindow}
 					highlights={highlights}
 					accent={accent}

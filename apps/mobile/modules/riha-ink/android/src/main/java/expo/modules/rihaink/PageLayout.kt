@@ -27,11 +27,18 @@ class PageLayout {
   var bottomInset = 0f
   /**
    * Space that toolbars floating over the view cover. In vertical mode the first page starts at the top of
-   * the view, under the toolbar, and can be pulled down clear of it. In horizontal mode pages sit in between.
+   * the view, under the toolbar, and can be pulled down clear of it, unless pages are [centered]. In horizontal
+   * mode pages sit in between.
    */
   var barTop = 0f
     private set
   var barBottom = 0f
+    private set
+  /**
+   * In vertical mode, whether a page shorter than the view rests in the middle of it, for phones. The middle of the
+   * view and not of the free part, so the page stays put when toolbars come and go.
+   */
+  var centered = false
     private set
   /** Whether the page can be pulled clear of the toolbar, as set by [startPan]. */
   private var pullable = true
@@ -45,9 +52,9 @@ class PageLayout {
   fun startPan() { pullable = y < 1f }
 
   /** In horizontal mode a page resting at the top moves along with the bar above it. */
-  fun setBars(top: Float, bottom: Float) {
+  fun setBars(top: Float, bottom: Float, centered: Boolean = false) {
     val atTop = !vertical && y <= minY
-    barTop = top; barBottom = bottom
+    barTop = top; barBottom = bottom; this.centered = centered
     if (atTop) y = minY
   }
 
@@ -72,13 +79,20 @@ class PageLayout {
     return if (vertical) min(whole, 0.5f) else whole
   }
 
+  /** Space above page [i] when it rests in vertical mode. */
+  private fun lead(i: Int) = when {
+    centered -> max(barTop, (height - pageHeight(i)) / 2)
+    barTop > 0 -> 0f
+    else -> max(0f, (freeHeight - contentHeight) / 2)
+  }
+
   fun left(i: Int): Float = Math.round(
     if (vertical) max(0f, (width - pageWidth) / 2) - x
     else i * slot + max(0f, (width - pageWidth) / 2) - x,
   ).toFloat()
 
   fun top(i: Int): Float = Math.round(
-    if (vertical) offsets[i] * zoom + gap * i + (if (barTop > 0) 0f else max(0f, (freeHeight - contentHeight) / 2)) - y
+    if (vertical) offsets[i] * zoom + gap * i + lead(0) - y
     else max(0f, (freeHeight - pageHeight(i)) / 2) - y,
   ).toFloat()
 
@@ -86,8 +100,16 @@ class PageLayout {
 
   fun minX(page: Int) = if (vertical) 0f else page * slot
   fun maxX(page: Int) = minX(page) + max(0f, pageWidth - width)
-  val minY get() = if (vertical && !pullable) 0f else -barTop
-  fun maxY(page: Int) = max(if (vertical) 0f else minY, (if (vertical) contentHeight else pageHeight(page)) - height + max(bottomInset, barBottom))
+  val minY get() = if (vertical && (centered || !pullable)) 0f else -barTop
+  fun maxY(page: Int): Float {
+    val end = (if (vertical) contentHeight else pageHeight(page)) - height + max(bottomInset, barBottom)
+    if (!vertical) return max(minY, end)
+    // Far enough for the last page to rest in the middle as well.
+    return if (centered) max(restingY(pages.size - 1), end + lead(0)) else max(0f, end)
+  }
+
+  /** Scroll offset in vertical mode that leaves [lead] above page [i]. */
+  private fun restingY(i: Int) = if (pages.isEmpty()) 0f else max(0f, offsets[i] * zoom + gap * i + lead(0) - lead(i))
 
   /** Where the page comes to rest near [y]. Pulled down, it ends up clear of the toolbar or back at the top. */
   fun restY(page: Int, y: Float): Float {
@@ -100,8 +122,8 @@ class PageLayout {
     y = restY(page, y)
   }
 
-  /** Scroll offset that puts the top of page [i] at the top of the view, or below the toolbar in horizontal mode. */
-  fun pageY(i: Int) = if (vertical) min(offsets[i] * zoom + gap * i, maxY(i)) else minY
+  /** Scroll offset that puts page [i] where it rests: at the top of the view, in the middle or below the toolbar. */
+  fun pageY(i: Int) = if (vertical) min(restingY(i), maxY(i)) else minY
 
   val current: Int get() {
     if (pages.isEmpty()) return 0
@@ -131,7 +153,8 @@ class PageLayout {
     x = minX(i)
     y = pageY(i)
     x += left(i) + px * scale(i)
-    y += top(i) + py * scale(i)
+    // A centered page that showed its top goes back to the middle.
+    if (!vertical || !centered || py > 0) y += top(i) + py * scale(i)
     clamp(i)
     // A note always opens at the top, also when it was left pulled down.
     if (vertical) y = max(0f, y)

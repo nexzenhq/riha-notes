@@ -139,6 +139,7 @@ class RihaInkModule : Module() {
       Prop("tool") { view: InkEditorView, tool: ToolSpec -> view.next.tool = tool }
       Prop("barTop") { view: InkEditorView, height: Float -> view.next.barTop = height }
       Prop("barBottom") { view: InkEditorView, height: Float -> view.next.barBottom = height }
+      Prop("centered") { view: InkEditorView, centered: Boolean -> view.next.centered = centered }
       Prop("zoomWindow") { view: InkEditorView, open: Boolean -> view.next.zoomWindow = open }
       OnViewDidUpdateProps { view: InkEditorView -> view.applyProps() }
       Prop("fingerDraws") { view: InkEditorView, on: Boolean -> view.fingerDraws = on }

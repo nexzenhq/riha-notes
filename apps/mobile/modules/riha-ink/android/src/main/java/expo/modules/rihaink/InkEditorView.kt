@@ -107,6 +107,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     /** In dp. */
     var barTop = 0f
     var barBottom = 0f
+    var centered = false
   }
   val next = Props()
 
@@ -114,7 +115,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     setDocument(next.documentId)
     initialPage = next.initialPage
     initialPosition = next.initialPosition
-    setBars(next.barTop * dp, next.barBottom * dp)
+    setBars(next.barTop * dp, next.barBottom * dp, next.centered)
     setVertical(next.vertical)
     setPages(next.pages)
     if (tool !== next.tool) setTool(next.tool)
@@ -150,9 +151,9 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     cameraMoved()
   }
 
-  private fun setBars(top: Float, bottom: Float) {
-    if (top == layoutInfo.barTop && bottom == layoutInfo.barBottom) return
-    layoutInfo.setBars(top, bottom)
+  private fun setBars(top: Float, bottom: Float, centered: Boolean) {
+    if (top == layoutInfo.barTop && bottom == layoutInfo.barBottom && centered == layoutInfo.centered) return
+    layoutInfo.setBars(top, bottom, centered)
     if (width == 0 || !placed) return
     layoutInfo.clamp(layoutInfo.current)
     cameraMoved()

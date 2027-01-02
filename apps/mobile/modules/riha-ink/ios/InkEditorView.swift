@@ -90,6 +90,7 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     var zoomWindow = false
     var barTop: CGFloat = 0
     var barBottom: CGFloat = 0
+    var centered = false
   }
   var nextProps = Props()
 
@@ -98,7 +99,7 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
       setDocument(nextProps.documentId)
       initialPage = nextProps.initialPage
       initialPosition = nextProps.initialPosition
-      setBars(top: nextProps.barTop, bottom: nextProps.barBottom)
+      setBars(top: nextProps.barTop, bottom: nextProps.barBottom, centered: nextProps.centered)
       setVertical(nextProps.vertical)
       setPages(nextProps.pages)
       setTool(nextProps.tool)
@@ -152,12 +153,12 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     cameraMoved()
   }
 
-  private func setBars(top: CGFloat, bottom: CGFloat) {
-    if top == layout.barTop && bottom == layout.barBottom { return }
+  private func setBars(top: CGFloat, bottom: CGFloat, centered: Bool) {
+    if top == layout.barTop && bottom == layout.barBottom && centered == layout.centered { return }
     // A gesture is tied to where the page was, so keep what is drawn so far.
     finishAction()
     motion.stop()
-    layout.setBars(top: top, bottom: bottom)
+    layout.setBars(top: top, bottom: bottom, centered: centered)
     if !placed || layout.pages.isEmpty { return }
     layout.clamp(layout.current)
     cameraMoved()
