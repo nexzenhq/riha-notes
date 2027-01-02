@@ -3,26 +3,13 @@ import { Pressable, View } from "react-native";
 
 import { FolderList } from "@/components/library/MoveDialog";
 import { AppText } from "@/components/ui/AppText";
-import {
-	CopyIcon,
-	HeartIcon,
-	HeartOutlineIcon,
-	MoveToFolderIcon,
-	TrashIcon,
-} from "@/components/ui/icons";
+import { MoveToFolderIcon, TrashIcon } from "@/components/ui/icons";
 import { MenuHeading, MenuItem, MenuList } from "@/components/ui/MenuItem";
 import { Icon } from "@/components/ui/styled";
 import { TextField } from "@/components/ui/TextField";
 import { LANGUAGES } from "@/lib/languages";
 import { timeAgo } from "@/lib/time-ago";
-import {
-	duplicateItem,
-	renameItem,
-	toggleStar,
-	trashItems,
-	useLibraryStore,
-} from "@/stores/library-store";
-import { attempt, notify } from "@/stores/notice-store";
+import { renameItem, trashItems, useLibraryStore } from "@/stores/library-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { NoteDocument } from "@/types/library";
 
@@ -45,7 +32,7 @@ const Fact = ({ label, value }: { label: string; value: string }) => (
 
 /** Name, place and facts of the open note, for a popover. */
 export const NoteDetails = ({ document, current, onClose }: NoteDetailsProps) => {
-	const { id, title, pages, parentId, updatedAt, starred } = document;
+	const { id, title, pages, parentId, updatedAt } = document;
 	const [name, setName] = useState(title);
 	const [openedAt] = useState(Date.now);
 	const [moving, setMoving] = useState(false);
@@ -97,30 +84,12 @@ export const NoteDetails = ({ document, current, onClose }: NoteDetailsProps) =>
 					Move to different folder
 				</AppText>
 			</Pressable>
-			<MenuList>
-				<MenuItem
-					icon={starred ? HeartIcon : HeartOutlineIcon}
-					label={starred ? "Remove from favourites" : "Add to favourites"}
-					onPress={run(() => toggleStar(id))}
-				/>
-				<MenuItem
-					icon={CopyIcon}
-					label="Duplicate"
-					onPress={run(
-						() =>
-							void attempt(async () => {
-								await duplicateItem(id);
-								notify("Duplicated");
-							}),
-					)}
-				/>
-				<MenuItem
-					icon={TrashIcon}
-					danger
-					label="Move note to trash"
-					onPress={run(() => trashItems([id]))}
-				/>
-			</MenuList>
+			<MenuItem
+				icon={TrashIcon}
+				danger
+				label="Move note to trash"
+				onPress={run(() => trashItems([id]))}
+			/>
 		</View>
 	);
 };
