@@ -1,4 +1,4 @@
-import { X } from "lucide-react-native";
+import { CloseIcon } from "@/components/ui/icons";
 import { Pressable, ScrollView, useWindowDimensions } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
@@ -45,7 +45,7 @@ export const TabStrip = ({ documents, activeId, onSelect, onClose }: TabStripPro
 							onPress={() => onClose(id)}
 							className="size-10 items-center justify-center"
 						>
-							<Icon icon={X} size={14} colorClassName="accent-muted" />
+							<Icon icon={CloseIcon} size={14} colorClassName="accent-muted" />
 						</Pressable>
 						<AppText
 							variant="caption"

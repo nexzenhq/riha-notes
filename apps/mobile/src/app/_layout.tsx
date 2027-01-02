@@ -1,12 +1,12 @@
 import "@/global.css";
 
 import {
-	Inter_400Regular,
-	Inter_500Medium,
-	Inter_600SemiBold,
-	Inter_700Bold,
+	AtkinsonHyperlegibleNext_400Regular,
+	AtkinsonHyperlegibleNext_500Medium,
+	AtkinsonHyperlegibleNext_600SemiBold,
+	AtkinsonHyperlegibleNext_700Bold,
 	useFonts,
-} from "@expo-google-fonts/inter";
+} from "@expo-google-fonts/atkinson-hyperlegible-next";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -25,10 +25,10 @@ SplashScreen.preventAutoHideAsync();
 
 const RootLayout = () => {
 	const [fontsLoaded, fontError] = useFonts({
-		Inter_400Regular,
-		Inter_500Medium,
-		Inter_600SemiBold,
-		Inter_700Bold,
+		AtkinsonHyperlegibleNext_400Regular,
+		AtkinsonHyperlegibleNext_500Medium,
+		AtkinsonHyperlegibleNext_600SemiBold,
+		AtkinsonHyperlegibleNext_700Bold,
 	});
 	const ready = fontsLoaded || fontError !== null;
 	const dark = useColorScheme() === "dark";

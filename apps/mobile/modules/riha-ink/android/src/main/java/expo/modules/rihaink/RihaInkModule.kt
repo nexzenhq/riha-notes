@@ -137,6 +137,8 @@ class RihaInkModule : Module() {
       Prop("vertical") { view: InkEditorView, vertical: Boolean -> view.next.vertical = vertical }
       Prop("pages") { view: InkEditorView, pages: List<PageSpec> -> view.next.pages = pages }
       Prop("tool") { view: InkEditorView, tool: ToolSpec -> view.next.tool = tool }
+      Prop("barTop") { view: InkEditorView, height: Float -> view.next.barTop = height }
+      Prop("barBottom") { view: InkEditorView, height: Float -> view.next.barBottom = height }
       Prop("zoomWindow") { view: InkEditorView, open: Boolean -> view.next.zoomWindow = open }
       OnViewDidUpdateProps { view: InkEditorView -> view.applyProps() }
       Prop("fingerDraws") { view: InkEditorView, on: Boolean -> view.fingerDraws = on }

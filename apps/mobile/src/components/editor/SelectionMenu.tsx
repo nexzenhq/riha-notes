@@ -12,6 +12,8 @@ interface SelectionMenuProps {
 	selection: Extract<SelectionEvent, { active: true }>;
 	/** Canvas size in dp. */
 	canvas: { width: number; height: number };
+	/** Space at the top of the canvas that a toolbar covers. */
+	barTop: number;
 	onAction: (action: SelectionAction, color?: number) => void;
 	onConvert: () => void;
 	onShare: () => void;
@@ -24,6 +26,7 @@ const HEIGHT = 44;
 export const SelectionMenu = ({
 	selection,
 	canvas,
+	barTop,
 	onAction,
 	onConvert,
 	onShare,
@@ -37,7 +40,9 @@ export const SelectionMenu = ({
 	const above = selection.y - HEIGHT - (selection.resizing ? 48 : 14);
 	const below = selection.y + selection.height + 14;
 	const top =
-		above > 6 ? above : Math.min(Math.max(6, below), canvas.height - HEIGHT - 10);
+		above > barTop + 6
+			? above
+			: Math.min(Math.max(barTop + 6, below), canvas.height - HEIGHT - 10);
 	const left = Math.min(
 		Math.max(8, selection.x + selection.width / 2 - width / 2),
 		Math.max(8, canvas.width - width - 8),
@@ -67,7 +72,7 @@ export const SelectionMenu = ({
 		<View
 			onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
 			style={{ top, left, maxWidth: canvas.width - 16, height: HEIGHT }}
-			className={`absolute overflow-hidden rounded-xl bg-foreground shadow-xl ${width === 0 ? "opacity-0" : ""}`}
+			className={`absolute overflow-hidden rounded-full border border-border bg-bar shadow-xl ${width === 0 ? "opacity-0" : ""}`}
 		>
 			<ScrollView horizontal showsHorizontalScrollIndicator={false}>
 				{actions.map(
@@ -77,9 +82,9 @@ export const SelectionMenu = ({
 								key={label}
 								accessibilityRole="button"
 								onPress={onPress}
-								className="h-11 justify-center border-r border-screen/15 px-3.5 active:opacity-60"
+								className="h-11 justify-center border-r border-border px-3.5 active:opacity-60"
 							>
-								<AppText variant="callout" className="font-sans-medium text-screen">
+								<AppText variant="callout" className="font-sans-medium">
 									{label}
 								</AppText>
 							</Pressable>

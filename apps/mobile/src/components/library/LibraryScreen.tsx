@@ -1,15 +1,15 @@
-import { useRouter } from "expo-router";
 import {
-	ChevronLeft,
-	CircleCheck,
-	FolderInput,
-	List,
-	Plus,
-	Settings,
-	SlidersHorizontal,
-	Trash2,
-	X,
-} from "lucide-react-native";
+	AddIcon,
+	ArrowLeftIcon,
+	CheckCircleIcon,
+	CloseIcon,
+	ListUnorderedIcon,
+	MoveToFolderIcon,
+	SettingsIcon,
+	TrashIcon,
+	TuningIcon,
+} from "@/components/ui/icons";
+import { useRouter } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -81,7 +81,7 @@ const NewCard = ({
 						list ? { width: 44, height: 44 } : { width: width * 0.74, height: width * 1 }
 					}
 				>
-					<Icon icon={Plus} size={list ? 22 : 34} colorClassName="accent-accent" />
+					<Icon icon={AddIcon} size={list ? 22 : 34} colorClassName="accent-accent" />
 				</View>
 			</View>
 			<AppText
@@ -149,7 +149,7 @@ export const LibraryScreen = ({
 				{selection ? (
 					<>
 						<IconButton
-							icon={X}
+							icon={CloseIcon}
 							label="Stop selecting"
 							onPress={() => setSelection(null)}
 						/>
@@ -157,13 +157,13 @@ export const LibraryScreen = ({
 							{selection.length} selected
 						</AppText>
 						<IconButton
-							icon={FolderInput}
+							icon={MoveToFolderIcon}
 							label="Move"
 							disabled={selection.length === 0}
 							onPress={() => setMoving(true)}
 						/>
 						<IconButton
-							icon={Trash2}
+							icon={TrashIcon}
 							label="Move to trash"
 							disabled={selection.length === 0}
 							onPress={() => {
@@ -176,7 +176,7 @@ export const LibraryScreen = ({
 					<>
 						{showBack && (
 							<IconButton
-								icon={ChevronLeft}
+								icon={ArrowLeftIcon}
 								label="Back"
 								tone="accent"
 								onPress={() => router.back()}
@@ -186,15 +186,15 @@ export const LibraryScreen = ({
 							{title}
 						</AppText>
 						<IconButton
-							icon={CircleCheck}
+							icon={CheckCircleIcon}
 							label="Select"
 							onPress={() => setSelection([])}
 						/>
-						<PopoverButton icon={Settings} label="Settings" width={240}>
+						<PopoverButton icon={SettingsIcon} label="Settings" width={240}>
 							{(close) => (
 								<>
 									<MenuItem
-										icon={SlidersHorizontal}
+										icon={TuningIcon}
 										label="Settings"
 										onPress={() => {
 											close();
@@ -202,7 +202,7 @@ export const LibraryScreen = ({
 										}}
 									/>
 									<MenuItem
-										icon={Trash2}
+										icon={TrashIcon}
 										label="Trash"
 										onPress={() => {
 											close();
@@ -227,7 +227,7 @@ export const LibraryScreen = ({
 					/>
 				</View>
 				<IconButton
-					icon={List}
+					icon={ListUnorderedIcon}
 					label={list ? "Show as grid" : "Show as list"}
 					selected={list}
 					onPress={() => updateSettings({ layout: list ? "grid" : "list" })}

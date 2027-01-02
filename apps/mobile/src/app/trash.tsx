@@ -1,11 +1,11 @@
-import { useRouter } from "expo-router";
 import {
-	ArchiveRestore,
-	ChevronLeft,
-	FileText,
-	Folder,
-	Trash2,
-} from "lucide-react-native";
+	ArchiveUpIcon,
+	ArrowLeftIcon,
+	FileTextIcon,
+	FolderWithFilesIcon,
+	TrashIcon,
+} from "@/components/ui/icons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,7 +31,7 @@ const TrashScreen = () => {
 			<View className="flex-row items-center border-b border-border px-2 pb-1">
 				<WindowControlsSpace />
 				<IconButton
-					icon={ChevronLeft}
+					icon={ArrowLeftIcon}
 					label="Back"
 					tone="accent"
 					onPress={() => router.back()}
@@ -60,19 +60,19 @@ const TrashScreen = () => {
 						className="min-h-14 flex-row items-center gap-3 border-b border-border"
 					>
 						<Icon
-							icon={item.kind === "folder" ? Folder : FileText}
+							icon={item.kind === "folder" ? FolderWithFilesIcon : FileTextIcon}
 							colorClassName="accent-muted"
 						/>
 						<AppText numberOfLines={1} className="flex-1">
 							{item.title}
 						</AppText>
 						<IconButton
-							icon={ArchiveRestore}
+							icon={ArchiveUpIcon}
 							label={`Restore ${item.title}`}
 							onPress={() => restoreItem(item.id)}
 						/>
 						<IconButton
-							icon={Trash2}
+							icon={TrashIcon}
 							label={`Delete ${item.title} forever`}
 							onPress={() => setDoomed([item.id])}
 						/>

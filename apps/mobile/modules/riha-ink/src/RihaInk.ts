@@ -150,6 +150,9 @@ export interface RihaInkViewProps extends ViewProps {
 	tool: ToolSpec;
 	fingerDraws: boolean;
 	zoomWindow: boolean;
+	/** Height of toolbars that float over the top and bottom. Pages scroll under them but rest clear of them. */
+	barTop: number;
+	barBottom: number;
 	highlights: Highlight[];
 	accent: number;
 	onHistoryChange?: Native<{ canUndo: boolean; canRedo: boolean }>;

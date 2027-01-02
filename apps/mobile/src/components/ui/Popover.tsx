@@ -27,9 +27,38 @@ interface PopoverProps {
 }
 
 const MARGIN = 10;
+/** Between the button and the panel. The beak fills it. */
+const GAP = 8;
+/** Keeps the beak off the panel's round corners. */
+const BEAK_INSET = 26;
 
-/** Panel that opens next to a button: below it if there is room, otherwise above. */
-export const Popover = ({ anchor, onClose, width = 300, children }: PopoverProps) => {
+interface BeakProps {
+	/** Where it points, and the panel edge it grows out of. */
+	x: number;
+	edge: number;
+	/** Horizontal extent of the panel. */
+	left: number;
+	width: number;
+	up: boolean;
+}
+
+/** Little arrow from a panel to the button that opened it. Goes after the panel, to cover its border. */
+export const Beak = ({ x, edge, left, width, up }: BeakProps) => (
+	<View
+		pointerEvents="none"
+		className={cn(
+			"absolute size-4 rotate-45 border-border bg-card",
+			up ? "rounded-tl-sm border-t border-l" : "rounded-br-sm border-r border-b",
+		)}
+		style={{
+			left: Math.min(Math.max(x, left + BEAK_INSET), left + width - BEAK_INSET) - 8,
+			top: edge - (up ? 7 : 9),
+		}}
+	/>
+);
+
+/** Panel that opens next to a button and points at it: below it if there is room, otherwise above. */
+export const Popover = ({ anchor, onClose, width = 320, children }: PopoverProps) => {
 	const window = useWindowDimensions();
 	const insets = useSafeAreaInsets();
 	const [height, setHeight] = useState(0);
@@ -40,13 +69,13 @@ export const Popover = ({ anchor, onClose, width = 300, children }: PopoverProps
 		Math.max(MARGIN, anchor.x + anchor.width / 2 - panelWidth / 2),
 		window.width - panelWidth - MARGIN,
 	);
-	const below = window.height - insets.bottom - anchor.y - anchor.height - MARGIN * 2;
-	const above = anchor.y - insets.top - MARGIN * 2;
+	const below = window.height - insets.bottom - anchor.y - anchor.height - GAP - MARGIN;
+	const above = anchor.y - insets.top - GAP - MARGIN;
 	const opensDown = height <= below || below >= above;
 	const maxHeight = Math.max(120, opensDown ? below : above);
 	const top = opensDown
-		? anchor.y + anchor.height + 6
-		: anchor.y - 6 - Math.min(height, maxHeight);
+		? anchor.y + anchor.height + GAP
+		: anchor.y - GAP - Math.min(height, maxHeight);
 
 	return (
 		<Modal
@@ -67,7 +96,7 @@ export const Popover = ({ anchor, onClose, width = 300, children }: PopoverProps
 			<View
 				style={{ left, top, width: panelWidth, maxHeight }}
 				className={cn(
-					"absolute overflow-hidden rounded-2xl border border-border bg-card shadow-2xl",
+					"absolute overflow-hidden rounded-[20px] border border-border bg-card shadow-2xl",
 					height === 0 && "opacity-0",
 				)}
 			>
@@ -78,6 +107,15 @@ export const Popover = ({ anchor, onClose, width = 300, children }: PopoverProps
 					{children}
 				</ScrollView>
 			</View>
+			{height > 0 && (
+				<Beak
+					x={anchor.x + anchor.width / 2}
+					edge={opensDown ? top : anchor.y - GAP}
+					left={left}
+					width={panelWidth}
+					up={opensDown}
+				/>
+			)}
 		</Modal>
 	);
 };

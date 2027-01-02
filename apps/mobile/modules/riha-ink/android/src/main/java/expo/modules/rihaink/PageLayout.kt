@@ -25,11 +25,23 @@ class PageLayout {
   var y = 0f
   /** Space the keyboard covers, so text near the bottom can still scroll into view. */
   var bottomInset = 0f
+  /** Space that toolbars floating over the view cover. Pages scroll under them but rest clear of them. */
+  var barTop = 0f
+    private set
+  var barBottom = 0f
+    private set
 
   /** Page heights at zoom 1, summed. `offsets[i]` is where page i starts. */
   private var offsets = FloatArray(1)
 
   fun resize(w: Float, h: Float) { width = w; height = h; measure() }
+
+  /** A page resting at the top moves along with the bar above it. */
+  fun setBars(top: Float, bottom: Float) {
+    val atTop = y <= minY
+    barTop = top; barBottom = bottom
+    if (atTop) y = minY
+  }
 
   private fun measure() {
     offsets = FloatArray(pages.size + 1)
@@ -41,12 +53,14 @@ class PageLayout {
   private fun pageHeight(i: Int) = pages[i].height * scale(i)
   private val pageWidth get() = width * zoom
   private val slot get() = max(pageWidth, width) + gap
+  /** Height of the view that toolbars leave free. */
+  private val freeHeight get() = height - barTop - barBottom
   private val contentHeight get() = offsets.last() * zoom + gap * max(0, pages.size - 1)
 
   /** Small enough to see one whole page, or half size when scrolling vertically. */
   val minZoom: Float get() {
     if (pages.isEmpty() || width == 0f) return 1f
-    val whole = min(1f, height / (pages.indices.maxOf { pages[it].height * base(it) }))
+    val whole = min(1f, freeHeight / (pages.indices.maxOf { pages[it].height * base(it) }))
     return if (vertical) min(whole, 0.5f) else whole
   }
 
@@ -56,23 +70,24 @@ class PageLayout {
   ).toFloat()
 
   fun top(i: Int): Float = Math.round(
-    if (vertical) offsets[i] * zoom + gap * i + max(0f, (height - contentHeight) / 2) - y
-    else max(0f, (height - pageHeight(i)) / 2) - y,
+    if (vertical) offsets[i] * zoom + gap * i + max(0f, (freeHeight - contentHeight) / 2) - y
+    else max(0f, (freeHeight - pageHeight(i)) / 2) - y,
   ).toFloat()
 
   fun viewport(i: Int) = Viewport(i, scale(i), left(i), top(i))
 
   fun minX(page: Int) = if (vertical) 0f else page * slot
   fun maxX(page: Int) = minX(page) + max(0f, pageWidth - width)
-  fun maxY(page: Int) = max(0f, (if (vertical) contentHeight else pageHeight(page)) - height + bottomInset)
+  val minY get() = -barTop
+  fun maxY(page: Int) = max(minY, (if (vertical) contentHeight else pageHeight(page)) - height + max(bottomInset, barBottom))
 
   fun clamp(page: Int) {
     x = x.coerceIn(minX(page), maxX(page))
-    y = y.coerceIn(0f, maxY(page))
+    y = y.coerceIn(minY, maxY(page))
   }
 
-  /** Scroll offset that puts the top of page [i] at the top of the view. */
-  fun pageY(i: Int) = if (vertical) (offsets[i] * zoom + gap * i).coerceIn(0f, maxY(i)) else 0f
+  /** Scroll offset that puts the top of page [i] at the top of the view, or just below a floating toolbar. */
+  fun pageY(i: Int) = if (vertical) (offsets[i] * zoom + gap * i - barTop).coerceIn(minY, maxY(i)) else minY
 
   val current: Int get() {
     if (pages.isEmpty()) return 0

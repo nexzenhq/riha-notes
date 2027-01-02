@@ -1,15 +1,15 @@
 import {
-	ArrowLeft,
-	ArrowRight,
-	Bookmark,
-	ChevronDown,
-	CircleCheck,
-	Copy,
-	FileDown,
-	List as ListIcon,
-	Trash2,
-	X,
-} from "lucide-react-native";
+	AltArrowDownIcon,
+	ArrowLeftIcon,
+	ArrowRightIcon,
+	CheckCircleIcon,
+	CloseIcon,
+	CopyIcon,
+	FileSendIcon,
+	HeartIcon,
+	ListUnorderedIcon,
+	TrashIcon,
+} from "@/components/ui/icons";
 import { useState } from "react";
 import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -86,13 +86,13 @@ const PageTile = ({
 				<PageThumb page={page} width={width - 24} />
 				{page.bookmarked && (
 					<View className="absolute top-0 right-2">
-						<Icon icon={Bookmark} size={22} colorClassName="accent-accent" filled />
+						<Icon icon={HeartIcon} size={22} colorClassName="accent-accent" />
 					</View>
 				)}
 				{selected && (
 					<View className="absolute right-2 bottom-2 rounded-full bg-accent">
 						<Icon
-							icon={CircleCheck}
+							icon={CheckCircleIcon}
 							size={26}
 							colorClassName="accent-accent-foreground"
 						/>
@@ -109,7 +109,9 @@ const PageTile = ({
 				<AppText variant="caption" tone={current ? "accent" : "muted"}>
 					{index + 1}
 				</AppText>
-				{onMenu && <Icon icon={ChevronDown} size={14} colorClassName="accent-accent" />}
+				{onMenu && (
+					<Icon icon={AltArrowDownIcon} size={14} colorClassName="accent-accent" />
+				)}
 			</Pressable>
 		</View>
 	);
@@ -166,7 +168,7 @@ export const PagesOverview = ({
 			<View className="flex-row items-center gap-1 border-b border-border px-2 pb-1">
 				<WindowControlsSpace />
 				<IconButton
-					icon={X}
+					icon={CloseIcon}
 					label={selection ? "Stop selecting" : "Close"}
 					onPress={() => (selection ? setSelection(null) : onClose())}
 				/>
@@ -176,13 +178,13 @@ export const PagesOverview = ({
 							{selection.length} selected
 						</AppText>
 						<IconButton
-							icon={FileDown}
+							icon={FileSendIcon}
 							label="Export"
 							disabled={selection.length === 0}
 							onPress={() => exportPages(selection)}
 						/>
 						<IconButton
-							icon={Copy}
+							icon={CopyIcon}
 							label="Duplicate"
 							disabled={selection.length === 0}
 							onPress={() => {
@@ -191,7 +193,7 @@ export const PagesOverview = ({
 							}}
 						/>
 						<IconButton
-							icon={Bookmark}
+							icon={HeartIcon}
 							label="Bookmark"
 							disabled={selection.length === 0}
 							onPress={() => {
@@ -200,7 +202,7 @@ export const PagesOverview = ({
 							}}
 						/>
 						<IconButton
-							icon={Trash2}
+							icon={TrashIcon}
 							label="Delete"
 							disabled={selection.length === 0}
 							onPress={() => setDoomed(selection)}
@@ -217,7 +219,7 @@ export const PagesOverview = ({
 							/>
 						</View>
 						<IconButton
-							icon={CircleCheck}
+							icon={CheckCircleIcon}
 							label="Select pages"
 							onPress={() => setSelection([])}
 						/>
@@ -236,7 +238,7 @@ export const PagesOverview = ({
 					}
 					renderItem={({ item: { page, index } }) => (
 						<MenuItem
-							icon={ListIcon}
+							icon={ListUnorderedIcon}
 							label={page.outline ?? ""}
 							detail={`Page ${index + 1}`}
 							checked={index === current}
@@ -285,7 +287,7 @@ export const PagesOverview = ({
 			{menu && (
 				<Popover anchor={menu.anchor} onClose={() => setMenu(null)} width={250}>
 					<MenuItem
-						icon={Bookmark}
+						icon={HeartIcon}
 						label={menu.page.bookmarked ? "Remove bookmark" : "Bookmark"}
 						onPress={() => {
 							updatePages(document.id, [menu.page.id], {
@@ -295,7 +297,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={ListIcon}
+						icon={ListUnorderedIcon}
 						label={menu.page.outline ? "Remove from outline" : "Add to outline"}
 						onPress={() => {
 							if (menu.page.outline)
@@ -305,7 +307,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={Copy}
+						icon={CopyIcon}
 						label="Duplicate"
 						onPress={() => {
 							void attempt(() => duplicatePages(document.id, [menu.page.id]));
@@ -313,7 +315,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={ArrowLeft}
+						icon={ArrowLeftIcon}
 						label="Move earlier"
 						disabled={menu.index === 0}
 						onPress={() => {
@@ -322,7 +324,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={ArrowRight}
+						icon={ArrowRightIcon}
 						label="Move later"
 						disabled={menu.index === document.pages.length - 1}
 						onPress={() => {
@@ -331,7 +333,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={FileDown}
+						icon={FileSendIcon}
 						label="Export as PDF"
 						onPress={() => {
 							exportPages([menu.page.id]);
@@ -340,7 +342,7 @@ export const PagesOverview = ({
 					/>
 					<MenuDivider />
 					<MenuItem
-						icon={Trash2}
+						icon={TrashIcon}
 						danger
 						label="Delete"
 						onPress={() => {

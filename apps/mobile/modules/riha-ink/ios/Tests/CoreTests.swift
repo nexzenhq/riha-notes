@@ -158,6 +158,24 @@ final class CoreTests: XCTestCase {
     XCTAssertEqual(again.current, page)
   }
 
+  func testPagesRestClearOfFloatingToolbars() {
+    for vertical in [true, false] {
+      var layout = PageLayout()
+      layout.vertical = vertical
+      layout.pages = Array(repeating: PageSpec(id: "p"), count: 3)
+      layout.resize(CGSize(width: 800, height: 1000))
+      layout.setBars(top: 60, bottom: 80)
+      XCTAssertEqual(layout.top(0), 60)
+      layout.y = 1e6
+      layout.clamp(2)
+      XCTAssertEqual(layout.frame(2).maxY, 1000 - 80, accuracy: 1)
+      // Without them, a page at the top goes back to the edge.
+      layout.y = layout.pageY(0)
+      layout.setBars(top: 0, bottom: 0)
+      XCTAssertEqual(layout.top(0), 0)
+    }
+  }
+
   func testZoomKeepsThePaperUnderTheFingers() {
     var layout = PageLayout()
     layout.pages = Array(repeating: PageSpec(id: "p"), count: 3)

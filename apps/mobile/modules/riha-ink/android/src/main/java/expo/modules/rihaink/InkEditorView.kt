@@ -104,6 +104,9 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     var pages: List<PageSpec> = emptyList()
     var tool = ToolSpec()
     var zoomWindow = false
+    /** In dp. */
+    var barTop = 0f
+    var barBottom = 0f
   }
   val next = Props()
 
@@ -111,6 +114,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     setDocument(next.documentId)
     initialPage = next.initialPage
     initialPosition = next.initialPosition
+    setBars(next.barTop * dp, next.barBottom * dp)
     setVertical(next.vertical)
     setPages(next.pages)
     if (tool !== next.tool) setTool(next.tool)
@@ -144,6 +148,15 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     page = -1
     place()
     cameraMoved()
+  }
+
+  private fun setBars(top: Float, bottom: Float) {
+    if (top == layoutInfo.barTop && bottom == layoutInfo.barBottom) return
+    layoutInfo.setBars(top, bottom)
+    if (width == 0 || !placed) return
+    layoutInfo.clamp(layoutInfo.current)
+    cameraMoved()
+    text.place()
   }
 
   private fun setVertical(vertical: Boolean) {
@@ -546,9 +559,9 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     }
     if (info.vertical) {
       val maxX = info.maxX(0); val maxY = info.maxY(0)
-      if (info.x !in 0f..maxX || info.y !in 0f..maxY) return animateTo(zoom, info.x.coerceIn(0f, maxX), info.y.coerceIn(0f, maxY))
+      if (info.x !in 0f..maxX || info.y !in info.minY..maxY) return animateTo(zoom, info.x.coerceIn(0f, maxX), info.y.coerceIn(info.minY, maxY))
       if (hypot(vx, vy) < 200 * dp) return cameraMoved()
-      scroller.fling(info.x.toInt(), info.y.toInt(), -vx.toInt(), -vy.toInt(), 0, maxX.toInt(), 0, maxY.toInt())
+      scroller.fling(info.x.toInt(), info.y.toInt(), -vx.toInt(), -vy.toInt(), 0, maxX.toInt(), info.minY.toInt(), maxY.toInt())
       return postInvalidateOnAnimation()
     }
     val from = anchorPage.coerceIn(0, info.pages.size - 1)
@@ -558,12 +571,12 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
       info.x < min - push || (info.x < min - 4 * dp && vx > 500 * dp) -> from - 1
       else -> from
     }.coerceIn(0, info.pages.size - 1)
-    if (target != from || info.x !in min..max || info.y !in 0f..info.maxY(from)) {
+    if (target != from || info.x !in min..max || info.y !in info.minY..info.maxY(from)) {
       val x = if (target < from) info.maxX(target) else if (target > from) info.minX(target) else info.x.coerceIn(min, max)
-      return animateTo(zoom, x, info.y.coerceIn(0f, info.maxY(target)))
+      return animateTo(zoom, x, info.y.coerceIn(info.minY, info.maxY(target)))
     }
     if (hypot(vx, vy) < 200 * dp) return cameraMoved()
-    scroller.fling(info.x.toInt(), info.y.toInt(), -vx.toInt(), -vy.toInt(), min.toInt(), max.toInt(), 0, info.maxY(from).toInt())
+    scroller.fling(info.x.toInt(), info.y.toInt(), -vx.toInt(), -vy.toInt(), min.toInt(), max.toInt(), info.minY.toInt(), info.maxY(from).toInt())
     postInvalidateOnAnimation()
   }
 
@@ -650,8 +663,8 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     // Keep the frame in the free area above the panel.
     val vp = layoutInfo.viewport(w.page)
     val bottom = vp.top + w.box.bottom * vp.scale; val top = vp.top + w.box.top * vp.scale
-    if (bottom > w.panel.top - 12 * dp || top < 0) {
-      val y = (layoutInfo.y + (top + bottom) / 2 - w.panel.top / 2).coerceIn(0f, layoutInfo.maxY(w.page))
+    if (bottom > w.panel.top - 12 * dp || top < layoutInfo.barTop) {
+      val y = (layoutInfo.y + (top + bottom) / 2 - (layoutInfo.barTop + w.panel.top) / 2).coerceIn(layoutInfo.minY, layoutInfo.maxY(w.page))
       animateTo(layoutInfo.zoom, layoutInfo.x, y)
     }
   }
@@ -943,10 +956,10 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     val highX = if (info.vertical || page == last) info.maxX(page) else Float.MAX_VALUE
     info.x -= if ((info.x < lowX && dx > 0) || (info.x > highX && dx < 0)) dx * 0.4f else dx
     val maxY = info.maxY(page)
-    info.y -= if ((info.y < 0 && dy > 0) || (info.y > maxY && dy < 0)) dy * 0.4f else dy
+    info.y -= if ((info.y < info.minY && dy > 0) || (info.y > maxY && dy < 0)) dy * 0.4f else dy
     // Sideways wobble while scrolling a page that already fits is just noise.
     if (info.vertical && info.zoom <= 1.001f && ev.pointerCount == 1) info.x = 0f
-    if (!info.vertical && info.maxY(page) == 0f) info.y = 0f
+    if (!info.vertical && maxY == info.minY) info.y = maxY
     cameraMoved()
   }
 
@@ -1110,7 +1123,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     val last = layoutInfo.pages.size - 1
     val vp = layoutInfo.viewport(last)
     val cx = if (layoutInfo.vertical) width / 2f else min(width - 34 * dp, vp.left + layoutInfo.pages[last].width * vp.scale + 34 * dp)
-    val cy = if (layoutInfo.vertical) min(height - 34 * dp, vp.top + layoutInfo.pages[last].height * vp.scale + 34 * dp) else height / 2f
+    val cy = if (layoutInfo.vertical) min(height - layoutInfo.barBottom - 34 * dp, vp.top + layoutInfo.pages[last].height * vp.scale + 34 * dp) else height / 2f
     label.color = accent; label.alpha = (90 + 165 * p).toInt().coerceAtMost(if (p >= 1f) 255 else 170)
     c.drawCircle(cx, cy, r, label)
     label.color = Color.WHITE; label.strokeWidth = 2.5f * dp; label.strokeCap = Paint.Cap.ROUND

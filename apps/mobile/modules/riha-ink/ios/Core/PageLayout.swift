@@ -26,6 +26,9 @@ struct PageLayout {
   var pixels: CGFloat = 2
   /// Space the keyboard or the zoom window covers, so the end of a note can still scroll into view.
   var bottomInset: CGFloat = 0
+  /// Space that toolbars floating over the view cover. Pages scroll under them but rest clear of them.
+  private(set) var barTop: CGFloat = 0
+  private(set) var barBottom: CGFloat = 0
   private let gap: CGFloat = 14
 
   /// Page heights at zoom 1, summed. `offsets[i]` is where page i starts.
@@ -34,6 +37,14 @@ struct PageLayout {
   mutating func resize(_ size: CGSize) {
     self.size = size
     measure()
+  }
+
+  /// A page resting at the top moves along with the bar above it.
+  mutating func setBars(top: CGFloat, bottom: CGFloat) {
+    let atTop = y <= minY
+    barTop = top
+    barBottom = bottom
+    if atTop { y = minY }
   }
 
   private mutating func measure() {
@@ -46,12 +57,14 @@ struct PageLayout {
   private func pageHeight(_ i: Int) -> CGFloat { pages[i].height * scale(i) }
   private var pageWidth: CGFloat { size.width * zoom }
   private var slot: CGFloat { max(pageWidth, size.width) + gap }
+  /// Height of the view that toolbars leave free.
+  private var freeHeight: CGFloat { size.height - barTop - barBottom }
   private var contentHeight: CGFloat { offsets[pages.count] * zoom + gap * CGFloat(max(0, pages.count - 1)) }
 
   /// Small enough to see one whole page, or half size when scrolling vertically.
   var minZoom: CGFloat {
     guard size.width > 0, let tallest = pages.indices.map({ pages[$0].height * base($0) }).max() else { return 1 }
-    let whole = min(1, size.height / tallest)
+    let whole = min(1, freeHeight / tallest)
     return vertical ? min(whole, 0.5) : whole
   }
 
@@ -64,8 +77,8 @@ struct PageLayout {
   func top(_ i: Int) -> CGFloat {
     snap(
       vertical
-        ? offsets[i] * zoom + gap * CGFloat(i) + max(0, (size.height - contentHeight) / 2) - y
-        : max(0, (size.height - pageHeight(i)) / 2) - y
+        ? offsets[i] * zoom + gap * CGFloat(i) + max(0, (freeHeight - contentHeight) / 2) - y
+        : max(0, (freeHeight - pageHeight(i)) / 2) - y
     )
   }
 
@@ -74,16 +87,19 @@ struct PageLayout {
 
   func minX(_ page: Int) -> CGFloat { vertical ? 0 : CGFloat(page) * slot }
   func maxX(_ page: Int) -> CGFloat { minX(page) + max(0, pageWidth - size.width) }
-  func maxY(_ page: Int) -> CGFloat { max(0, (vertical ? contentHeight : pageHeight(page)) - size.height + bottomInset) }
+  var minY: CGFloat { -barTop }
+  func maxY(_ page: Int) -> CGFloat {
+    max(minY, (vertical ? contentHeight : pageHeight(page)) - size.height + max(bottomInset, barBottom))
+  }
 
   mutating func clamp(_ page: Int) {
     x = min(max(x, minX(page)), maxX(page))
-    y = min(max(y, 0), maxY(page))
+    y = min(max(y, minY), maxY(page))
   }
 
-  /// Scroll offset that puts the top of page i at the top of the view.
+  /// Scroll offset that puts the top of page i at the top of the view, or just below a floating toolbar.
   func pageY(_ i: Int) -> CGFloat {
-    vertical ? min(max(offsets[i] * zoom + gap * CGFloat(i), 0), maxY(i)) : 0
+    vertical ? min(max(offsets[i] * zoom + gap * CGFloat(i) - barTop, minY), maxY(i)) : minY
   }
 
   var current: Int {

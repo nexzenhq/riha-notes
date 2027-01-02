@@ -1,5 +1,10 @@
+import {
+	ArrowLeftIcon,
+	DownloadIcon,
+	TrashIcon,
+	UploadIcon,
+} from "@/components/ui/icons";
 import { useRouter } from "expo-router";
-import { ChevronLeft, Download, Trash2, Upload } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -67,7 +72,7 @@ const SettingsScreen = () => {
 			<View className="flex-row items-center border-b border-border px-2 pb-1">
 				<WindowControlsSpace />
 				<IconButton
-					icon={ChevronLeft}
+					icon={ArrowLeftIcon}
 					label="Back"
 					tone="accent"
 					onPress={() => router.back()}
@@ -144,7 +149,7 @@ const SettingsScreen = () => {
 				)}
 				<Section title="Your notes">
 					<MenuItem
-						icon={Upload}
+						icon={UploadIcon}
 						label="Back up everything"
 						detail={
 							isIpad
@@ -155,7 +160,7 @@ const SettingsScreen = () => {
 						onPress={run("backup", shareBackup)}
 					/>
 					<MenuItem
-						icon={Download}
+						icon={DownloadIcon}
 						label="Restore a backup"
 						detail="Adds the backup to what is here"
 						disabled={busy !== null}
@@ -164,7 +169,11 @@ const SettingsScreen = () => {
 						})}
 					/>
 					<MenuDivider />
-					<MenuItem icon={Trash2} label="Trash" onPress={() => router.push("/trash")} />
+					<MenuItem
+						icon={TrashIcon}
+						label="Trash"
+						onPress={() => router.push("/trash")}
+					/>
 				</Section>
 				{!isIpad && (
 					<Section title="App updates">

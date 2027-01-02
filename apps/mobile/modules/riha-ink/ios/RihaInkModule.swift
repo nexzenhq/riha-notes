@@ -145,6 +145,8 @@ public final class RihaInkModule: Module {
       Prop("vertical") { (view: InkEditorView, vertical: Bool) in view.nextProps.vertical = vertical }
       Prop("pages") { (view: InkEditorView, pages: [PageRecord]) in view.nextProps.pages = pages.map(\.spec) }
       Prop("tool") { (view: InkEditorView, tool: ToolSpec) in view.nextProps.tool = tool }
+      Prop("barTop") { (view: InkEditorView, height: Double) in view.nextProps.barTop = height }
+      Prop("barBottom") { (view: InkEditorView, height: Double) in view.nextProps.barBottom = height }
       Prop("zoomWindow") { (view: InkEditorView, open: Bool) in view.nextProps.zoomWindow = open }
       OnViewDidUpdateProps { (view: InkEditorView) in view.applyProps() }
       Prop("fingerDraws") { (view: InkEditorView, on: Bool) in view.fingerDraws = on }

@@ -206,6 +206,19 @@ class InkMathTest {
     assertEquals(left.current, again.current)
   }
 
+  @Test fun pagesRestClearOfFloatingToolbars() {
+    for (vertical in listOf(true, false)) {
+      val layout = PageLayout().apply { this.vertical = vertical; pages = List(3) { PageSpec() }; resize(800f, 1000f) }
+      layout.setBars(60f, 80f)
+      assertEquals(60f, layout.top(0), 0f)
+      layout.y = 1e6f; layout.clamp(2)
+      assertEquals(1000f - 80f, layout.top(2) + layout.pages[2].height * layout.scale(2), 1f)
+      // Without them, a page at the top goes back to the edge.
+      layout.y = layout.pageY(0); layout.setBars(0f, 0f)
+      assertEquals(0f, layout.top(0), 0f)
+    }
+  }
+
   @Test fun pencilPagesKeepTheirDarknessAndAskForANewerApp() {
     assertEquals(4, Pen.PENCIL.ordinal)
     val drawn = Stroke(Pen.PENCIL, -1, floatArrayOf(1f, 2f, 1.1f, 0f, 9f, 2f, 1.3f, 8f), nib = 1.2f)

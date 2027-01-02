@@ -2,6 +2,7 @@ import Storage from "expo-sqlite/kv-store";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import type { EditorLayout } from "@/lib/editor-layout";
 import { DEFAULT_PAPER, type PaperChoice } from "@/lib/papers";
 import type { AutoUpdate } from "@/modules/riha-ink";
 
@@ -16,6 +17,8 @@ interface Settings {
 	languages: string[];
 	sort: "date" | "name" | "type";
 	layout: "grid" | "list";
+	/** How the editor shows its toolbars. Focus is left out, as a note would open without a way back in sight. */
+	editorLayout: Exclude<EditorLayout, "focus">;
 	lastPaper: PaperChoice;
 	recentSearches: string[];
 	/** Shows open notes as tabs and keeps their undo history. */
@@ -33,6 +36,7 @@ export const useSettingsStore = create<Settings>()(
 			languages: ["en-US"],
 			sort: "date",
 			layout: "grid",
+			editorLayout: "docked",
 			lastPaper: DEFAULT_PAPER,
 			recentSearches: [],
 			tabs: false,

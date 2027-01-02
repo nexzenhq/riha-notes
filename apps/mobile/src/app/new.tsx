@@ -1,5 +1,5 @@
+import { CloseIcon } from "@/components/ui/icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -67,7 +67,7 @@ const NewNotebookScreen = () => {
 		<View className="flex-1 bg-screen" style={{ paddingTop: insets.top }}>
 			<View className="flex-row items-center border-b border-border px-2 pb-1">
 				<WindowControlsSpace />
-				<IconButton icon={X} label="Cancel" onPress={() => router.back()} />
+				<IconButton icon={CloseIcon} label="Cancel" onPress={() => router.back()} />
 				<AppText variant="headline" className="flex-1 px-2">
 					New notebook
 				</AppText>

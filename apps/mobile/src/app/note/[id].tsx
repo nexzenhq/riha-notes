@@ -3,30 +3,38 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { shareAsync } from "expo-sharing";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Pressable, useColorScheme, View } from "react-native";
+import {
+	BackHandler,
+	Pressable,
+	useColorScheme,
+	useWindowDimensions,
+	View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddPageMenu } from "@/components/editor/AddPageMenu";
+import { BarDivider, Pill } from "@/components/editor/Bar";
 import { MoreMenu } from "@/components/editor/MoreMenu";
+import { NavBar, NavEnd, NavStart } from "@/components/editor/NavBar";
 import { NoteSearch } from "@/components/editor/NoteSearch";
 import { PagesOverview } from "@/components/editor/PagesOverview";
 import { SelectionMenu } from "@/components/editor/SelectionMenu";
 import { ShareMenu } from "@/components/editor/ShareMenu";
 import { TabStrip } from "@/components/editor/TabStrip";
 import { ToolBar } from "@/components/editor/ToolBar";
-import { TopBar } from "@/components/editor/TopBar";
-import { ZoomWindowBar } from "@/components/editor/ZoomWindowBar";
-import { ItemMenu } from "@/components/library/ItemMenu";
+import { ViewMenu } from "@/components/editor/ViewMenu";
+import { stripHeight, ZoomWindowBar } from "@/components/editor/ZoomWindowBar";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import type { Anchor } from "@/components/ui/Popover";
+import { type Anchor, measure } from "@/components/ui/Popover";
 import { Segmented } from "@/components/ui/Segmented";
 import { TextField } from "@/components/ui/TextField";
+import { WindowControlsSpace } from "@/components/ui/WindowControlsSpace";
 import { usePageTextSearch } from "@/hooks/usePageTextSearch";
-import { cn } from "@/lib/cn";
 import { toArgb } from "@/lib/color";
 import { THEME_COLORS } from "@/lib/design-tokens";
+import { arrangeEditor } from "@/lib/editor-layout";
 import { isIpad } from "@/lib/ipad";
 import { LANGUAGES } from "@/lib/languages";
 import { nextPage } from "@/lib/next-page";
@@ -76,17 +84,18 @@ const NoteScreen = () => {
 const Editor = ({ document }: { document: NoteDocument }) => {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
+	const window = useWindowDimensions();
 	const params = useLocalSearchParams<{ page?: string; q?: string }>();
 	const { id, pages } = document;
 	const ink = useRef<RihaInkRef>(null);
 
-	const { vertical, fingerMode, stylusSeen, languages, tabs, openTabs } =
+	const { vertical, fingerMode, stylusSeen, languages, tabs, openTabs, editorLayout } =
 		useSettingsStore();
 	const toolState = useToolStore();
 	const [reading, setReading] = useState(false);
 	const [zoomWindow, setZoomWindow] = useState(false);
-	/** Hides everything above the tools. */
-	const [fullScreen, setFullScreen] = useState(false);
+	/** Hides the toolbars. */
+	const [focus, setFocus] = useState(false);
 	const [overview, setOverview] = useState(false);
 	const [query, setQuery] = useState<string | null>(params.q ?? null);
 	const [current, setCurrent] = useState(document.lastPage);
@@ -94,7 +103,10 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const [selection, setSelection] = useState<SelectionEvent>({ active: false });
 	const [pasteAt, setPasteAt] = useState<{ x: number; y: number } | null>(null);
 	const [converted, setConverted] = useState<string | null>(null);
-	const [titleAnchor, setTitleAnchor] = useState<Anchor | null>(null);
+	/** The search button, and how wide the window was then, as turning the device moves it. */
+	const [searchFrom, setSearchFrom] = useState<{ anchor: Anchor; width: number } | null>(
+		null,
+	);
 	const [canvas, setCanvas] = useState({ width: 0, height: 0 });
 
 	const accent = toArgb(
@@ -133,6 +145,16 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 		return item?.kind === "document" && item.trashedAt === null ? [item] : [];
 	});
 
+	const tabStrip = tabs && tabNotes.length > 1 && !reading && !focus;
+	const strip = zoomWindow ? stripHeight(canvas.height) : 0;
+	const { layout, phone, top, bottom, barTop, barBottom, oneBar } = arrangeEditor({
+		width: window.width,
+		// The tab strip already keeps clear of the status bar.
+		insets: tabStrip ? { ...insets, top: 0 } : insets,
+		choice: focus ? "focus" : editorLayout,
+		strip,
+	});
+	const docked = layout === "docked";
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- records the open note in persisted settings
 	useEffect(() => {
 		if (!tabs) return;
@@ -152,14 +174,14 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	useEffect(() => deferOtaReload(), []);
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- Android's back button is outside React
 	useEffect(() => {
-		if (!overview && !fullScreen) return;
+		if (!overview && !focus) return;
 		const handler = BackHandler.addEventListener("hardwareBackPress", () => {
 			setOverview(false);
-			setFullScreen(false);
+			setFocus(false);
 			return true;
 		});
 		return () => handler.remove();
-	}, [overview, fullScreen]);
+	}, [overview, focus]);
 
 	const goTo = (index: number) => {
 		setOverview(false);
@@ -228,86 +250,105 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 			else notify("No handwriting could be read here");
 		});
 
-	return (
-		<View
-			className={cn("flex-1", fullScreen ? "bg-bar" : "bg-nav")}
-			style={{ paddingTop: insets.top }}
-		>
-			<StatusBar style={overview ? "auto" : "light"} hidden={fullScreen} />
-			{!fullScreen && (
-				<TopBar
-					title={document.title}
-					position={`${current + 1} of ${pages.length}`}
-					bookmarked={pages[current]?.bookmarked ?? false}
-					reading={reading}
-					onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-					onOverview={() => setOverview(true)}
-					onSearch={() => setQuery(query === null ? "" : null)}
-					onBookmark={toggleBookmark}
-					onTitle={setTitleAnchor}
-					onReading={() => {
-						setReading(!reading);
-						setZoomWindow(false);
-					}}
-					shareMenu={<ShareMenu document={document} current={current} />}
-					addMenu={
-						<AddPageMenu document={document} current={current} onAdded={goToNew} />
-					}
-					moreMenu={
-						<MoreMenu
-							document={document}
-							current={current}
-							fingerDraws={fingerDraws}
-							onGoTo={goTo}
-							onClearPage={() => void ink.current?.clearPage(false)}
-							onSearch={() => setQuery("")}
-							onBookmark={toggleBookmark}
-						/>
-					}
-				/>
-			)}
-			{tabs && tabNotes.length > 1 && !reading && !fullScreen && (
-				<TabStrip
-					documents={tabNotes}
-					activeId={id}
-					onSelect={switchTo}
-					onClose={handleCloseTab}
-				/>
-			)}
-			{!reading && (
-				<ToolBar
-					fullScreen={fullScreen}
-					onFullScreen={() => setFullScreen(!fullScreen)}
-					zoomWindow={zoomWindow}
-					onZoomWindow={() => setZoomWindow(!zoomWindow)}
-					canUndo={history.canUndo}
-					canRedo={history.canRedo}
-					onUndo={() => void ink.current?.undo()}
-					onRedo={() => void ink.current?.redo()}
-					onPicture={() =>
-						void attempt(async () => placePicture((await pickPictures(false))[0]))
-					}
-					onCamera={() => void attempt(async () => placePicture(await takePhoto()))}
+	const closeSearch = () => {
+		setQuery(null);
+		setSearchFrom(null);
+	};
+	const viewMenu = (
+		<ViewMenu
+			layout={layout}
+			phone={phone}
+			reading={reading}
+			onLayout={(next) => {
+				setFocus(next === "focus");
+				if (next !== "focus") updateSettings({ editorLayout: next });
+			}}
+			onReading={(next) => {
+				setReading(next);
+				setZoomWindow(false);
+			}}
+		/>
+	);
+	const navStart = (
+		<NavStart
+			searching={query !== null}
+			onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+			onOverview={() => setOverview(true)}
+			onSearch={(event) => {
+				if (query !== null) return closeSearch();
+				measure(event, (anchor) => setSearchFrom({ anchor, width: window.width }));
+				setQuery("");
+			}}
+			shareMenu={<ShareMenu document={document} current={current} />}
+		/>
+	);
+	const navEnd = (
+		<NavEnd
+			bookmarked={pages[current]?.bookmarked ?? false}
+			onBookmark={toggleBookmark}
+			addMenu={<AddPageMenu document={document} current={current} onAdded={goToNew} />}
+			viewMenu={viewMenu}
+			moreMenu={
+				<MoreMenu
+					document={document}
+					current={current}
+					fingerDraws={fingerDraws}
+					withDetails={!docked}
+					onGoTo={goTo}
 					onClearPage={() => void ink.current?.clearPage(false)}
-					onElement={(element) =>
-						void attempt(async () => ink.current?.insertElement(element))
-					}
 				/>
+			}
+		/>
+	);
+	const toolBar = !reading && (
+		<ToolBar
+			// A bar that moves starts over with its colours shown or hidden to suit the new place.
+			key={`${layout} ${oneBar}`}
+			place={docked ? "docked" : phone ? "bottom" : "top"}
+			oneBar={oneBar}
+			zoomWindow={zoomWindow}
+			onZoomWindow={() => setZoomWindow(!zoomWindow)}
+			canUndo={history.canUndo}
+			canRedo={history.canRedo}
+			onUndo={() => void ink.current?.undo()}
+			onRedo={() => void ink.current?.redo()}
+			onPicture={() =>
+				void attempt(async () => placePicture((await pickPictures(false))[0]))
+			}
+			onCamera={() => void attempt(async () => placePicture(await takePhoto()))}
+			onClearPage={() => void ink.current?.clearPage(false)}
+			onElement={(element) =>
+				void attempt(async () => ink.current?.insertElement(element))
+			}
+		/>
+	);
+
+	return (
+		<View className="flex-1 bg-canvas">
+			<StatusBar
+				style={docked && !overview ? "light" : "auto"}
+				hidden={!docked && !tabStrip && !overview}
+			/>
+			{docked && (
+				<View className="bg-nav" style={{ paddingTop: insets.top }}>
+					<NavBar document={document} current={current} start={navStart} end={navEnd} />
+				</View>
 			)}
-			{query !== null && (
-				<NoteSearch
-					query={query}
-					total={matches.length}
-					position={matchIndex}
-					onChange={setQuery}
-					onStep={stepMatch}
-					onClose={() => setQuery(null)}
-				/>
+			{tabStrip && (
+				<View className="bg-screen" style={{ paddingTop: docked ? 0 : insets.top }}>
+					<TabStrip
+						documents={tabNotes}
+						activeId={id}
+						onSelect={switchTo}
+						onClose={handleCloseTab}
+					/>
+				</View>
 			)}
+			{docked && toolBar}
 			<View
-				className="flex-1 overflow-hidden border-t border-border bg-canvas"
-				onLayout={({ nativeEvent: { layout } }) =>
-					setCanvas({ width: layout.width, height: layout.height })
+				className="flex-1 overflow-hidden"
+				onLayout={({ nativeEvent: { layout: area } }) =>
+					setCanvas({ width: area.width, height: area.height })
 				}
 			>
 				<RihaInkView
@@ -320,6 +361,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					vertical={vertical}
 					tool={tool}
 					fingerDraws={fingerDraws}
+					barTop={barTop}
+					barBottom={reading ? 0 : barBottom}
 					zoomWindow={zoomWindow}
 					highlights={highlights}
 					accent={accent}
@@ -367,6 +410,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					<SelectionMenu
 						selection={selection}
 						canvas={canvas}
+						barTop={barTop}
 						onAction={(action, color) =>
 							void ink.current?.selectionAction(action, color ?? null)
 						}
@@ -392,38 +436,78 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 							void ink.current?.paste(pasteAt.x, pasteAt.y);
 							setPasteAt(null);
 						}}
-						className="absolute h-11 justify-center rounded-xl bg-foreground px-4 shadow-xl"
+						className="absolute h-11 justify-center rounded-xl border border-border bg-bar px-4 shadow-xl"
 						style={{
 							left: Math.min(Math.max(8, pasteAt.x - 36), canvas.width - 84),
-							top: Math.max(8, pasteAt.y - 56),
+							top: Math.max(barTop + 8, pasteAt.y - 56),
 						}}
 					>
-						<AppText variant="callout" className="font-sans-medium text-screen">
+						<AppText variant="callout" className="font-sans-medium">
 							Paste
 						</AppText>
 					</Pressable>
 				)}
 				{zoomWindow && (
 					<ZoomWindowBar
-						canvasHeight={canvas.height}
+						bottom={Math.max(strip + 8, barBottom)}
 						onStep={(direction) => void ink.current?.zoomWindowStep(direction)}
 						onClose={() => setZoomWindow(false)}
 					/>
 				)}
+				{layout === "floating" &&
+					(phone ? (
+						<>
+							<Pill className="absolute inset-x-3 justify-between" style={{ top }}>
+								{navStart}
+								<BarDivider />
+								{navEnd}
+							</Pill>
+							<View
+								pointerEvents="box-none"
+								className="absolute inset-x-3 items-center"
+								style={{ bottom }}
+							>
+								{toolBar}
+							</View>
+						</>
+					) : (
+						<View
+							pointerEvents="box-none"
+							className="absolute inset-x-0 flex-row justify-center gap-2 px-3"
+							style={{ top }}
+						>
+							<WindowControlsSpace />
+							<Pill>{navStart}</Pill>
+							{toolBar || <View pointerEvents="none" className="grow" />}
+							<Pill>{navEnd}</Pill>
+						</View>
+					))}
+				{layout === "focus" && (
+					<Pill className="absolute right-6" style={{ top }}>
+						{viewMenu}
+					</Pill>
+				)}
 			</View>
+			{query !== null && (
+				<NoteSearch
+					document={document}
+					query={query}
+					matches={matches}
+					position={matchIndex}
+					anchor={searchFrom?.width === window.width ? searchFrom.anchor : null}
+					top={insets.top + (docked || tabStrip ? 101 : 76)}
+					onChange={setQuery}
+					onStep={stepMatch}
+					onOpen={goTo}
+					onClose={closeSearch}
+				/>
+			)}
 			{overview && (
 				<PagesOverview
 					document={document}
 					current={current}
 					onOpen={goTo}
 					onClose={() => setOverview(false)}
-				/>
-			)}
-			{titleAnchor && (
-				<ItemMenu
-					item={document}
-					anchor={titleAnchor}
-					onClose={() => setTitleAnchor(null)}
 				/>
 			)}
 			{converted !== null && (

@@ -1,5 +1,5 @@
+import { ClockCircleIcon, FileTextIcon, MagnifierIcon } from "@/components/ui/icons";
 import { useRouter } from "expo-router";
-import { Clock, FileText, Search as SearchIcon } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -83,7 +83,7 @@ const SearchScreen = () => {
 						onSubmitEditing={() => rememberSearch(query)}
 					/>
 					<View pointerEvents="none" className="absolute left-3.5">
-						<Icon icon={SearchIcon} size={18} colorClassName="accent-muted" />
+						<Icon icon={MagnifierIcon} size={18} colorClassName="accent-muted" />
 					</View>
 				</View>
 			</View>
@@ -97,7 +97,7 @@ const SearchScreen = () => {
 						{recent.map((search) => (
 							<MenuItem
 								key={search}
-								icon={Clock}
+								icon={ClockCircleIcon}
 								label={search}
 								onPress={() => setText(search)}
 							/>
@@ -106,7 +106,7 @@ const SearchScreen = () => {
 						{latest.map((item) => (
 							<MenuItem
 								key={item.id}
-								icon={FileText}
+								icon={FileTextIcon}
 								label={item.title}
 								onPress={() => openNote(item.id)}
 							/>
@@ -118,7 +118,7 @@ const SearchScreen = () => {
 						{titles.map((item) => (
 							<MenuItem
 								key={item.id}
-								icon={FileText}
+								icon={FileTextIcon}
 								label={item.title}
 								onPress={() =>
 									item.kind === "folder"

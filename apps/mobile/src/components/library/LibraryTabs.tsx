@@ -1,17 +1,16 @@
+import { DocumentsIcon, MagnifierIcon, StarIcon } from "@/components/ui/icons";
 import { usePathname, useRouter } from "expo-router";
-import { Files, type LucideIcon, Search, Star } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/ui/AppText";
-import { Icon } from "@/components/ui/styled";
+import { Icon, type SolarIcon } from "@/components/ui/styled";
 
-const TABS: { href: "/" | "/search" | "/favorites"; label: string; icon: LucideIcon }[] =
-	[
-		{ href: "/", label: "Documents", icon: Files },
-		{ href: "/search", label: "Search", icon: Search },
-		{ href: "/favorites", label: "Favourites", icon: Star },
-	];
+const TABS: { href: "/" | "/search" | "/favorites"; label: string; icon: SolarIcon }[] = [
+	{ href: "/", label: "Documents", icon: DocumentsIcon },
+	{ href: "/search", label: "Search", icon: MagnifierIcon },
+	{ href: "/favorites", label: "Favourites", icon: StarIcon },
+];
 
 export const LibraryTabs = () => {
 	const pathname = usePathname();

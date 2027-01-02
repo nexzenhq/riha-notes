@@ -3,8 +3,8 @@
  * Keep `THEME_COLORS` in sync with src/global.css.
  */
 export const THEME_COLORS = {
-	light: { screen: "#f6f2ec", accent: "#d9573f" },
-	dark: { screen: "#1b1a1e", accent: "#ec7a62" },
+	light: { screen: "#f7f0e5", accent: "#85503e" },
+	dark: { screen: "#141414", accent: "#c98d76" },
 } as const;
 
 /** Starting pen presets, then the wider palette in the colour picker. */
