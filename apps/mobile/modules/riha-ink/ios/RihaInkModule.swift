@@ -187,7 +187,10 @@ public final class RihaInkModule: Module {
     }
 
     // After the canvas, as JS gets the first view when it does not ask for one by name.
-    View(BackdropBlurView.self) { ViewName("BackdropBlur") }
+    View(BackdropBlurView.self) {
+      ViewName("BackdropBlur")
+      Prop("fades") { (view: BackdropBlurView, fades: Bool) in view.fades = fades }
+    }
   }
 }
 

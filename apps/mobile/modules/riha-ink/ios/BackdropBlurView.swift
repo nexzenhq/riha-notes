@@ -1,10 +1,14 @@
 import ExpoModulesCore
 import UIKit
 
-/// Shows the app behind a menu, out of focus.
+/// Shows the app behind a menu or a header, out of focus.
 final class BackdropBlurView: ExpoView {
   private let blur = UIVisualEffectView(effect: nil)
   private var animator: UIViewPropertyAnimator?
+  private let fade = FadeView()
+
+  /// Goes from blurred at the top to sharp at the bottom.
+  var fades = false { didSet { blur.mask = fades ? fade : nil } }
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -12,15 +16,22 @@ final class BackdropBlurView: ExpoView {
     // The light and dark blurs differ in strength. Always the same one, as the menu brings its own colour.
     blur.overrideUserInterfaceStyle = .light
     addSubview(blur)
+    // iOS finishes paused animations while the app is away, which would leave the blur at full strength.
+    NotificationCenter.default.addObserver(self, selector: #selector(restart), name: UIApplication.willEnterForegroundNotification, object: nil)
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
     blur.frame = bounds
+    fade.frame = bounds
   }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
+    restart()
+  }
+
+  @objc private func restart() {
     animator?.stopAnimation(true)
     animator = nil
     blur.effect = nil
@@ -40,4 +51,15 @@ final class BackdropBlurView: ExpoView {
   }
 
   deinit { animator?.stopAnimation(true) }
+}
+
+private final class FadeView: UIView {
+  override static var layerClass: AnyClass { CAGradientLayer.self }
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    (layer as? CAGradientLayer)?.colors = [UIColor.black, .black, .clear].map(\.cgColor)
+  }
+
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 }

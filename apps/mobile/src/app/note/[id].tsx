@@ -24,6 +24,7 @@ import { SelectionMenu } from "@/components/editor/SelectionMenu";
 import { ShareMenu } from "@/components/editor/ShareMenu";
 import { TabStrip } from "@/components/editor/TabStrip";
 import { MoreBar, ToolBar } from "@/components/editor/ToolBar";
+import { TopFade } from "@/components/editor/TopFade";
 import { ViewMenu } from "@/components/editor/ViewMenu";
 import { stripHeight, ZoomWindowBar } from "@/components/editor/ZoomWindowBar";
 import { AppText } from "@/components/ui/AppText";
@@ -471,6 +472,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 							if (!stylusSeen) updateSettings({ stylusSeen: true });
 						}}
 					/>
+					{/* Down to the bottom of the first bar, and a bit past it. */}
+					{!docked && !tabStrip && <TopFade height={top + 56} />}
 					{picking && !reading && (
 						<Eyedropper
 							colorAt={async (x, y) => (await ink.current?.colorAt(x, y)) ?? null}
