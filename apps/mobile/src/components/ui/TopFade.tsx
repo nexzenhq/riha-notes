@@ -16,13 +16,13 @@ const EASE = Array.from({ length: 11 }, (_, step) => {
 });
 
 /**
- * An iPad can only blur evenly, so stronger blurs lie over fainter ones that reach further down. `from` and
- * `to` are where each one fades out, as parts of the whole fade.
+ * An iPad can only blur evenly, so stronger blurs lie over fainter ones that reach further down. `share`
+ * is how much of the full blur each one has. `from` and `to` are where each one fades out, as parts of the whole fade.
  */
 const LAYERS = [
-	{ strength: 2, from: 0.65, to: 1 },
-	{ strength: 4, from: 0.35, to: 0.85 },
-	{ strength: 7.7, from: 0, to: 0.65 },
+	{ share: 0.26, from: 0.65, to: 1 },
+	{ share: 0.52, from: 0.35, to: 0.85 },
+	{ share: 1, from: 0, to: 0.65 },
 ];
 
 interface TopFadeProps {
@@ -30,6 +30,8 @@ interface TopFadeProps {
 	height: number;
 	/** How much of the bottom of that fades out. */
 	fade: number;
+	/** How far out of focus it is above the fade. */
+	blur: number;
 	tint: "screen" | "bar";
 	/** How much the tint covers above the fade, from 0 to 1. */
 	opacity: number;
@@ -45,6 +47,7 @@ interface TopFadeProps {
 export const TopFade = ({
 	height,
 	fade,
+	blur,
 	tint,
 	opacity,
 	className,
@@ -60,7 +63,12 @@ export const TopFade = ({
 	});
 	return (
 		<View className="flex-1">
-			<StyledTopBlur blurHeight={height} fade={fade} className={cn("flex-1", className)}>
+			<StyledTopBlur
+				blurHeight={height}
+				fade={fade}
+				strength={blur}
+				className={cn("flex-1", className)}
+			>
 				{children}
 			</StyledTopBlur>
 			{height > 0 && (
@@ -70,10 +78,10 @@ export const TopFade = ({
 					style={{ height }}
 				>
 					{isIpad &&
-						LAYERS.map(({ strength, from, to }) => (
+						LAYERS.map(({ share, from, to }) => (
 							<BackdropBlur
-								key={strength}
-								strength={strength}
+								key={share}
+								strength={blur * share}
 								fade={fade * (to - from)}
 								style={{
 									position: "absolute",

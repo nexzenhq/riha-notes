@@ -423,6 +423,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					<TopFade
 						height={fade}
 						fade={fade}
+						blur={7.7}
 						tint="bar"
 						opacity={isIpad ? 0.7 : 0.5}
 						className="bg-canvas"

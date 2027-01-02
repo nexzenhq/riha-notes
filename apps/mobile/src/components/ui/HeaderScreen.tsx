@@ -2,14 +2,17 @@ import { type ReactNode, useState } from "react";
 import { type HostInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { isIpad } from "@/lib/ipad";
+
 import { TopFade } from "./TopFade";
 
-/**
- * How far below the status bar the fade ends: where a list starts under a header of one row, so that nothing
- * is blurred before it scrolls. A taller header does not make it longer, as its other rows have backgrounds.
- */
-const END = 72;
-const FADE = 60;
+/** How far below the status bar the fade ends, and how much of that it takes. As in GoodNotes, like the rest of it. */
+const END = 80;
+const FADE = 70;
+/** The blurs that an iPad stacks add up to a bit more than the strongest one. */
+const BLUR = isIpad ? 2 : 2.35;
+/** Least room above a list, so that its first item is not blurred before it scrolls. */
+const LEAST = 60;
 
 interface HeaderScreenProps {
 	/** Everything that stays at the top. */
@@ -31,11 +34,12 @@ export const HeaderScreen = ({ header, children }: HeaderScreenProps) => {
 			<TopFade
 				height={insets.top + END}
 				fade={FADE}
+				blur={BLUR}
 				tint="screen"
-				opacity={0.9}
+				opacity={0.6}
 				className="bg-screen"
 			>
-				{children(height)}
+				{children(Math.max(height, insets.top + LEAST))}
 			</TopFade>
 			<View
 				ref={measureHeader}

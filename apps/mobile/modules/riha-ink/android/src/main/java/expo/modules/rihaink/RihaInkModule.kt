@@ -189,6 +189,7 @@ class RihaInkModule : Module() {
       Name("TopBlur")
       Prop("blurHeight") { view: TopBlurView, height: Float -> view.next.height = height }
       Prop("fade") { view: TopBlurView, fade: Float -> view.next.fade = fade }
+      Prop("strength") { view: TopBlurView, strength: Float -> view.next.strength = strength }
       OnViewDidUpdateProps { view: TopBlurView -> view.applyProps() }
     }
   }

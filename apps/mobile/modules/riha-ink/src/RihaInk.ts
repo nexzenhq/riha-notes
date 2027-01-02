@@ -296,6 +296,8 @@ interface TopBlurProps extends ViewProps {
 	blurHeight: number;
 	/** How much of the bottom of that goes from blurred to sharp. */
 	fade: number;
+	/** How far out of focus. */
+	strength: number;
 }
 
 /** Blurs the top of its children on Android. On an iPad it is a plain view, as `BackdropBlur` can do it from above. */

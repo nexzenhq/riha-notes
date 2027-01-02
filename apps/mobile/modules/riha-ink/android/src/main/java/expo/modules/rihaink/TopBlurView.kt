@@ -16,13 +16,13 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 import kotlin.math.ceil
 
-/** How strongly the app blurs what is behind its bars and menus, in dp. The same number as a blur in CSS and Figma. */
-private const val BLUR = 7.7f
+/** How strongly menus blur what is behind them, in dp. The same number as a blur in CSS and Figma. */
+private const val MENU_BLUR = 7.7f
 
 @RequiresApi(Build.VERSION_CODES.S)
-internal fun blurEffect(density: Float): RenderEffect {
+internal fun blurEffect(density: Float, strength: Float = MENU_BLUR): RenderEffect {
   // Android turns a radius into a sigma of 0.57735 * radius + 0.5.
-  val radius = (BLUR * density - 0.5f) / 0.57735f
+  val radius = (strength * density - 0.5f) / 0.57735f
   return RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
 }
 
@@ -62,9 +62,9 @@ private fun progressiveBlur(start: Float, end: Float, sigma: Float): RenderEffec
 
 /** For Android 12, which has no shaders of our own: one blur that fades into the sharp page. */
 @RequiresApi(Build.VERSION_CODES.S)
-private fun fadedBlur(start: Float, end: Float, density: Float): RenderEffect {
+private fun fadedBlur(start: Float, end: Float, blur: RenderEffect): RenderEffect {
   val mask = LinearGradient(0f, start, 0f, end, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
-  return RenderEffect.createBlendModeEffect(blurEffect(density), RenderEffect.createShaderEffect(mask), BlendMode.DST_IN)
+  return RenderEffect.createBlendModeEffect(blur, RenderEffect.createShaderEffect(mask), BlendMode.DST_IN)
 }
 
 /**
@@ -76,20 +76,21 @@ class TopBlurView(context: Context, appContext: AppContext) : ExpoView(context, 
   private val page = RenderNode("page")
   private val blurred = RenderNode("top")
 
-  /** Both in dp. `height` is 0 for none, and `fade` is how much of its bottom goes from blurred to sharp. */
-  class Props { var height = 0f; var fade = 0f }
+  /** All in dp. `height` is 0 for none, and `fade` is how much of its bottom goes from blurred to sharp. */
+  class Props { var height = 0f; var fade = 0f; var strength = 0f }
   val next = Props()
   private var blurHeight = 0f
   private var fade = 0f
+  private var strength = 0f
 
   fun applyProps() {
-    if (next.height == blurHeight && next.fade == fade) return
-    blurHeight = next.height; fade = next.fade
+    if (next.height == blurHeight && next.fade == fade && next.strength == strength) return
+    blurHeight = next.height; fade = next.fade; strength = next.strength
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurHeight > 0) {
       val dp = resources.displayMetrics.density / SHRINK
       blurred.setRenderEffect(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) progressiveBlur((blurHeight - fade) * dp, blurHeight * dp, BLUR * dp)
-        else fadedBlur((blurHeight - fade) * dp, blurHeight * dp, dp)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) progressiveBlur((blurHeight - fade) * dp, blurHeight * dp, strength * dp)
+        else fadedBlur((blurHeight - fade) * dp, blurHeight * dp, blurEffect(dp, strength))
       )
     }
     invalidate()
