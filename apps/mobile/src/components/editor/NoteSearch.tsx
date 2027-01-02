@@ -19,10 +19,8 @@ interface NoteSearchProps {
 	matches: PageMatch[];
 	/** Which of `matches` is showing. */
 	position: number;
-	/** The search button, or null when the search came from the library. */
-	anchor: Anchor | null;
-	/** Lowest edge of the bar above, for when there is no anchor. */
-	top: number;
+	/** The search button. */
+	anchor: Anchor;
 	onChange: (query: string) => void;
 	onStep: (direction: 1 | -1) => void;
 	onOpen: (index: number) => void;
@@ -80,7 +78,6 @@ export const NoteSearch = ({
 	matches,
 	position,
 	anchor,
-	top,
 	onChange,
 	onStep,
 	onOpen,
@@ -91,12 +88,12 @@ export const NoteSearch = ({
 	/** Opening a match folds the list away, as it would cover what was found. */
 	const [folded, setFolded] = useState(query !== "");
 	const width = Math.min(WIDTH, window.width - MARGIN * 2);
-	const center = anchor && anchor.x + anchor.width / 2;
+	const center = anchor.x + anchor.width / 2;
 	const left = Math.min(
-		Math.max(MARGIN, (center ?? 0) - PANEL_LEAD),
+		Math.max(MARGIN, center - PANEL_LEAD),
 		window.width - width - MARGIN,
 	);
-	const edge = anchor ? anchor.y + anchor.height + PANEL_GAP : top;
+	const edge = anchor.y + anchor.height + PANEL_GAP;
 	const searched = query.trim() !== "";
 	const total = matches.length;
 	const numbers = new Map(document.pages.map((page, index) => [page.id, index]));

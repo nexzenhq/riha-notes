@@ -92,14 +92,17 @@ export const BarDivider = () => <View className="h-6 w-px shrink-0 bg-foreground
 export const Pill = ({
 	className,
 	style,
+	onLayout,
 	children,
 }: {
 	className?: string;
 	/** For a position worked out at run time. */
 	style?: ViewStyle;
+	onLayout?: () => void;
 	children: ReactNode;
 }) => (
 	<View
+		onLayout={onLayout}
 		className={cn(
 			"h-12 shrink-0 flex-row items-center rounded-full border border-border bg-bar px-2",
 			className,

@@ -50,7 +50,7 @@ interface ShapeProps {
 	width: number;
 	height: number;
 	/** Middle of the arrow, from the left of the panel. */
-	beak: number | null;
+	beak: number;
 	/** Whether the arrow is on the top edge, or else on the bottom one. */
 	up: boolean;
 	color?: string;
@@ -64,7 +64,6 @@ const Shape = ({ width, height, beak, up, color, borderColor }: ShapeProps) => {
 	const right = width - 0.5;
 	const corner = `A${CORNER} ${CORNER} 0 0 1`;
 	const arrow = () => {
-		if (beak === null) return [`${corner} ${0.5 + CORNER} ${top}`];
 		const before = landing(beak - 0.5);
 		const after = landing(right - beak);
 		const at = ([x = 0, y = 0]: number[], side = 1) => `${beak + x * side} ${top + y}`;
@@ -87,7 +86,6 @@ const Shape = ({ width, height, beak, up, color, borderColor }: ShapeProps) => {
 				d={[
 					`M0.5 ${top + CORNER}`,
 					...arrow(),
-					beak === null && `H${right - CORNER}`,
 					`${corner} ${right} ${top + CORNER}`,
 					`V${bottom - CORNER}`,
 					`${corner} ${right - CORNER} ${bottom}`,
@@ -115,8 +113,8 @@ interface PanelProps {
 	/** As laid out. Hidden while this is 0. */
 	height: number;
 	maxHeight: number;
-	/** What the arrow points at, from the left of the window. Null for no arrow. */
-	target: number | null;
+	/** What the arrow points at, from the left of the window. */
+	target: number;
 	up?: boolean;
 	/** For a panel that stays open while the page behind it moves. */
 	live?: boolean;
@@ -155,11 +153,7 @@ export const Panel = ({
 				<StyledShape
 					width={width}
 					height={height}
-					beak={
-						target === null
-							? null
-							: Math.min(Math.max(target - left, BEAK_INSET), width - BEAK_INSET)
-					}
+					beak={Math.min(Math.max(target - left, BEAK_INSET), width - BEAK_INSET)}
 					up={up}
 					colorClassName="accent-menu"
 					borderColorClassName="accent-border"

@@ -106,12 +106,13 @@ type AnchorSize = 20 | 32;
  * is that large and in the middle, as buttons can be touched over more than what they show.
  */
 export const measure = (
-	{ currentTarget }: GestureResponderEvent,
+	{ currentTarget }: Pick<GestureResponderEvent, "currentTarget">,
 	done: (anchor: Anchor) => void,
 	size?: AnchorSize,
 ) => {
 	if (typeof currentTarget === "number") return;
-	currentTarget.measureInWindow((x, y, width, height) =>
+	// Not `measureInWindow`: while iPadOS resizes the window that can keep a place from halfway.
+	currentTarget.measure((_x, _y, width, height, x, y) =>
 		done(
 			size
 				? {

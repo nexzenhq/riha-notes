@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	BackHandler,
+	type HostInstance,
 	Pressable,
 	useColorScheme,
 	useWindowDimensions,
@@ -105,10 +106,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const [selection, setSelection] = useState<SelectionEvent>({ active: false });
 	const [pasteAt, setPasteAt] = useState<{ x: number; y: number } | null>(null);
 	const [converted, setConverted] = useState<string | null>(null);
-	/** The search button, and how wide the window was then, as turning the device moves it. */
-	const [searchFrom, setSearchFrom] = useState<{ anchor: Anchor; width: number } | null>(
-		null,
-	);
+	const searchButton = useRef<HostInstance>(null);
+	/** Where the search button is, while the search is open. */
+	const [searchAnchor, setSearchAnchor] = useState<Anchor | null>(null);
 	const [canvas, setCanvas] = useState({ width: 0, height: 0 });
 
 	const accent = toArgb(
@@ -253,7 +253,14 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 
 	const closeSearch = () => {
 		setQuery(null);
-		setSearchFrom(null);
+		setSearchAnchor(null);
+	};
+	const placeSearch = () =>
+		searchButton.current &&
+		measure({ currentTarget: searchButton.current }, setSearchAnchor, 20);
+	/** The window can change size while the search is open, which moves its button. */
+	const handleNavMove = () => {
+		if (query !== null) placeSearch();
 	};
 	const viewMenu = (
 		<ViewMenu
@@ -276,9 +283,10 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 		<NavStart
 			onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
 			onOverview={() => setOverview(true)}
-			onSearch={(event) => {
+			searchRef={searchButton}
+			onSearch={() => {
 				if (query !== null) return closeSearch();
-				measure(event, (anchor) => setSearchFrom({ anchor, width: window.width }), 20);
+				placeSearch();
 				setQuery("");
 			}}
 			shareMenu={<ShareMenu document={document} current={current} />}
@@ -336,7 +344,13 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 				/>
 				{docked && (
 					<View className="bg-nav" style={{ paddingTop: insets.top }}>
-						<NavBar document={document} current={current} start={navStart} end={navEnd} />
+						<NavBar
+							document={document}
+							current={current}
+							start={navStart}
+							end={navEnd}
+							onMove={handleNavMove}
+						/>
 					</View>
 				)}
 				{tabStrip && (
@@ -352,9 +366,10 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 				{docked && toolBar}
 				<View
 					className="flex-1 overflow-hidden"
-					onLayout={({ nativeEvent: { layout: area } }) =>
-						setCanvas({ width: area.width, height: area.height })
-					}
+					onLayout={({ nativeEvent: { layout: area } }) => {
+						setCanvas({ width: area.width, height: area.height });
+						setPasteAt(null);
+					}}
 				>
 					<RihaInkView
 						ref={ink}
@@ -463,7 +478,11 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					{layout === "floating" &&
 						(phone ? (
 							<>
-								<Pill className="absolute inset-x-3 justify-between" style={{ top }}>
+								<Pill
+									className="absolute inset-x-3 justify-between"
+									style={{ top }}
+									onLayout={handleNavMove}
+								>
 									{navStart}
 									<BarDivider />
 									{navEnd}
@@ -483,7 +502,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 								style={{ top }}
 							>
 								<WindowControlsSpace />
-								<Pill>{navStart}</Pill>
+								<Pill onLayout={handleNavMove}>{navStart}</Pill>
 								{toolBar || <View pointerEvents="none" className="grow" />}
 								<Pill>{navEnd}</Pill>
 							</View>
@@ -494,14 +513,13 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						</Pill>
 					)}
 				</View>
-				{query !== null && (
+				{query !== null && searchAnchor && (
 					<NoteSearch
 						document={document}
 						query={query}
 						matches={matches}
 						position={matchIndex}
-						anchor={searchFrom?.width === window.width ? searchFrom.anchor : null}
-						top={insets.top + (docked || tabStrip ? 101 : 76)}
+						anchor={searchAnchor}
 						onChange={setQuery}
 						onStep={stepMatch}
 						onOpen={goTo}

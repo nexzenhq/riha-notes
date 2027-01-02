@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from "react";
-import { type GestureResponderEvent, Pressable, View } from "react-native";
+import { type ReactNode, type Ref, useState } from "react";
+import { type HostInstance, Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
 import {
@@ -22,16 +22,26 @@ import { NoteDetails } from "./NoteDetails";
 interface NavStartProps {
 	onBack: () => void;
 	onOverview: () => void;
-	onSearch: (event: GestureResponderEvent) => void;
+	onSearch: () => void;
+	/** Around the search button, for the panel that points at it. */
+	searchRef: Ref<HostInstance>;
 	shareMenu: ReactNode;
 }
 
 /** Back, pages, search and export. */
-export const NavStart = ({ onBack, onOverview, onSearch, shareMenu }: NavStartProps) => (
+export const NavStart = ({
+	onBack,
+	onOverview,
+	onSearch,
+	searchRef,
+	shareMenu,
+}: NavStartProps) => (
 	<>
 		<BarButton icon={ArrowLeftIcon} label="Back to documents" onPress={onBack} />
 		<BarButton icon={WidgetIcon} label="All pages" onPress={onOverview} />
-		<BarButton icon={MagnifierIcon} label="Search in this note" onPress={onSearch} />
+		<View ref={searchRef} collapsable={false} className="h-full">
+			<BarButton icon={MagnifierIcon} label="Search in this note" onPress={onSearch} />
+		</View>
 		{shareMenu}
 	</>
 );
@@ -69,19 +79,23 @@ interface NavBarProps {
 	current: number;
 	start: ReactNode;
 	end: ReactNode;
+	/** The buttons may have moved. */
+	onMove: () => void;
 }
 
 /** The brown bar of the docked layout, with the note's name in the middle. */
-export const NavBar = ({ document, current, start, end }: NavBarProps) => {
+export const NavBar = ({ document, current, start, end, onMove }: NavBarProps) => {
 	const [anchor, setAnchor] = useState<Anchor | null>(null);
 	const close = () => setAnchor(null);
 	const measure = useMeasure();
 	return (
-		<View className="h-[46px] flex-row items-center bg-nav px-3">
+		<View onLayout={onMove} className="h-[46px] flex-row items-center bg-nav px-3">
 			<NavTone>
 				<WindowControlsSpace />
 				{/* The sides share the space left over, so a long title is what gives way. */}
-				<View className="h-full shrink-0 grow basis-40 flex-row">{start}</View>
+				<View onLayout={onMove} className="h-full shrink-0 grow basis-40 flex-row">
+					{start}
+				</View>
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel={`${document.title}, page ${current + 1} of ${document.pages.length}`}
