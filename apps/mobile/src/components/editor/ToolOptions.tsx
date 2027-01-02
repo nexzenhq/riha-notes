@@ -94,19 +94,25 @@ const InkPresetRow = ({
 			<ColorWheel />
 		</BarButton>
 	);
-	const pressWidth = (index: number, event: GestureResponderEvent) =>
-		index === presets.width ? edit("width", event) : updateTool(tool, { width: index });
-	const widths = presets.widths.map((width, index) => ({
-		id: String(index),
-		label: `Thickness ${millimetres(width)}`,
-		hint: index === presets.width ? "Opens the thickness slider" : undefined,
-		content: (
-			<View
-				className="w-[22px] rounded-full bg-foreground"
-				style={{ height: 1 + (width / MAX_WIDTH[tool]) * 9 }}
-			/>
-		),
-	}));
+	const widths = presets.widths.map((width, index) => {
+		const selected = index === presets.width;
+		return (
+			<BarButton
+				key={index}
+				label={`Thickness ${millimetres(width)}`}
+				hint={selected ? "Opens the thickness slider" : undefined}
+				selected={selected}
+				onPress={(event) =>
+					selected ? edit("width", event) : updateTool(tool, { width: index })
+				}
+			>
+				<View
+					className="w-[22px] rounded-full bg-foreground"
+					style={{ height: 1 + (width / MAX_WIDTH[tool]) * 9 }}
+				/>
+			</BarButton>
+		);
+	});
 	const pressColor = (index: number, event: GestureResponderEvent) =>
 		index === presets.color ? edit("color", event) : updateTool(tool, { color: index });
 	const colors = presets.colors.map((color, index) => ({
@@ -128,13 +134,7 @@ const InkPresetRow = ({
 				<BarSplit
 					start={{
 						id: "widths",
-						content: (
-							<ToolStrip
-								tools={widths}
-								active={String(presets.width)}
-								onPress={(id, event) => pressWidth(Number(id), event)}
-							/>
-						),
+						content: <BarScroll>{widths}</BarScroll>,
 					}}
 					end={{
 						id: "picker",
@@ -165,16 +165,7 @@ const InkPresetRow = ({
 				</BarSplit>
 			) : (
 				<>
-					{widths.map(({ id, content, ...width }, index) => (
-						<BarButton
-							key={id}
-							{...width}
-							selected={index === presets.width}
-							onPress={(event) => pressWidth(index, event)}
-						>
-							{content}
-						</BarButton>
-					))}
+					{widths}
 					{wheel}
 					{colors.map(({ id, content, ...color }, index) =>
 						few && index >= FEW_COLORS - 1 && index !== lastShown ? null : (
