@@ -4,9 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RenderEffect
 import android.graphics.RenderNode
-import android.graphics.Shader
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -34,9 +32,7 @@ class BackdropBlurView(context: Context, appContext: AppContext) : ExpoView(cont
   init {
     setWillNotDraw(false)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      // Android turns a radius into a sigma of 0.57735 * radius + 0.5.
-      val radius = (SIGMA * resources.displayMetrics.density - 0.5f) / 0.57735f
-      blurred.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
+      blurred.setRenderEffect(blurEffect(resources.displayMetrics.density))
     }
   }
 
@@ -89,7 +85,5 @@ class BackdropBlurView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private companion object {
     const val SHRINK = 4
-    /** Strength in dp, the same number as a blur in CSS and Figma. */
-    const val SIGMA = 7.7f
   }
 }

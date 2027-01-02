@@ -12,6 +12,7 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useResolveClassNames } from "uniwind";
 
 import { AddPageMenu } from "@/components/editor/AddPageMenu";
 import { BarDivider, NarrowButtons, Pill } from "@/components/editor/Bar";
@@ -127,6 +128,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const [searchAnchor, setSearchAnchor] = useState<Anchor | null>(null);
 	const [canvas, setCanvas] = useState({ width: 0, height: 0 });
 
+	/** The blur at the top needs to know what the pages lie on. */
+	const canvasStyle = useResolveClassNames("flex-1 bg-canvas");
 	const accent = toArgb(
 		THEME_COLORS[useColorScheme() === "dark" ? "dark" : "light"].accent,
 	);
@@ -177,6 +180,10 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 		reading,
 	});
 	const docked = layout === "docked";
+	// On an iPad past the first bar, as the clock is up there too. On Android only a short one, and none while
+	// picking a colour, which is read from the screen.
+	const androidFade = picking ? 0 : 56;
+	const fade = docked || tabStrip ? 0 : isIpad ? top + 56 : androidFade;
 	/** The window buttons sit left of the floating bars. */
 	const besideControls = windowControls.width > 0 && !tabStrip;
 	const barsLeft = (besideControls ? windowControls.width : 0) + 12;
@@ -418,7 +425,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 				>
 					<RihaInkView
 						ref={ink}
-						style={{ flex: 1 }}
+						style={canvasStyle}
 						documentId={id}
 						initialPage={initialPage}
 						initialPosition={initialPosition}
@@ -428,6 +435,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						fingerDraws={fingerDraws}
 						barTop={barTop}
 						barBottom={barBottom}
+						topBlur={isIpad ? undefined : fade}
 						centered={phone}
 						zoomWindow={zoomWindow}
 						highlights={highlights}
@@ -472,8 +480,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 							if (!stylusSeen) updateSettings({ stylusSeen: true });
 						}}
 					/>
-					{/* Down to the bottom of the first bar, and a bit past it. */}
-					{!docked && !tabStrip && <TopFade height={top + 56} />}
+					{fade > 0 && <TopFade height={fade} />}
 					{picking && !reading && (
 						<Eyedropper
 							colorAt={async (x, y) => (await ink.current?.colorAt(x, y)) ?? null}

@@ -144,6 +144,7 @@ class RihaInkModule : Module() {
       OnViewDidUpdateProps { view: InkEditorView -> view.applyProps() }
       Prop("fingerDraws") { view: InkEditorView, on: Boolean -> view.fingerDraws = on }
       Prop("highlights") { view: InkEditorView, marks: List<Highlight> -> view.highlights = marks }
+      Prop("topBlur") { view: InkEditorView, height: Float -> view.setTopBlur(height) }
       Prop("accent") { view: InkEditorView, color: Int -> view.accent = color }
       OnViewDestroys { view: InkEditorView -> view.destroy() }
 
