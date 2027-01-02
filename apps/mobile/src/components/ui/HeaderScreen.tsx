@@ -6,9 +6,10 @@ import { isIpad } from "@/lib/ipad";
 
 import { TopFade } from "./TopFade";
 
-/** How far below the status bar the fade ends, and how much of that it takes. As in GoodNotes, like the rest of it. */
+/** How far below the status bar the fade ends. As in GoodNotes, like the rest of it. */
 const END = 80;
-const FADE = 70;
+/** How much of the whole height fades. A share, so that it looks the same under the taller status bar of a phone. */
+const FADE = 0.625;
 /** The blurs that an iPad stacks add up to a bit more than the strongest one. */
 const BLUR = isIpad ? 2 : 2.35;
 /** Least room above a list, so that its first item is not blurred before it scrolls. */
@@ -33,7 +34,7 @@ export const HeaderScreen = ({ header, children }: HeaderScreenProps) => {
 		<View className="flex-1">
 			<TopFade
 				height={insets.top + END}
-				fade={FADE}
+				fade={(insets.top + END) * FADE}
 				blur={BLUR}
 				tint="screen"
 				opacity={0.6}
