@@ -25,20 +25,28 @@ class PageLayout {
   var y = 0f
   /** Space the keyboard covers, so text near the bottom can still scroll into view. */
   var bottomInset = 0f
-  /** Space that toolbars floating over the view cover. Pages scroll under them but rest clear of them. */
+  /**
+   * Space that toolbars floating over the view cover. In vertical mode the first page starts at the top of
+   * the view, under the toolbar, and can be pulled down clear of it. In horizontal mode pages sit in between.
+   */
   var barTop = 0f
     private set
   var barBottom = 0f
     private set
+  /** Whether the page can be pulled clear of the toolbar, as set by [startPan]. */
+  private var pullable = true
 
   /** Page heights at zoom 1, summed. `offsets[i]` is where page i starts. */
   private var offsets = FloatArray(1)
 
   fun resize(w: Float, h: Float) { width = w; height = h; measure() }
 
-  /** A page resting at the top moves along with the bar above it. */
+  /** Only a pull that starts at the top clears the toolbar, so scrolling back up stops there. */
+  fun startPan() { pullable = y < 1f }
+
+  /** In horizontal mode a page resting at the top moves along with the bar above it. */
   fun setBars(top: Float, bottom: Float) {
-    val atTop = y <= minY
+    val atTop = !vertical && y <= minY
     barTop = top; barBottom = bottom
     if (atTop) y = minY
   }
@@ -70,7 +78,7 @@ class PageLayout {
   ).toFloat()
 
   fun top(i: Int): Float = Math.round(
-    if (vertical) offsets[i] * zoom + gap * i + max(0f, (freeHeight - contentHeight) / 2) - y
+    if (vertical) offsets[i] * zoom + gap * i + (if (barTop > 0) 0f else max(0f, (freeHeight - contentHeight) / 2)) - y
     else max(0f, (freeHeight - pageHeight(i)) / 2) - y,
   ).toFloat()
 
@@ -78,16 +86,22 @@ class PageLayout {
 
   fun minX(page: Int) = if (vertical) 0f else page * slot
   fun maxX(page: Int) = minX(page) + max(0f, pageWidth - width)
-  val minY get() = -barTop
-  fun maxY(page: Int) = max(minY, (if (vertical) contentHeight else pageHeight(page)) - height + max(bottomInset, barBottom))
+  val minY get() = if (vertical && !pullable) 0f else -barTop
+  fun maxY(page: Int) = max(if (vertical) 0f else minY, (if (vertical) contentHeight else pageHeight(page)) - height + max(bottomInset, barBottom))
+
+  /** Where the page comes to rest near [y]. Pulled down, it ends up clear of the toolbar or back at the top. */
+  fun restY(page: Int, y: Float): Float {
+    val near = y.coerceIn(minY, maxY(page))
+    return if (!vertical || near >= 0f) near else if (near < minY / 2) minY else 0f
+  }
 
   fun clamp(page: Int) {
     x = x.coerceIn(minX(page), maxX(page))
-    y = y.coerceIn(minY, maxY(page))
+    y = restY(page, y)
   }
 
-  /** Scroll offset that puts the top of page [i] at the top of the view, or just below a floating toolbar. */
-  fun pageY(i: Int) = if (vertical) (offsets[i] * zoom + gap * i - barTop).coerceIn(minY, maxY(i)) else minY
+  /** Scroll offset that puts the top of page [i] at the top of the view, or below the toolbar in horizontal mode. */
+  fun pageY(i: Int) = if (vertical) min(offsets[i] * zoom + gap * i, maxY(i)) else minY
 
   val current: Int get() {
     if (pages.isEmpty()) return 0
@@ -119,6 +133,8 @@ class PageLayout {
     x += left(i) + px * scale(i)
     y += top(i) + py * scale(i)
     clamp(i)
+    // A note always opens at the top, also when it was left pulled down.
+    if (vertical) y = max(0f, y)
   }
 
   /** Zooms while keeping the paper under (fx, fy) in place. */

@@ -158,22 +158,59 @@ final class CoreTests: XCTestCase {
     XCTAssertEqual(again.current, page)
   }
 
-  func testPagesRestClearOfFloatingToolbars() {
-    for vertical in [true, false] {
-      var layout = PageLayout()
-      layout.vertical = vertical
-      layout.pages = Array(repeating: PageSpec(id: "p"), count: 3)
-      layout.resize(CGSize(width: 800, height: 1000))
-      layout.setBars(top: 60, bottom: 80)
+  private func underToolbars(vertical: Bool, _ count: Int) -> PageLayout {
+    var layout = PageLayout()
+    layout.vertical = vertical
+    layout.pages = Array(repeating: PageSpec(id: "p"), count: count)
+    layout.resize(CGSize(width: 800, height: 1000))
+    layout.setBars(top: 60, bottom: 80)
+    return layout
+  }
+
+  func testNotesStartUnderAFloatingToolbarAndCanBePulledClear() {
+    for (count, zoom) in [(1, 1), (1, 0.5), (3, 1), (3, 0.5)] as [(Int, CGFloat)] {
+      var layout = underToolbars(vertical: true, count)
+      layout.zoom = zoom
+      XCTAssertEqual(layout.top(0), 0)
+      layout.y = -20
+      layout.clamp(0)
+      XCTAssertEqual(layout.top(0), 0)
+      layout.y = -50
+      layout.clamp(0)
       XCTAssertEqual(layout.top(0), 60)
+      layout.show(0, at: CGPoint(x: 0, y: -60 / layout.scale(0)), zoom: zoom)
+      XCTAssertEqual(layout.top(0), 0)
+    }
+  }
+
+  func testScrollingBackUpStopsAtTheTop() {
+    var layout = underToolbars(vertical: true, 3)
+    layout.y = 700
+    layout.startPan()
+    layout.y = -50
+    layout.clamp(0)
+    XCTAssertEqual(layout.top(0), 0)
+    layout.startPan()
+    layout.y = -50
+    layout.clamp(0)
+    XCTAssertEqual(layout.top(0), 60)
+  }
+
+  func testTheLastPageEndsClearOfTheBottomToolbar() {
+    for vertical in [true, false] {
+      var layout = underToolbars(vertical: vertical, 3)
       layout.y = 1e6
       layout.clamp(2)
       XCTAssertEqual(layout.frame(2).maxY, 1000 - 80, accuracy: 1)
-      // Without them, a page at the top goes back to the edge.
-      layout.y = layout.pageY(0)
-      layout.setBars(top: 0, bottom: 0)
-      XCTAssertEqual(layout.top(0), 0)
     }
+  }
+
+  func testSinglePagesSitBetweenFloatingToolbars() {
+    var layout = underToolbars(vertical: false, 3)
+    XCTAssertEqual(layout.top(0), 60)
+    layout.y = layout.pageY(0)
+    layout.setBars(top: 0, bottom: 0)
+    XCTAssertEqual(layout.top(0), 0)
   }
 
   func testZoomKeepsThePaperUnderTheFingers() {

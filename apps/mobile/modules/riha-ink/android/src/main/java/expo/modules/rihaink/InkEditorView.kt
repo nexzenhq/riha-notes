@@ -559,8 +559,10 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     }
     if (info.vertical) {
       val maxX = info.maxX(0); val maxY = info.maxY(0)
-      if (info.x !in 0f..maxX || info.y !in info.minY..maxY) return animateTo(zoom, info.x.coerceIn(0f, maxX), info.y.coerceIn(info.minY, maxY))
-      if (hypot(vx, vy) < 200 * dp) return cameraMoved()
+      val slow = hypot(vx, vy) < 200 * dp
+      val y = info.restY(0, info.y)
+      if (info.x !in 0f..maxX || info.y !in info.minY..maxY || (slow && y != info.y)) return animateTo(zoom, info.x.coerceIn(0f, maxX), y)
+      if (slow) return cameraMoved()
       scroller.fling(info.x.toInt(), info.y.toInt(), -vx.toInt(), -vy.toInt(), 0, maxX.toInt(), info.minY.toInt(), maxY.toInt())
       return postInvalidateOnAnimation()
     }
@@ -918,6 +920,7 @@ class InkEditorView(context: Context, appContext: AppContext) : ExpoView(context
     if (!navigating) {
       navigating = true
       anchorPage = layoutInfo.current
+      layoutInfo.startPan()
       velocity?.recycle()
       velocity = VelocityTracker.obtain()
       if (selection != null) onSelectionChange(mapOf("active" to false))

@@ -150,7 +150,7 @@ export interface RihaInkViewProps extends ViewProps {
 	tool: ToolSpec;
 	fingerDraws: boolean;
 	zoomWindow: boolean;
-	/** Height of toolbars that float over the top and bottom. Pages scroll under them but rest clear of them. */
+	/** Height of toolbars that float over the top and bottom. Notes start under the top one and can be pulled clear of it. */
 	barTop: number;
 	barBottom: number;
 	highlights: Highlight[];

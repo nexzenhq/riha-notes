@@ -206,17 +206,42 @@ class InkMathTest {
     assertEquals(left.current, again.current)
   }
 
-  @Test fun pagesRestClearOfFloatingToolbars() {
-    for (vertical in listOf(true, false)) {
-      val layout = PageLayout().apply { this.vertical = vertical; pages = List(3) { PageSpec() }; resize(800f, 1000f) }
-      layout.setBars(60f, 80f)
+  private fun underToolbars(vertical: Boolean, count: Int) = PageLayout().apply {
+    this.vertical = vertical; pages = List(count) { PageSpec() }; resize(800f, 1000f); setBars(60f, 80f)
+  }
+
+  @Test fun notesStartUnderAFloatingToolbarAndCanBePulledClear() {
+    for (count in listOf(1, 3)) for (zoom in listOf(1f, 0.5f)) {
+      val layout = underToolbars(vertical = true, count).apply { this.zoom = zoom }
+      assertEquals(0f, layout.top(0), 0f)
+      layout.y = -20f; layout.clamp(0)
+      assertEquals(0f, layout.top(0), 0f)
+      layout.y = -50f; layout.clamp(0)
       assertEquals(60f, layout.top(0), 0f)
-      layout.y = 1e6f; layout.clamp(2)
-      assertEquals(1000f - 80f, layout.top(2) + layout.pages[2].height * layout.scale(2), 1f)
-      // Without them, a page at the top goes back to the edge.
-      layout.y = layout.pageY(0); layout.setBars(0f, 0f)
+      layout.show(0, 0f, -60f / layout.scale(0), zoom)
       assertEquals(0f, layout.top(0), 0f)
     }
+  }
+
+  @Test fun scrollingBackUpStopsAtTheTop() {
+    val layout = underToolbars(vertical = true, 3).apply { y = 700f; startPan(); y = -50f; clamp(0) }
+    assertEquals(0f, layout.top(0), 0f)
+    layout.startPan(); layout.y = -50f; layout.clamp(0)
+    assertEquals(60f, layout.top(0), 0f)
+  }
+
+  @Test fun theLastPageEndsClearOfTheBottomToolbar() {
+    for (vertical in listOf(true, false)) {
+      val layout = underToolbars(vertical, 3).apply { y = 1e6f; clamp(2) }
+      assertEquals(1000f - 80f, layout.top(2) + layout.pages[2].height * layout.scale(2), 1f)
+    }
+  }
+
+  @Test fun singlePagesSitBetweenFloatingToolbars() {
+    val layout = underToolbars(vertical = false, 3)
+    assertEquals(60f, layout.top(0), 0f)
+    layout.y = layout.pageY(0); layout.setBars(0f, 0f)
+    assertEquals(0f, layout.top(0), 0f)
   }
 
   @Test fun pencilPagesKeepTheirDarknessAndAskForANewerApp() {

@@ -677,11 +677,13 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
       target = min(max(target, 0), layout.pages.count - 1)
     }
     let maxY = layout.maxY(target)
-    if target != from || !(low...high).contains(layout.x) || !(layout.minY...maxY).contains(layout.y) {
+    let slow = hypot(v.x, v.y) < 200
+    let y = layout.restY(target, layout.y)
+    if target != from || !(low...high).contains(layout.x) || !(layout.minY...maxY).contains(layout.y) || (slow && y != layout.y) {
       let x = target < from ? layout.maxX(target) : target > from ? layout.minX(target) : min(max(layout.x, low), high)
-      return animate(zoom: zoom, x: x, y: min(max(layout.y, layout.minY), maxY))
+      return animate(zoom: zoom, x: x, y: y)
     }
-    if hypot(v.x, v.y) < 200 { return cameraMoved() }
+    if slow { return cameraMoved() }
     fling(v, x: low...high, y: layout.minY...maxY)
   }
 
@@ -1011,6 +1013,7 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     if !navigating {
       navigating = true
       anchorPage = layout.current
+      layout.startPan()
       velocity = VelocityTracker()
       if selection != nil { onSelectionChange(["active": false]) }
     }

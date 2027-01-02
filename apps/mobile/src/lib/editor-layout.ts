@@ -13,7 +13,7 @@ const ONE_BAR = 600;
 const BAR = 48;
 /** A second bar with the colours and widths, and the gap to the first one. */
 const SECOND_BAR = BAR + 4;
-/** Between a resting page and a floating bar. */
+/** Between a floating bar and a page that was moved clear of it. */
 const CLEARANCE = 8;
 
 interface EditorLayoutInput {
@@ -55,11 +55,7 @@ export const arrangeEditor = ({
 		/** Distance of the floating bars from the edges of the screen. */
 		top,
 		bottom,
-		barTop: floating
-			? top + BAR + (phone ? 0 : second) + CLEARANCE
-			: layout === "focus"
-				? insets.top
-				: 0,
+		barTop: layout === "docked" ? 0 : top + BAR + (phone ? 0 : second) + CLEARANCE,
 		barBottom: floating && phone && !reading ? bottom + BAR + second + CLEARANCE : 0,
 		/** False when the colours and widths need a bar of their own. */
 		oneBar,
