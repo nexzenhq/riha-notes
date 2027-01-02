@@ -2,6 +2,7 @@ import { type ComponentProps, createContext, type ReactNode, useContext } from "
 import {
 	Animated,
 	type GestureResponderEvent,
+	type LayoutChangeEvent,
 	Pressable,
 	View,
 	type ViewStyle,
@@ -98,7 +99,7 @@ export const Pill = ({
 	className?: string;
 	/** For a position worked out at run time. */
 	style?: ViewStyle;
-	onLayout?: () => void;
+	onLayout?: (event: LayoutChangeEvent) => void;
 	children: ReactNode;
 }) => (
 	<View

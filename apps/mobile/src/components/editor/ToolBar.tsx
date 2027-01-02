@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { type ComponentProps, useState } from "react";
-import { type GestureResponderEvent, View } from "react-native";
+import { type GestureResponderEvent, type LayoutChangeEvent, View } from "react-native";
 
 import {
 	AltArrowDownIcon,
@@ -50,6 +50,8 @@ interface ToolBarProps {
 	onCamera: () => void;
 	onElement: (id: string) => void;
 	onClearPage: () => void;
+	/** Of the floating bar. */
+	onLayout: (event: LayoutChangeEvent) => void;
 }
 
 type SlotId = ToolType | "elements";
@@ -91,6 +93,7 @@ export const ToolBar = ({
 	onCamera,
 	onElement,
 	onClearPage,
+	onLayout,
 }: ToolBarProps) => {
 	const router = useRouter();
 	const active = useToolStore((state) => state.active);
@@ -156,7 +159,9 @@ export const ToolBar = ({
 					{row}
 				</View>
 			) : (
-				<Pill className="min-w-0 shrink">{row}</Pill>
+				<Pill className="min-w-0 shrink" onLayout={onLayout}>
+					{row}
+				</Pill>
 			)}
 			<Popover anchor={panel?.anchor ?? null} onClose={closePanel} width={330}>
 				{panel?.id === "eraser" && (

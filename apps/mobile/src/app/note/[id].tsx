@@ -108,6 +108,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const [focus, setFocus] = useState(false);
 	/** Whether the second bar shows, with all colours and widths. */
 	const [more, setMore] = useState(false);
+	/** Middle of the floating tool bar, which the second bar lines up with. */
+	const [toolsMiddle, setToolsMiddle] = useState<number | null>(null);
 	/** The tool the eyedropper picks a colour for, while it is on. */
 	const [picking, setPicking] = useState<InkTool | null>(null);
 	if (picking && picking !== toolState.active) setPicking(null);
@@ -323,6 +325,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	);
 	// The other tools have nothing to add to what is next to the tools already.
 	const hasMore = !oneBar || isInkTool(toolState.active) || toolState.active === "text";
+	const middle = toolsMiddle ?? canvas.width / 2;
+	/** From there to the nearest edge of the screen. */
+	const reach = Math.min(middle, canvas.width - middle) - 12;
 	const moreBar = !reading && more && hasMore && (
 		<MoreBar
 			eyedropper={
@@ -364,6 +369,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 			}
 			onCamera={() => void attempt(async () => placePicture(await takePhoto()))}
 			onClearPage={() => void ink.current?.clearPage(false)}
+			onLayout={({ nativeEvent: { layout: bar } }) =>
+				setToolsMiddle(bar.x + bar.width / 2)
+			}
 			onElement={(element) =>
 				void attempt(async () => ink.current?.insertElement(element))
 			}
@@ -543,19 +551,25 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 						) : (
 							<View
 								pointerEvents="box-none"
-								className="absolute inset-x-0 items-center gap-1 px-3"
+								className="absolute inset-x-0 gap-1"
 								style={{ top }}
 							>
 								<View
 									pointerEvents="box-none"
-									className="w-full flex-row justify-center gap-2"
+									className="flex-row justify-center gap-2 px-3"
 								>
 									<WindowControlsSpace />
 									<Pill onLayout={handleNavMove}>{navStart}</Pill>
 									{toolBar || <View pointerEvents="none" className="grow" />}
 									<Pill>{navEnd}</Pill>
 								</View>
-								{moreBar}
+								<View
+									pointerEvents="box-none"
+									className="items-center"
+									style={{ marginLeft: middle - reach, width: reach * 2 }}
+								>
+									{moreBar}
+								</View>
 							</View>
 						))}
 					{layout === "focus" && (
