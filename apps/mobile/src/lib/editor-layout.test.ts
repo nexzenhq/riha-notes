@@ -47,5 +47,8 @@ test("only floating bars cover the page", () => {
 	expect(arrange(1280, "docked").barTop).toBe(0);
 	expect(arrange(1280, "floating").barBottom).toBe(0);
 	// The same as floating, so the page stays put when the bars go.
-	expect(arrange(1280, "focus").barTop).toBe(arrange(1280, "floating").barTop);
+	for (const width of [800, 1280])
+		expect(arrange(width, "focus", { options: true }).barTop).toBe(
+			arrange(width, "floating", { options: true }).barTop,
+		);
 });

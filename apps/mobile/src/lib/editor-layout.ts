@@ -48,7 +48,7 @@ export const arrangeEditor = ({
 	const oneBar = layout === "docked" || (!phone && width - SIDE_BARS >= ONE_BAR);
 	// A second bar starts closed, so it does not cover the page.
 	const options = layout === "docked" || (optionsChoice ?? oneBar);
-	const second = floating && !reading && options && !oneBar ? SECOND_BAR : 0;
+	const second = !reading && options && !oneBar ? SECOND_BAR : 0;
 	return {
 		layout,
 		phone,
