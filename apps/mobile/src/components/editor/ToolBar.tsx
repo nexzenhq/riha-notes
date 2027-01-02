@@ -113,7 +113,15 @@ export const ToolBar = ({
 			<BarDivider />
 			<ToolStrip tools={SLOTS} active={active} onPress={handlePress} />
 			<BarDivider />
-			{oneBar && options && (
+			{docked && (
+				// As wide whatever the tool, so the tools stay where they are. Gives way before they do.
+				<View className="h-full min-w-40 shrink-100 grow basis-114 flex-row">
+					<BarScroll>
+						<ToolOptions />
+					</BarScroll>
+				</View>
+			)}
+			{!docked && oneBar && options && (
 				<BarScroll>
 					<ToolOptions />
 				</BarScroll>
@@ -132,7 +140,8 @@ export const ToolBar = ({
 	return (
 		<>
 			{docked ? (
-				<View className="h-[47px] flex-row items-center justify-center border-b border-border bg-bar px-2">
+				<View className="h-[47px] flex-row items-center border-b border-border bg-bar px-2">
+					<View className="grow" />
 					{row}
 				</View>
 			) : (
