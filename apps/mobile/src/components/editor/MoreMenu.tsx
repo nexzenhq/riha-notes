@@ -41,16 +41,17 @@ interface MoreMenuProps {
 	onClearPage: () => void;
 }
 
-type DialogName = "goto" | "paper" | "clear" | "delete";
+type DialogName = "goto" | "paper" | "delete";
 
 const MoreItems = ({
 	document,
 	current,
 	fingerDraws,
 	withDetails,
+	onClearPage,
 	close,
 	onDialog,
-}: Omit<MoreMenuProps, "onGoTo" | "onClearPage"> & {
+}: Omit<MoreMenuProps, "onGoTo"> & {
 	close: () => void;
 	onDialog: (name: DialogName) => void;
 }) => {
@@ -103,11 +104,12 @@ const MoreItems = ({
 					value={`1 to ${count}`}
 					onPress={run(() => onDialog("goto"))}
 				/>
+				{/* Does not ask first, as undo brings everything back. */}
 				<MenuItem
 					icon={FlatBrushIcon}
 					danger
 					label="Clear page"
-					onPress={run(() => onDialog("clear"))}
+					onPress={run(onClearPage)}
 				/>
 				<MenuItem
 					icon={TrashIcon}
@@ -149,7 +151,7 @@ const MoreItems = ({
 };
 
 /** Everything about the current page and note that does not need its own button. */
-export const MoreMenu = ({ onGoTo, onClearPage, ...props }: MoreMenuProps) => {
+export const MoreMenu = ({ onGoTo, ...props }: MoreMenuProps) => {
 	const { document, current } = props;
 	const [dialog, setDialog] = useState<DialogName | null>(null);
 	const page = document.pages[current];
@@ -188,15 +190,6 @@ export const MoreMenu = ({ onGoTo, onClearPage, ...props }: MoreMenuProps) => {
 						/>
 					</ScrollView>
 				</Dialog>
-			)}
-			{dialog === "clear" && (
-				<ConfirmDialog
-					title="Clear this page?"
-					message="Removes everything you added to the page. You can undo it."
-					action="Clear"
-					onConfirm={onClearPage}
-					onClose={closeDialog}
-				/>
 			)}
 			{dialog === "delete" && page && (
 				<ConfirmDialog
