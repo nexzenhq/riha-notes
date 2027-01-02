@@ -58,7 +58,7 @@ export const MenuItem = ({
 	</Pressable>
 );
 
-export const MenuDivider = () => <View className="mx-5 h-px bg-border" />;
+export const MenuDivider = () => <View className="mx-5 h-px bg-foreground/15" />;
 
 /** Rows with a hairline between them. */
 export const MenuList = ({ children }: { children: ReactNode }) =>
