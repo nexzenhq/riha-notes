@@ -36,6 +36,9 @@ interface ToolBarProps {
 	place: "docked" | "top" | "bottom";
 	/** Puts colours and widths next to the tools instead of in a second bar. */
 	oneBar: boolean;
+	/** Whether the colours and widths show. */
+	options: boolean;
+	onOptions: () => void;
 	zoomWindow: boolean;
 	onZoomWindow: () => void;
 	canUndo: boolean;
@@ -66,6 +69,8 @@ const SLOTS: { id: SlotId; label: string; icon: SolarIcon }[] = [
 export const ToolBar = ({
 	place,
 	oneBar,
+	options,
+	onOptions,
 	zoomWindow,
 	onZoomWindow,
 	canUndo,
@@ -80,10 +85,7 @@ export const ToolBar = ({
 	const router = useRouter();
 	const active = useToolStore((state) => state.active);
 	const [panel, setPanel] = useState<{ id: SlotId; anchor: Anchor } | null>(null);
-	/** Null until the user decides. A second bar starts closed, so it does not cover the page. */
-	const [choice, setChoice] = useState<boolean | null>(null);
 	const docked = place === "docked";
-	const options = docked || (choice ?? oneBar);
 	const Settings =
 		panel && panel.id in TOOL_SETTINGS ? TOOL_SETTINGS[panel.id as ToolType] : undefined;
 	const closePanel = () => setPanel(null);
@@ -130,7 +132,7 @@ export const ToolBar = ({
 					icon={place === "bottom" ? AltArrowUpIcon : AltArrowDownIcon}
 					label={options ? "Hide colours and widths" : "Show colours and widths"}
 					selected={!oneBar && options}
-					onPress={() => setChoice(!options)}
+					onPress={onOptions}
 				/>
 			)}
 		</>

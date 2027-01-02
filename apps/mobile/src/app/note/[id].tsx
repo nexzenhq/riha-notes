@@ -96,6 +96,8 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const [zoomWindow, setZoomWindow] = useState(false);
 	/** Hides the toolbars. */
 	const [focus, setFocus] = useState(false);
+	/** Whether the colours and widths show. Null until the user decides. */
+	const [optionsChoice, setOptionsChoice] = useState<boolean | null>(null);
 	const [overview, setOverview] = useState(false);
 	const [query, setQuery] = useState<string | null>(params.q ?? null);
 	const [current, setCurrent] = useState(document.lastPage);
@@ -147,13 +149,16 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 
 	const tabStrip = tabs && tabNotes.length > 1 && !reading && !focus;
 	const strip = zoomWindow ? stripHeight(canvas.height) : 0;
-	const { layout, phone, top, bottom, barTop, barBottom, oneBar } = arrangeEditor({
-		width: window.width,
-		// The tab strip already keeps clear of the status bar.
-		insets: tabStrip ? { ...insets, top: 0 } : insets,
-		choice: focus ? "focus" : editorLayout,
-		strip,
-	});
+	const { layout, phone, top, bottom, barTop, barBottom, oneBar, options } =
+		arrangeEditor({
+			width: window.width,
+			// The tab strip already keeps clear of the status bar.
+			insets: tabStrip ? { ...insets, top: 0 } : insets,
+			choice: focus ? "focus" : editorLayout,
+			strip,
+			options: optionsChoice,
+			reading,
+		});
 	const docked = layout === "docked";
 	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- records the open note in persisted settings
 	useEffect(() => {
@@ -261,7 +266,9 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 			reading={reading}
 			onLayout={(next) => {
 				setFocus(next === "focus");
-				if (next !== "focus") updateSettings({ editorLayout: next });
+				if (next !== "focus") return updateSettings({ editorLayout: next });
+				setZoomWindow(false);
+				closeSearch();
 			}}
 			onReading={(next) => {
 				setReading(next);
@@ -302,10 +309,12 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	);
 	const toolBar = !reading && (
 		<ToolBar
-			// A bar that moves starts over with its colours shown or hidden to suit the new place.
+			// A bar that moves closes its open panel, which would point at the old place.
 			key={`${layout} ${oneBar}`}
 			place={docked ? "docked" : phone ? "bottom" : "top"}
 			oneBar={oneBar}
+			options={options}
+			onOptions={() => setOptionsChoice(!options)}
 			zoomWindow={zoomWindow}
 			onZoomWindow={() => setZoomWindow(!zoomWindow)}
 			canUndo={history.canUndo}
@@ -362,7 +371,7 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 					tool={tool}
 					fingerDraws={fingerDraws}
 					barTop={barTop}
-					barBottom={reading ? 0 : barBottom}
+					barBottom={barBottom}
 					zoomWindow={zoomWindow}
 					highlights={highlights}
 					accent={accent}

@@ -3,8 +3,20 @@ import { expect, test } from "bun:test";
 import { arrangeEditor } from "./editor-layout";
 
 const insets = { top: 30, bottom: 24 };
-const arrange = (width: number, choice: "docked" | "floating" | "focus", strip = 0) =>
-	arrangeEditor({ width, insets, choice, strip });
+const arrange = (
+	width: number,
+	choice: "docked" | "floating" | "focus",
+	input: { strip?: number; options?: boolean; reading?: boolean } = {},
+) =>
+	arrangeEditor({
+		width,
+		insets,
+		choice,
+		strip: 0,
+		options: null,
+		reading: false,
+		...input,
+	});
 
 test("a phone floats its bars at both ends of the screen", () => {
 	const phone = arrange(412, "docked");
@@ -15,7 +27,14 @@ test("a phone floats its bars at both ends of the screen", () => {
 });
 
 test("the bottom bar moves above the zoom window", () => {
-	expect(arrange(412, "floating", 280).bottom).toBe(288);
+	expect(arrange(412, "floating", { strip: 280 }).bottom).toBe(288);
+});
+
+test("a second bar counts as covered while it shows", () => {
+	expect(arrange(412, "floating", { options: true }).barBottom).toBe(24 + 48 + 52 + 8);
+	expect(arrange(854, "floating", { options: true }).barTop).toBe(30 + 16 + 48 + 52 + 8);
+	expect(arrange(1280, "floating", { options: true }).barTop).toBe(30 + 16 + 48 + 8);
+	expect(arrange(854, "floating", { options: true, reading: true }).barTop).toBe(102);
 });
 
 test("a tablet keeps the colours next to the tools only when there is room", () => {
