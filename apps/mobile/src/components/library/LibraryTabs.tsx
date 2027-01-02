@@ -18,7 +18,7 @@ export const LibraryTabs = () => {
 	return (
 		<View
 			accessibilityRole="tablist"
-			className="flex-row self-center rounded-full border border-border bg-menu p-1"
+			className="mx-3 flex-row self-center rounded-full border border-border bg-menu p-1"
 		>
 			{TABS.map(({ href, label, icon }) => {
 				const selected =
@@ -32,7 +32,7 @@ export const LibraryTabs = () => {
 						accessibilityLabel={label}
 						accessibilityState={{ selected }}
 						onPress={() => router.navigate(href)}
-						className="h-12 w-22 items-center justify-center gap-0.5 active:opacity-60"
+						className="h-15 w-27 shrink items-center justify-center gap-0.5 active:opacity-60"
 					>
 						{/* A view of its own: on Android a background that appears later loses its round corners. */}
 						{selected && (
@@ -40,6 +40,7 @@ export const LibraryTabs = () => {
 						)}
 						<Icon
 							icon={icon}
+							size={25}
 							colorClassName={selected ? "accent-accent" : "accent-foreground"}
 						/>
 						<AppText variant="label" tone={selected ? "accent" : "default"}>
