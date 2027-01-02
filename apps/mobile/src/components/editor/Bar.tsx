@@ -1,8 +1,8 @@
 import { type ComponentProps, createContext, type ReactNode, useContext } from "react";
 import {
+	Animated,
 	type GestureResponderEvent,
 	Pressable,
-	ScrollView,
 	View,
 	type ViewStyle,
 } from "react-native";
@@ -10,6 +10,11 @@ import {
 import { PopoverButton } from "@/components/ui/PopoverButton";
 import { Icon, type SolarIcon } from "@/components/ui/styled";
 import { cn } from "@/lib/cn";
+
+/** Width of a `BarButton`, `w-10`. */
+export const BAR_BUTTON = 40;
+/** Before the first button of a `BarScroll`, `px-2`. */
+export const BAR_SCROLL_PADDING = 8;
 
 /** `nav` is the brown bar at the top, which has colours of its own. */
 const BarTone = createContext<"default" | "nav">("default");
@@ -106,16 +111,23 @@ export const Pill = ({
 );
 
 /** Row that scrolls sideways when it does not fit, and fades out at both ends. */
-export const BarScroll = ({ children }: { children: ReactNode }) => (
+export const BarScroll = ({
+	children,
+	...props
+}: Pick<
+	ComponentProps<typeof Animated.ScrollView>,
+	"children" | "onLayout" | "onScroll"
+>) => (
 	<View className="h-full min-w-0 shrink">
-		<ScrollView
+		<Animated.ScrollView
+			{...props}
 			horizontal
 			showsHorizontalScrollIndicator={false}
 			keyboardShouldPersistTaps="handled"
 			contentContainerClassName="h-full items-center px-2"
 		>
 			{children}
-		</ScrollView>
+		</Animated.ScrollView>
 		<View
 			pointerEvents="none"
 			className="absolute inset-y-0 left-0 w-2 bg-linear-to-r from-bar to-bar/0"

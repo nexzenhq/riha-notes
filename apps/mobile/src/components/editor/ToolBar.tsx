@@ -30,6 +30,7 @@ import { BarButton, BarDivider, BarScroll, Pill } from "./Bar";
 import { ElementsPanel } from "./ElementsPanel";
 import { ToolOptions } from "./ToolOptions";
 import { TOOL_SETTINGS } from "./ToolSettings";
+import { ToolStrip } from "./ToolStrip";
 
 interface ToolBarProps {
 	/** Full width under the brown bar, or floating at the top or bottom of the page. */
@@ -110,17 +111,7 @@ export const ToolBar = ({
 				<BarButton icon={RedoIcon} label="Redo" disabled={!canRedo} onPress={onRedo} />
 			</View>
 			<BarDivider />
-			<BarScroll>
-				{SLOTS.map(({ id, label, icon }) => (
-					<BarButton
-						key={id}
-						icon={icon}
-						label={label}
-						selected={id === active}
-						onPress={(event) => handlePress(id, event)}
-					/>
-				))}
-			</BarScroll>
+			<ToolStrip tools={SLOTS} active={active} onPress={handlePress} />
 			<BarDivider />
 			{oneBar && options && (
 				<BarScroll>
