@@ -121,18 +121,20 @@ export const NoteSearch = ({
 							onStep(1);
 						}}
 					/>
-					<BarButton
-						icon={AltArrowUpIcon}
-						label="Previous match"
-						disabled={total === 0}
-						onPress={() => onStep(-1)}
-					/>
-					<BarButton
-						icon={AltArrowDownIcon}
-						label="Next match"
-						disabled={total === 0}
-						onPress={() => onStep(1)}
-					/>
+					{total > 0 && (
+						<>
+							<BarButton
+								icon={AltArrowUpIcon}
+								label="Previous match"
+								onPress={() => onStep(-1)}
+							/>
+							<BarButton
+								icon={AltArrowDownIcon}
+								label="Next match"
+								onPress={() => onStep(1)}
+							/>
+						</>
+					)}
 					<BarButton icon={CloseIcon} label="Close search" onPress={onClose} />
 				</View>
 				{searched && !folded && total > 0 && (
