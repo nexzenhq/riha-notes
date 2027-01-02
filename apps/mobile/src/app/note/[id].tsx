@@ -166,10 +166,10 @@ const Editor = ({ document }: { document: NoteDocument }) => {
 	const strip = zoomWindow ? stripHeight(canvas.height) : 0;
 	const { layout, phone, top, bottom, barTop, barBottom, oneBar } = arrangeEditor({
 		width: window.width,
-		// The tab strip already keeps clear of the status bar and the window buttons. Without it there is no
-		// status bar, but an iPad still counts it.
-		insets: tabStrip || isIpad ? { ...insets, top: 0 } : insets,
-		controls: tabStrip ? 0 : windowControls.middle,
+		// The tab strip already keeps clear of the status bar and the window buttons.
+		insets: tabStrip ? { ...insets, top: 0 } : insets,
+		// A full-screen iPad has no window buttons, but the bars stay at the height they have in a window.
+		controls: tabStrip ? 0 : windowControls.middle || (isIpad ? insets.top + 22 : 0),
 		choice: focus ? "focus" : editorLayout,
 		strip,
 		more,

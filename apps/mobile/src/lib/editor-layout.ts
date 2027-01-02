@@ -20,7 +20,7 @@ interface EditorLayoutInput {
 	/** Of the window. */
 	width: number;
 	insets: { top: number; bottom: number };
-	/** How far down the middle of the iPad's window buttons is, or 0 without them. */
+	/** On an iPad, how far down the middle of its window buttons is. Otherwise 0. */
 	controls: number;
 	choice: EditorLayout;
 	/** Height of the magnified writing strip, or 0 while it is closed. */
